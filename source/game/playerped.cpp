@@ -3656,7 +3656,7 @@ void CPed::SetBulletData(PedBulletData* data)
         return;
     CPlayerPool* players = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4);
     if (players)
-        (*(CLocalPlayer**)((BYTE*)players + 0x1e))->SendBullet(data);
+        (*(CLocalPlayer**)((BYTE*)players + 0x26))->SendBullet(data);
 }
 
 // 0x000af790

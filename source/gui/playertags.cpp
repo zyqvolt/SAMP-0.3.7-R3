@@ -370,13 +370,13 @@ void ClientDrawLabels()
     BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
     CPlayerPool* players = *(CPlayerPool**)(pools + 4);
     g_pGame->GetPlayerPed()->GetMatrix(&g_nametagLocalMatrix);
-    int highest = *(int*)((BYTE*)players + 0x22);
+    int highest = *(int*)((BYTE*)players + 0x2f3a);
     for (DWORD counter = 0; (int)counter <= highest; counter++)
     {
         WORD id = (WORD)counter;
-        if (id >= 1004 || *(DWORD*)((BYTE*)players + 0xfd6 + id * 4) != 1)
+        if (id >= 1004 || *(DWORD*)((BYTE*)players + 0x2a + id * 4) != 1)
             continue;
-        BYTE* entry = *(BYTE**)((BYTE*)players + 0x26 + id * 4);
+        BYTE* entry = *(BYTE**)((BYTE*)players + 0x1f8a + id * 4);
         if (!entry)
             continue;
         CRemotePlayer* remote = *(CRemotePlayer**)(entry + 8);
@@ -444,13 +444,13 @@ void ClientDrawPlayerTags()
     CPlayerPool* players = *(CPlayerPool**)(pools + 4);
     g_pGame->GetPlayerPed()->GetMatrix(&g_nametagLocalMatrix);
     g_devicePlayerTags->BeginHealthBar();
-    int highest = *(int*)((BYTE*)players + 0x22);
+    int highest = *(int*)((BYTE*)players + 0x2f3a);
     for (DWORD counter = 0; (int)counter <= highest; counter++)
     {
         WORD id = (WORD)counter;
-        if (id >= 1004 || *(DWORD*)((BYTE*)players + 0xfd6 + id * 4) != 1)
+        if (id >= 1004 || *(DWORD*)((BYTE*)players + 0x2a + id * 4) != 1)
             continue;
-        BYTE* entry = *(BYTE**)((BYTE*)players + 0x26 + id * 4);
+        BYTE* entry = *(BYTE**)((BYTE*)players + 0x1f8a + id * 4);
         if (!entry)
             continue;
         BYTE* remote = *(BYTE**)(entry + 8);

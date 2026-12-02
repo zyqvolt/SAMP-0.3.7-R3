@@ -103,24 +103,24 @@ void CScoreboard::UpdateList()
     list->RemoveAllItems();
     players = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4);
     int count = players->GetCount(FALSE) + 1;
-    DWORD localId = *(WORD*)players;
+    DWORD localId = *(WORD*)((BYTE*)players + 4);
     ScoreboardRow* rows = (ScoreboardRow*)calloc(count, sizeof(ScoreboardRow));
     // Native has no allocation failure branch and copies names without a bound.
-    const char* name = *(DWORD*)((BYTE*)players + 0x1a) >= 16 ? *(char**)((BYTE*)players + 6) : (char*)players + 6;
+    const char* name = *(DWORD*)((BYTE*)players + 0x1e) >= 16 ? *(char**)((BYTE*)players + 0xa) : (char*)players + 6;
     char* out = rows[0].name;
     do
     {
         *out++ = *name;
     }
     while (*name++);
-    rows[0].color = (*(CLocalPlayer**)((BYTE*)players + 0x1e))->GetColorAsARGB();
+    rows[0].color = (*(CLocalPlayer**)((BYTE*)players + 0x26))->GetColorAsARGB();
     rows[0].score = players->GetLocalScore();
     rows[0].ping = players->GetLocalPing();
-    rows[0].id = *(WORD*)players;
+    rows[0].id = *(WORD*)((BYTE*)players + 4);
     ScoreboardRow* row = rows + 1;
     for (int id = 0; id < 1004; id++)
     {
-        if (*(DWORD*)((BYTE*)players + 0xfd6 + id * 4) != 1 || (DWORD)id == localId || players->GetPlayerInfoFlag((WORD)id))
+        if (*(DWORD*)((BYTE*)players + 0x2a + id * 4) != 1 || (DWORD)id == localId || players->GetPlayerInfoFlag((WORD)id))
             continue;
         row->ping = players->GetPing((WORD)id);
         name = players->GetName((WORD)id);

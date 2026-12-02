@@ -46,15 +46,16 @@ public:
     // Fourth raw word is copied into both native ray records.
     // 0x00013d90
     WORD FindInRay(float maxCameraDistance, const CVector* origin, const CVector* end, DWORD rayWord);
-    WORD localId;
-    std::string localName;
-    CLocalPlayer* local;
-    int largestId;
-    CPlayerInfo* players[1004];
-    DWORD connected[1004];
-    DWORD savedCollision[1004];
-    DWORD localPing;
-    int localScore;
+    // R5 layout (GetLocalScore reads [this], GetLocalPing [this+0x22], GetPlayerInfo [this+0x1f8a+id*4])
+    int localScore;                // 0x0000
+    WORD localId;                  // 0x0004
+    std::string localName;         // 0x0006
+    DWORD localPing;               // 0x0022
+    CLocalPlayer* local;           // 0x0026
+    DWORD connected[1004];         // 0x002a
+    DWORD savedCollision[1004];    // 0x0fda
+    CPlayerInfo* players[1004];    // 0x1f8a
+    int largestId;                 // 0x2f3a
     // Connected slots must equal1, not merely be nonzero.
     // 0x00013b10
     void Deactivate();
@@ -112,11 +113,11 @@ public:
     DWORD GetPlayerInfoFlag(WORD player);
 };
 #pragma pack(pop)
-STATIC_ASSERT(offsetof(CPlayerPool, localName) == 2);
-STATIC_ASSERT(offsetof(CPlayerPool, local) == 0x1e);
-STATIC_ASSERT(offsetof(CPlayerPool, players) == 0x26);
-STATIC_ASSERT(offsetof(CPlayerPool, connected) == 0xfd6);
-STATIC_ASSERT(offsetof(CPlayerPool, savedCollision) == 0x1f86);
+STATIC_ASSERT(offsetof(CPlayerPool, localName) == 6);
+STATIC_ASSERT(offsetof(CPlayerPool, local) == 0x26);
+STATIC_ASSERT(offsetof(CPlayerPool, players) == 0x1f8a);
+STATIC_ASSERT(offsetof(CPlayerPool, connected) == 0x2a);
+STATIC_ASSERT(offsetof(CPlayerPool, savedCollision) == 0xfda);
 STATIC_ASSERT(sizeof(CPlayerPool) == 0x2f3e);
 // R5 address to verify
 extern DWORD g_playerPoolProcessCount;

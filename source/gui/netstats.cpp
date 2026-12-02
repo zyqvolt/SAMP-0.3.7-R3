@@ -73,7 +73,7 @@ void CNetStats::Draw()
     double down = (double)downloadRate * 0.0009765625;
     double up = (double)uploadRate * 0.0009765625;
     BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-    CLocalPlayer* local = *(CLocalPlayer**)(*(BYTE**)(pools + 4) + 0x1e);
+    CLocalPlayer* local = *(CLocalPlayer**)(*(BYTE**)(pools + 4) + 0x26);
     CPed* ped = *(CPed**)local;
     sprintf(g_netStatsDisplay, g_netStatsRatesFormat, down, up);
     BYTE modelCounts[212] = {0};

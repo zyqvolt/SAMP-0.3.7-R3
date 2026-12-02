@@ -236,7 +236,7 @@ void CALLBACK ClientGuiSpawnEvent(UINT event, int id, CDXUTControl* control, voi
     // Native resolves these pointers even for events that do not dispatch a command.
     BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
     BYTE* players = *(BYTE**)(pools + 4);
-    CLocalPlayer* local = *(CLocalPlayer**)(players + 0x1e);
+    CLocalPlayer* local = *(CLocalPlayer**)(players + 0x26);
     switch (id)
     {
         case 4:

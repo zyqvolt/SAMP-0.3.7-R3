@@ -2703,7 +2703,7 @@ BOOL GameNotifyEnterVehicle()
     BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
     g_hookEventVehiclePool = *(CVehiclePool**)(pools + 0x0);
     CPlayerPool* players = *(CPlayerPool**)(pools + 4);
-    g_hookEventLocalPlayer = *(CLocalPlayer**)((BYTE*)players + 0x1e);
+    g_hookEventLocalPlayer = *(CLocalPlayer**)((BYTE*)players + 0x26);
     g_hookEventVehicleId = g_hookEventVehiclePool->Find((void*)g_hookControlVehicle);
     WORD id = g_hookEventVehicleId;
     if (id == 0xffff || id >= 2000 || !g_hookEventVehiclePool->m_bNotEmpty[id])
@@ -2757,13 +2757,13 @@ WORD GameResolveDamagePlayer(void* entity)
         if (vehicle != 0xffff)
         {
             BYTE* state = (BYTE*)players;
-            LONG last = *(LONG*)(state + 0x22);
+            LONG last = *(LONG*)(state + 0x2f3a);
             for (DWORD slot = 0; (LONG)slot <= last; ++slot)
             {
                 WORD player = (WORD)slot;
-                if (player < 1004 && *(DWORD*)(state + 0xfd6 + player * 4))
+                if (player < 1004 && *(DWORD*)(state + 0x2a + player * 4))
                 {
-                    BYTE* entry = *(BYTE**)(state + 0x26 + player * 4);
+                    BYTE* entry = *(BYTE**)(state + 0x1f8a + player * 4);
                     BYTE* remote = entry ? *(BYTE**)(entry + 8) : 0;
                     if (*(WORD*)(remote + 2) == vehicle)
                     {
@@ -2809,7 +2809,7 @@ BOOL __stdcall GameNotifyPedDamage(void* response, void* ped)
     WORD player;
     if (taken)
     {
-        BYTE* localPlayer = *(BYTE**)((BYTE*)players + 0x1e);
+        BYTE* localPlayer = *(BYTE**)((BYTE*)players + 0x26);
         BYTE* protectedObject = *(BYTE**)(localPlayer + 0x2de);
         if (protectedObject)
         {
@@ -2817,7 +2817,7 @@ BOOL __stdcall GameNotifyPedDamage(void* response, void* ped)
                 return TRUE;
         }
         player = GameResolveDamagePlayer(attacker);
-        (*(CLocalPlayer**)((BYTE*)players + 0x1e))->SendTakeDamage(player, damage->damage, damage->weapon, damage->bodyPart);
+        (*(CLocalPlayer**)((BYTE*)players + 0x26))->SendTakeDamage(player, damage->damage, damage->weapon, damage->bodyPart);
     }
     else
     {
@@ -2827,13 +2827,13 @@ BOOL __stdcall GameNotifyPedDamage(void* response, void* ped)
             WORD actor = GameResolveDamageActor(ped);
             if (actor != 0xffff)
             {
-                (*(CLocalPlayer**)((BYTE*)players + 0x1e))->SendActorDamage(actor, damage->damage, damage->weapon, damage->bodyPart);
+                (*(CLocalPlayer**)((BYTE*)players + 0x26))->SendActorDamage(actor, damage->damage, damage->weapon, damage->bodyPart);
                 return TRUE;
             }
         }
         else
         {
-            (*(CLocalPlayer**)((BYTE*)players + 0x1e))->SendGiveDamage(player, damage->damage, damage->weapon, damage->bodyPart);
+            (*(CLocalPlayer**)((BYTE*)players + 0x26))->SendGiveDamage(player, damage->damage, damage->weapon, damage->bodyPart);
             if (*(DWORD*)((BYTE*)players->GetPlayer(player) + 0x1c))
                 return TRUE;
         }
@@ -2841,7 +2841,7 @@ BOOL __stdcall GameNotifyPedDamage(void* response, void* ped)
     BYTE* settings = *(BYTE**)((BYTE*)g_pNetGame + 0x3d5);
     if (settings[0x22])
     {
-        BYTE team = (*(BYTE**)((BYTE*)players + 0x1e))[0x130];
+        BYTE team = (*(BYTE**)((BYTE*)players + 0x26))[0x130];
         if (team != 0xff && player != 0xffff)
         {
             CPlayerPool* reloaded = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4);
@@ -3364,7 +3364,7 @@ __declspec(naked) void GameHookUpdateSurfingAttachment()
         mov eax, dword ptr [eax + 4]
         test eax, eax
         je hook_a46b0_a46e1
-        mov ecx, dword ptr [eax + 0x1e]
+        mov ecx, dword ptr [eax + 0x26]
         call CLocalPlayer::ApplySurfingPhysics
         mov esi, dword ptr [g_pNetGame]
     hook_a46b0_a46e1:
@@ -3384,10 +3384,10 @@ __declspec(naked) void GameHookUpdateSurfingAttachment()
         mov ecx, dword ptr [eax + 4]
         movzx eax, dx
         shl eax, 2
-        mov edi, dword ptr [eax + ecx + 0xfd6]
+        mov edi, dword ptr [eax + ecx + 0x2a]
         test edi, edi
         je hook_a46b0_a4759
-        mov eax, dword ptr [eax + ecx + 0x26]
+        mov eax, dword ptr [eax + ecx + 0x1f8a]
         test eax, eax
         je hook_a46b0_a472e
         mov ecx, dword ptr [eax + 8]
@@ -5317,7 +5317,7 @@ void GameProcessPedControlBody()
     }
     else
     {
-        if (g_pNetGame && *(DWORD*)(*(BYTE**)(*(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4) + 0x1e) + 0xf4))
+        if (g_pNetGame && *(DWORD*)(*(BYTE**)(*(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4) + 0x26) + 0xf4))
         {
             BYTE* settings = *(BYTE**)((BYTE*)g_pNetGame + 0x3d5);
             float positiveX = *(float*)(settings + 5), negativeX = *(float*)(settings + 9);

@@ -27,7 +27,7 @@ CPlayerInfo* CPlayerPool::GetPlayerInfo(WORD player)
 {
     if (player <= 1004)
     {
-        CPlayerInfo* entry = *(CPlayerInfo**)((BYTE*)this + 0x26 + (DWORD)player * 4);
+        CPlayerInfo* entry = *(CPlayerInfo**)((BYTE*)this + 0x1f8a + (DWORD)player * 4);
         if (entry)
             return entry;
     }
@@ -50,7 +50,7 @@ void CPlayerPool::SetLocalPlayerName(const char* text)
 void CPlayerPool::SetAt(WORD player, CPlayerInfo* info)
 {
     if (player <= 1004)
-        *(CPlayerInfo**)((BYTE*)this + 0x26 + (DWORD)player * 4) = info;
+        *(CPlayerInfo**)((BYTE*)this + 0x1f8a + (DWORD)player * 4) = info;
 }
 
 // R5 address to verify
@@ -188,7 +188,7 @@ BOOL CPlayerPool::Create(WORD id, const char* name, DWORD npc)
     if (id > 1004)
         return FALSE;
     BYTE* state = (BYTE*)this;
-    CPlayerInfo** slot = (CPlayerInfo**)(state + 0x26 + id * 4);
+    CPlayerInfo** slot = (CPlayerInfo**)(state + 0x1f8a + id * 4);
     *slot = info;
     if (!info)
         return FALSE;
@@ -198,7 +198,7 @@ BOOL CPlayerPool::Create(WORD id, const char* name, DWORD npc)
         CRemotePlayer* remote = *slot ? (*slot)->remote : 0;
         remote->m_state.isNpc = 1;
     }
-    *(DWORD*)(state + 0xfd6 + id * 4) = 1;
+    *(DWORD*)(state + 0x2a + id * 4) = 1;
     UpdateLargestId();
     return TRUE;
 }
@@ -307,7 +307,7 @@ int CPlayerPool::GetScore(WORD player)
     BYTE* entry;
     if (player > 1004)
         goto noEntry;
-    entry = *(BYTE**)((BYTE*)this + 0x26 + player * 4);
+    entry = *(BYTE**)((BYTE*)this + 0x1f8a + player * 4);
     if (!entry)
     {
     noEntry:
@@ -322,7 +322,7 @@ DWORD CPlayerPool::GetPing(WORD player)
     BYTE* entry;
     if (player > 1004)
         goto noEntry;
-    entry = *(BYTE**)((BYTE*)this + 0x26 + player * 4);
+    entry = *(BYTE**)((BYTE*)this + 0x1f8a + player * 4);
     if (!entry)
     {
     noEntry:
@@ -348,7 +348,7 @@ CRemotePlayer* CPlayerPool::GetPlayer(WORD player)
 {
     if (player <= 1004)
     {
-        BYTE* entry = *(BYTE**)((BYTE*)this + 0x26 + player * 4);
+        BYTE* entry = *(BYTE**)((BYTE*)this + 0x1f8a + player * 4);
         if (entry)
             return *(CRemotePlayer**)(entry + 8);
     }
@@ -360,7 +360,7 @@ DWORD CPlayerPool::IsConnected(WORD player)
 {
     if (player >= 1004)
         return 0;
-    return *(DWORD*)((BYTE*)this + 0xfd6 + player * 4);
+    return *(DWORD*)((BYTE*)this + 0x2a + player * 4);
 }
 
 // R5 address to verify
@@ -369,7 +369,7 @@ DWORD CPlayerPool::GetPlayerInfoFlag(WORD player)
     BYTE* entry;
     if (player > 1004)
         goto noEntry;
-    entry = *(BYTE**)((BYTE*)this + 0x26 + player * 4);
+    entry = *(BYTE**)((BYTE*)this + 0x1f8a + player * 4);
     if (!entry)
     {
     noEntry:
@@ -469,11 +469,11 @@ CObject* CPlayerPool::FindAccessory(void* backend)
 const char* CPlayerPool::GetName(WORD player)
 {
     BYTE* state = (BYTE*)this;
-    if (player == *(WORD*)state)
-        return *(DWORD*)(state + 0x1a) >= 16 ? *(char**)(state + 6) : (char*)state + 6;
+    if (player == *(WORD*)(state + 4))
+        return *(DWORD*)(state + 0x1e) >= 16 ? *(char**)(state + 0xa) : (char*)state + 0xa;
     if (player > 1004)
         return 0;
-    BYTE* entry = *(BYTE**)(state + 0x26 + player * 4);
+    BYTE* entry = *(BYTE**)(state + 0x1f8a + player * 4);
     if (!entry)
         return 0;
     return *(DWORD*)(entry + 0x28) >= 16 ? *(char**)(entry + 0x14) : (char*)entry + 0x14;
@@ -507,7 +507,7 @@ void CPlayerPool::SetScore(WORD id, int value)
     }
     if (id > 1004)
         return;
-    CPlayerInfo* info = *(CPlayerInfo**)((BYTE*)this + 0x26 + (DWORD)id * 4);
+    CPlayerInfo* info = *(CPlayerInfo**)((BYTE*)this + 0x1f8a + (DWORD)id * 4);
     if (info)
         info->score = value;
 }
@@ -522,7 +522,7 @@ void CPlayerPool::SetPing(WORD id, DWORD value)
     }
     if (id > 1004)
         return;
-    CPlayerInfo* info = *(CPlayerInfo**)((BYTE*)this + 0x26 + (DWORD)id * 4);
+    CPlayerInfo* info = *(CPlayerInfo**)((BYTE*)this + 0x1f8a + (DWORD)id * 4);
     if (info)
         info->ping = value;
 }
