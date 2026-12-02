@@ -139,9 +139,21 @@ def project(path):
         elif ext == ".rc":
             res.append(rel)
 
-    print(f"[{name}] compiling {len(objs)} files", flush=True)
-    for flags, files in groups.items():
-        run("cl", list(flags) + ['/Fo"' + win(intdir) + '\\\\"'] + files, pdir)
+    # Incremental: only sources newer than their .obj (R5_FULL=1 forces everything; header edits need it).
+    full = os.environ.get("R5_FULL") == "1"
+    def stale(rel):
+        obj = os.path.join(intdir, os.path.splitext(os.path.basename(rel.replace("\\", "/")))[0] + ".obj")
+        src = os.path.join(pdir, rel.replace("\\", "/"))
+        return full or not os.path.exists(obj) or os.path.getmtime(src) > os.path.getmtime(obj)
+    todo = {k: [f for f in v if stale(f)] for k, v in groups.items()}
+    count = sum(len(v) for v in todo.values())
+    print(f"[{name}] compiling {count} of {len(objs)} files", flush=True)
+    for flags, files in todo.items():
+        if files:
+            run("cl", list(flags) + ['/Fo"' + win(intdir) + '\\\\"'] + files, pdir)
+    if count == 0 and cfg.get("ConfigurationType") == "4" and \
+            os.path.exists(expand(tools["VCLibrarianTool"]["OutputFile"], name, intdir, outdir)):
+        return
 
     if cfg.get("ConfigurationType") == "4":
         lib = expand(tools["VCLibrarianTool"]["OutputFile"], name, intdir, outdir)
