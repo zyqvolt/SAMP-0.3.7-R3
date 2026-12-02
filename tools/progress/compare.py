@@ -7,7 +7,7 @@ displacements are masked on both sides, since they move whenever code moves.
 A function counts as matching when its masked bytes appear in the original at a function
 start not already taken. Output: JSON for decompilati.onl (+ per-area breakdown).
 
-Usage: compare.py <original.dll> <rebuilt.dll> <rebuilt.map> [--json out.json] [--list out.tsv]
+Usage: compare.py <original.dll> <rebuilt.dll> <rebuilt.map> [--json out.json] [--list out.tsv] [--ida sampR5.dll.asm]
 """
 import collections, json, re, struct, sys, hashlib
 
@@ -134,42 +134,67 @@ for off, size, name, obj in sorted(funcs, key=lambda f: -f[1]):  # big first: av
                     (orig["tva"] + orig["base"] + hit) if hit is not None else None))
 
 # ---- guess the original counterpart of every unmatched function
-# Original function starts: matched starts + call targets that follow padding/ret.
+# Original function starts: matched starts, IDA sub_ addresses (optional --ida <asm>),
+# call targets and 16-aligned code right after padding/ret.
 starts = set(r[5] - orig["tva"] - orig["base"] for r in results if r[5] is not None)
-i = 0
-while i < len(ocode) - 5:
+if "--ida" in opts:
+    for m in re.finditer(rb"^sub_([0-9A-Fa-f]{8}) +proc ", open(opts["--ida"], "rb").read(), re.M):
+        starts.add(int(m.group(1), 16) - orig["base"] - orig["tva"])
+for i in range(len(ocode) - 5):
     if ocode[i] == 0xE8 and not orig["mask"][i + 1]:
         t = i + 5 + struct.unpack_from("<i", ocode, i + 1)[0]
         if 0 < t < len(ocode) and ocode[t - 1] in (0xCC, 0x90, 0xC3):
             starts.add(t)
-    i += 1
-starts = sorted(starts)
-ends = {a: b for a, b in zip(starts, starts[1:] + [len(ocode)])}
-for a in list(ends):  # drop trailing padding
-    e = ends[a]
-    while e > a and ocode[e - 1] in (0xCC, 0x90): e -= 1
+for i in range(16, len(ocode), 16):
+    if ocode[i - 1] == 0xCC and ocode[i] not in (0xCC, 0x00):
+        starts.add(i)
+starts = sorted(x for x in starts if 0 <= x < len(ocode))
+ends = {}
+for a, b in zip(starts, starts[1:] + [len(ocode)]):
+    e = b
+    while e > a and ocode[e - 1] in (0xCC,): e -= 1
     ends[a] = e
 B, O = built["tva"] + built["base"], orig["tva"] + orig["base"]
+
+
+def grams(bs):
+    return set(bs[i:i + 4] for i in range(0, max(0, len(bs) - 3)))
+
+
 order = sorted(range(len(results)), key=lambda k: results[k][4])
-anchors, last = [], -1
-for k in order:  # matched functions that keep the original order
-    if results[k][5] is not None and results[k][5] > last:
-        anchors.append(k); last = results[k][5]
 guess = {}
-bounds = [(None, None)] + [(results[k][4], results[k][5]) for k in anchors] + [(None, None)]
 import bisect
-for (pa, po), (na, no) in zip(bounds, bounds[1:]):
-    lo_b = (pa or B) ; hi_b = (na or B + len(built["code"]))
-    lo_o = (po or O) ; hi_o = (no or O + len(ocode))
-    us = [k for k in order if results[k][5] is None and lo_b < results[k][4] < hi_b] if pa or na else []
-    cand = [s for s in starts[bisect.bisect_right(starts, lo_o - O):bisect.bisect_left(starts, hi_o - O)]]
-    used = set()
+# The link order differs from the original, but one object file's functions stay together:
+# search the original around where that object's matched functions landed.
+by_obj = collections.defaultdict(list)
+for k in order:
+    by_obj[results[k][1]].append(k)
+free = [c for c in starts if not taken[c]]
+used_c = set()
+for obj, ks in by_obj.items():
+    us = [k for k in ks if results[k][5] is None]
+    hits = [results[k][5] - O for k in ks if results[k][5] is not None]
+    if not us: continue
+    if hits:
+        slack = sum(results[k][3] for k in us) + 4096
+        lo, hi = min(hits) - slack, max(hits) + slack
+    else:
+        lo, hi = 0, len(ocode)  # nothing matched yet: whole .text (only strong matches survive below)
+    cand = free[bisect.bisect_left(free, lo):bisect.bisect_right(free, hi)]
+    if not cand: continue
+    ug = {k: grams(masked(built, results[k][4] - B, results[k][3])) for k in us}
+    cg = {c: grams(omasked[c:ends[c]]) for c in cand}
+    pairs = []
     for k in us:
-        rel = (results[k][4] - lo_b) / max(1, hi_b - lo_b)
-        want = lo_o - O + rel * (hi_o - lo_o)
-        best = min((c for c in cand if c not in used), key=lambda c: abs(c - want), default=None)
-        if best is not None:
-            used.add(best); guess[k] = (O + best, ends[best] - best)
+        for c in cand:
+            inter = len(ug[k] & cg[c])
+            if inter:
+                pairs.append((inter / len(ug[k] | cg[c]), k, c))
+    pairs.sort(reverse=True)
+    used_k = set()
+    for sim, k, c in pairs:
+        if k in used_k or c in used_c or sim < (0.2 if hits else 0.5): continue
+        used_k.add(k); used_c.add(c); guess[k] = (O + c, ends[c] - c, sim)
 
 # ---- totals (bytes of original .text that our functions reproduce exactly)
 orig_code = len(ocode)
@@ -201,8 +226,8 @@ if "--json" in opts or "--json" in sys.argv:
     json.dump(report, open(opts["--json"], "w"), indent=1)
 if "--list" in opts:
     with open(opts["--list"], "w") as f:
-        f.write("name\tobject\tarea\tsize\trebuilt_va\toriginal_va\tguess_va\tguess_size\n")
+        f.write("name\tobject\tarea\tsize\trebuilt_va\toriginal_va\tguess_va\tguess_size\tguess_similarity\n")
         for k in order:
             r = results[k]; g = guess.get(k)
             f.write(f"{r[0]}\t{r[1]}\t{r[2]}\t{r[3]}\t{r[4]:08x}\t{'' if r[5] is None else format(r[5], '08x')}"
-                    f"\t{'' if not g else format(g[0], '08x')}\t{'' if not g else g[1]}\n")
+                    f"\t{'' if not g else format(g[0], '08x')}\t{'' if not g else g[1]}\t{'' if not g else round(g[2], 3)}\n")
