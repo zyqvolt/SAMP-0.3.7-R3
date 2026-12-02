@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""Build SA-MP 0.3.7-R5 (sa-mp.sln, Release|Win32) with VC7.1 under Wine, without devenv.
+
+Reads the .vcproj files and runs the same cl/lib/link steps Visual Studio .NET 2003 would.
+Usage: build.py <repo> <tools>   (tools = folder made by setup-toolchain.sh: vs/, sdk/, dx/in/)
+Wine prefix: $R5_WINEPREFIX (default <tools>/wine), created on first use.
+Writes <repo>/build/binaries/Release/samp.dll + samp.map + samp.pdb.
+"""
+import os, subprocess, sys, collections
+import xml.etree.ElementTree as ET
+
+REPO, TOOLS = map(os.path.abspath, sys.argv[1:3])
+VS = os.path.join(TOOLS, "vs")
+DX = os.path.join(TOOLS, "dx", "in")
+OUT = os.path.join(REPO, "build")
+BIN = os.path.join(OUT, "binaries", "Release")
+LIBS = os.path.join(OUT, "libraries", "Release")
+
+
+def win(path):
+    return "Z:" + os.path.abspath(path).replace("/", "\\")
+
+
+ENV = dict(os.environ, WINEARCH="win32", WINEDEBUG="-all",
+           WINEPREFIX=os.environ.get("R5_WINEPREFIX") or os.path.join(TOOLS, "wine"))
+if not os.path.isdir(ENV["WINEPREFIX"]):
+    subprocess.run(["wineboot", "-i"], env=ENV, capture_output=True)
+ENV["INCLUDE"] = ";".join(win(p) for p in (f"{VS}/Vc7/include", f"{TOOLS}/sdk/include", f"{DX}/Include"))
+ENV["LIB"] = ";".join(win(p) for p in (f"{VS}/Vc7/lib", f"{TOOLS}/sdk/lib", f"{DX}/Lib/x86"))
+DX_DIR = r"C:\Program Files (x86)\Microsoft DirectX 9.0 SDK (April 2005)"
+
+
+def run(tool, args, cwd):
+    if tool == "rc":  # rc.exe takes no response file
+        p = subprocess.run(["wine", f"{VS}/Vc7/bin/rc.exe"] + args, cwd=cwd, env=ENV,
+                           capture_output=True, text=True, errors="replace")
+        if p.returncode != 0:
+            print((p.stdout + p.stderr)[-6000:]); sys.exit(f"rc failed in {cwd}")
+        return p.stdout
+    rsp = os.path.join(cwd, f"_{tool}.rsp")
+    with open(rsp, "w", encoding="cp1252", newline="\r\n") as f:
+        f.write("\n".join(args) + "\n")
+    p = subprocess.run(["wine", f"{VS}/Vc7/bin/{tool}.exe", "@" + os.path.basename(rsp)],
+                       cwd=cwd, env=ENV, capture_output=True, text=True, errors="replace")
+    os.remove(rsp)
+    out = p.stdout + p.stderr
+    errors = [l for l in out.splitlines() if " error " in l or "fatal error" in l]
+    if p.returncode != 0 or errors:
+        print(out[-6000:])
+        sys.exit(f"{tool} failed in {cwd}")
+    return out
+
+
+def load(path):
+    raw = open(path, "rb").read().decode("cp1252")
+    return ET.fromstring(raw.split("?>", 1)[1])
+
+
+def expand(value, proj, intdir, outdir):
+    return (value.replace("$(SolutionDir)", REPO + os.sep).replace("$(ConfigurationName)", "Release")
+            .replace("$(ProjectName)", proj).replace("$(IntDir)", intdir).replace("$(OutDir)", outdir)
+            .replace("$(ProjectDir)", ".\\").replace("\\", os.sep))
+
+
+def fix_path(value):
+    """vcproj paths: DirectX SDK location -> our copy; Windows separators -> Wine."""
+    value = value.strip('"')
+    if value.startswith(DX_DIR):
+        return win(DX + value[len(DX_DIR):].replace("\\", "/"))
+    return value
+
+
+def cl_flags(a, proj, intdir, outdir):
+    f = ["/nologo", "/c"]
+    opt = a.get("Optimization", "2")
+    f += {"0": ["/Od"], "1": ["/O1"], "2": ["/O2"], "3": ["/Ox"], "4": []}[opt]
+    if a.get("GlobalOptimizations") == "TRUE": f.append("/Og")
+    if "InlineFunctionExpansion" in a: f.append("/Ob" + a["InlineFunctionExpansion"])
+    if a.get("EnableIntrinsicFunctions") == "TRUE": f.append("/Oi")
+    if a.get("FavorSizeOrSpeed") == "1": f.append("/Ot")
+    if a.get("FavorSizeOrSpeed") == "2": f.append("/Os")
+    if a.get("OmitFramePointers") == "TRUE": f.append("/Oy")
+    if a.get("OmitFramePointers") == "FALSE" and opt != "0": f.append("/Oy-")
+    for d in filter(None, a.get("AdditionalIncludeDirectories", "").split(";")):
+        f.append("/I" + '"' + fix_path(expand(d, proj, intdir, outdir).replace(os.sep, "\\")) + '"')
+    for d in filter(None, a.get("PreprocessorDefinitions", "").split(";")):
+        f.append("/D" + d)
+    if a.get("StringPooling") == "TRUE": f.append("/GF")
+    if a.get("ExceptionHandling", "TRUE") == "TRUE": f.append("/EHsc")
+    f.append({"0": "/MT", "1": "/MTd", "2": "/MD", "3": "/MDd"}[a.get("RuntimeLibrary", "2")])
+    if "StructMemberAlignment" in a:
+        f.append({"1": "/Zp1", "2": "/Zp2", "3": "/Zp4", "4": "/Zp8", "5": "/Zp16"}[a["StructMemberAlignment"]])
+    if a.get("BufferSecurityCheck") == "TRUE": f.append("/GS")
+    if a.get("EnableFunctionLevelLinking") == "TRUE": f.append("/Gy")
+    if a.get("RuntimeTypeInfo") == "FALSE": f.append("/GR-")
+    if a.get("RuntimeTypeInfo") == "TRUE": f.append("/GR")
+    f.append("/W" + a.get("WarningLevel", "1"))
+    if a.get("DebugInformationFormat") == "3":
+        pdb = expand(a.get("ProgramDataBaseFileName", "$(IntDir)\\vc70.pdb"), proj, intdir, outdir)
+        f += ["/Zi", '/Fd"' + win(pdb) + '"']
+    for inc in filter(None, a.get("ForcedIncludeFiles", "").split(";")):
+        f.append("/FI" + inc)
+    f += a.get("AdditionalOptions", "").split()
+    return f
+
+
+def project(path):
+    t = load(os.path.join(REPO, path))
+    pdir = os.path.dirname(os.path.join(REPO, path))
+    name = t.get("Name")
+    cfg = next(c for c in t.iter("Configuration") if c.get("Name") == "Release|Win32")
+    intdir = expand(cfg.get("IntermediateDirectory"), name, "", "")
+    outdir = expand(cfg.get("OutputDirectory"), name, intdir, "")
+    os.makedirs(intdir, exist_ok=True); os.makedirs(outdir, exist_ok=True)
+    tools = {tl.get("Name"): dict(tl.attrib) for tl in cfg.iter("Tool")}
+    base = tools.get("VCCLCompilerTool", {})
+
+    groups = collections.OrderedDict(); objs = []; res = []
+    for fe in t.iter("File"):
+        rel = fe.get("RelativePath"); ext = os.path.splitext(rel)[1].lower()
+        over = {}; excluded = False
+        for fc in fe.iter("FileConfiguration"):
+            if fc.get("Name") == "Release|Win32":
+                excluded = fc.get("ExcludedFromBuild") == "TRUE"
+                for tl in fc.iter("Tool"):
+                    over.update({k: v for k, v in tl.attrib.items() if k != "Name"})
+        if excluded: continue
+        if ext in (".c", ".cpp"):
+            attrs = dict(base)
+            for k, v in over.items():
+                if k == "ForcedIncludeFiles" and "$(NoInherit)" in v:
+                    attrs[k] = v.replace(";$(NoInherit)", "")
+                else:
+                    attrs[k] = v
+            obj = os.path.join(intdir, os.path.splitext(os.path.basename(rel.replace("\\", "/")))[0] + ".obj")
+            objs.append(obj)
+            key = tuple(cl_flags(attrs, name, intdir, outdir))
+            groups.setdefault(key, []).append(rel)
+        elif ext == ".rc":
+            res.append(rel)
+
+    print(f"[{name}] compiling {len(objs)} files", flush=True)
+    for flags, files in groups.items():
+        run("cl", list(flags) + ['/Fo"' + win(intdir) + '\\\\"'] + files, pdir)
+
+    if cfg.get("ConfigurationType") == "4":
+        lib = expand(tools["VCLibrarianTool"]["OutputFile"], name, intdir, outdir)
+        run("lib", ["/nologo", '/OUT:"' + win(lib) + '"'] + ['"' + win(o) + '"' for o in objs], pdir)
+        print(f"[{name}] -> {os.path.relpath(lib, REPO)}")
+        return
+
+    rc_tool = tools.get("VCResourceCompilerTool", {})
+    for r in res:
+        out = os.path.join(intdir, os.path.splitext(os.path.basename(r))[0] + ".res")
+        args = ["/l", "0x409"] + ["/d" + d for d in filter(None, rc_tool.get("PreprocessorDefinitions", "").split(";"))]
+        args += ["/i" + d for d in filter(None, rc_tool.get("AdditionalIncludeDirectories", "").split(";"))]
+        run("rc", args + ["/fo" + win(out), r], pdir)
+        objs.append(out)
+
+    ln = tools["VCLinkerTool"]
+    dll = expand(ln["OutputFile"], name, intdir, outdir)
+    args = ["/nologo", "/DLL", '/OUT:"' + win(dll) + '"', "/INCREMENTAL:NO", "/MACHINE:X86"]
+    args += ln.get("AdditionalOptions", "").split()
+    for d in filter(None, ln.get("AdditionalLibraryDirectories", "").split(";")):
+        args.append('/LIBPATH:"' + fix_path(expand(d, name, intdir, outdir).replace(os.sep, "\\")) + '"')
+    if ln.get("GenerateDebugInformation") == "TRUE":
+        args += ["/DEBUG", '/PDB:"' + win(expand(ln["ProgramDatabaseFile"], name, intdir, outdir)) + '"']
+    args += ["/SUBSYSTEM:WINDOWS" if ln.get("SubSystem") == "2" else "/SUBSYSTEM:CONSOLE"]
+    if ln.get("OptimizeReferences") == "2": args.append("/OPT:REF")
+    if ln.get("EnableCOMDATFolding") == "2": args.append("/OPT:ICF")
+    if ln.get("OptimizeReferences") == "1": args.append("/OPT:NOREF")
+    if ln.get("EnableCOMDATFolding") == "1": args.append("/OPT:NOICF")
+    if "ImportLibrary" in ln: args.append('/IMPLIB:"' + win(expand(ln["ImportLibrary"], name, intdir, outdir)) + '"')
+    args.append('/MAP:"' + win(os.path.splitext(dll)[0] + ".map") + '"')
+    args += ['"' + win(o) + '"' for o in objs]
+    args += ln.get("AdditionalDependencies", "").split()
+    run("link", args, pdir)
+    print(f"[{name}] -> {os.path.relpath(dll, REPO)}")
+
+
+for p in ["third-party/zlib.vcproj", "third-party/lzma.vcproj", "third-party/RakNet.vcproj",
+          "third-party/detours.vcproj", "source/saco.vcproj"]:
+    project(p)
