@@ -491,7 +491,7 @@ HRESULT __stdcall IDirect3DDevice9Hook::SetTexture(DWORD Stage, IDirect3DBaseTex
     void* plate = GameGetVehiclePlateTexture();
     if (plate && plate == pTexture && g_pNetGame)
     {
-        CVehiclePool* pool = *(CVehiclePool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
+        CVehiclePool* pool = *(CVehiclePool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x0);
         if (pool)
         {
             BYTE* vehicle = (BYTE*)pool->Get(pool->Find((void*)g_hookSavedEsi));
@@ -884,7 +884,7 @@ HRESULT __stdcall IDirect3DDevice9Hook::Present(CONST RECT* source, CONST RECT* 
     }
     if (g_pNetGame)
     {
-        BYTE* vehicles = *(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
+        BYTE* vehicles = *(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x0);
         ClientDrawPlayerTags();
         ClientDrawLabels();
         if (g_renderAudioStream)
@@ -961,8 +961,8 @@ HRESULT __stdcall IDirect3DDevice9Hook::Present(CONST RECT* source, CONST RECT* 
         g_pGame->EnableHUD(FALSE);
     if (g_renderChatBubble)
         g_renderChatBubble->Draw();
-    if (g_pNetGame && *(DWORD*)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x1c))
-        (*(CLabelPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x1c))->Draw();
+    if (g_pNetGame && *(DWORD*)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x18))
+        (*(CLabelPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x18))->Draw();
     if (g_pChat)
         g_pChat->Draw();
     if (g_pInput)

@@ -607,7 +607,7 @@ __declspec(naked) float CEntity::GetDistanceToLocalPlayer()
         test eax,eax
         jz branch_1009ef7f
         mov ecx,dword ptr [eax + 0x3de]
-        mov edx,dword ptr [ecx + 0x8]
+        mov edx,dword ptr [ecx + 0x4]
         mov eax,dword ptr [edx + 0x1e]
         test eax,eax
         jz branch_1009ef78
@@ -705,7 +705,7 @@ __declspec(naked) float CEntity::GetDistanceToLocalPlayerNoHeight()
         test eax,eax
         jz branch_1009f0af
         mov ecx,dword ptr [eax + 0x3de]
-        mov edx,dword ptr [ecx + 0x8]
+        mov edx,dword ptr [ecx + 0x4]
         mov eax,dword ptr [edx + 0x1e]
         test eax,eax
         jz branch_1009f0a8

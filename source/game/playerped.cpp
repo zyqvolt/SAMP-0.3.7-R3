@@ -1525,7 +1525,7 @@ void CPed::PutIntoVehicle(int vehicle, int seat)
     if (g_pNetGame)
     {
         BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-        CVehiclePool* pool = *(CVehiclePool**)(pools + 0xc);
+        CVehiclePool* pool = *(CVehiclePool**)(pools + 0x0);
         WORD id = pool->Find(backend);
         if (id == 0xffff || id > 2000)
             return;
@@ -2243,8 +2243,8 @@ BYTE CPed::GetDeathInfo(WORD* killer)
     if (g_pNetGame)
     {
         BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-        CVehiclePool* vehicles = *(CVehiclePool**)(pools + 0xc);
-        CPlayerPool* players = *(CPlayerPool**)(pools + 8);
+        CVehiclePool* vehicles = *(CVehiclePool**)(pools + 0x0);
+        CPlayerPool* players = *(CPlayerPool**)(pools + 4);
         BYTE* ped = (BYTE*)m_pGamePed;
         if (ped)
         {
@@ -3654,7 +3654,7 @@ void CPed::SetBulletData(PedBulletData* data)
         destination[i] = source[i];
     if (m_nPlayerNumber || !g_pNetGame)
         return;
-    CPlayerPool* players = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 8);
+    CPlayerPool* players = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4);
     if (players)
         (*(CLocalPlayer**)((BYTE*)players + 0x1e))->SendBullet(data);
 }

@@ -235,7 +235,7 @@ void CALLBACK ClientGuiSpawnEvent(UINT event, int id, CDXUTControl* control, voi
 {
     // Native resolves these pointers even for events that do not dispatch a command.
     BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-    BYTE* players = *(BYTE**)(pools + 8);
+    BYTE* players = *(BYTE**)(pools + 4);
     CLocalPlayer* local = *(CLocalPlayer**)(players + 0x1e);
     switch (id)
     {
@@ -310,8 +310,8 @@ void ClientDeviceObjectsLost()
         ((CLicensePlate*)g_devicePlateManager)->OnLostDevice();
     if (g_deviceMaterialText)
         g_deviceMaterialText->OnLostDevice();
-    if (g_pNetGame && *(DWORD*)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x14))
-        (*(CObjectPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x14))->ShutdownMaterials();
+    if (g_pNetGame && *(DWORD*)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc))
+        (*(CObjectPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc))->ShutdownMaterials();
     if (g_deviceDeathWindow && *(DWORD*)(g_deviceDeathWindow + 0x137))
         (*(ID3DXFont**)(g_deviceDeathWindow + 0x137))->OnLostDevice();
     if (g_deviceDeathWindow && *(DWORD*)(g_deviceDeathWindow + 0x13b))
@@ -351,14 +351,14 @@ void ClientDeviceObjectsLost()
     g_hookKeepBuffer = 0;
     if (g_pNetGame)
     {
-        BYTE* pool = *(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
+        BYTE* pool = *(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x0);
         if (pool)
         {
             *(DWORD*)(pool + 0x17894) = 0;
-            (*(CVehiclePool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc))->ShutdownLicensePlates();
+            (*(CVehiclePool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x0))->ShutdownLicensePlates();
         }
-        if (g_pNetGame && *(DWORD*)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x20))
-            (*(CTextDrawPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x20))->OnLostDevice();
+        if (g_pNetGame && *(DWORD*)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x1c))
+            (*(CTextDrawPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x1c))->OnLostDevice();
     }
 }
 
@@ -419,7 +419,7 @@ void ClientDeviceObjectsReset()
     g_hookKeepBuffer = 1;
     if (g_pNetGame)
     {
-        BYTE* pool = *(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
+        BYTE* pool = *(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x0);
         if (pool)
             *(DWORD*)(pool + 0x17894) = 1;
     }

@@ -77,7 +77,7 @@ BOOL CObjectEdit::MsgProc(UINT message, WPARAM, LPARAM)
             SetCapture((*(HWND*)0x00c97c1c));
             ((int(WINAPI*)(BOOL))g_archiveRealShowCursor)(FALSE);
             ClipCursor(0);
-            CObjectPool* pool = *(CObjectPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x14);
+            CObjectPool* pool = *(CObjectPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
             CEntity* object = pool->Get(objectId);
             if (object)
                 object->GetMatrix((CMatrix*)(state + 0xc3));
@@ -251,7 +251,7 @@ apply:
 // 0x00073210
 void CObjectEdit::ApplyObjectChanges(int axis, float difference)
 {
-    CObjectPool* pool = *(CObjectPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x14);
+    CObjectPool* pool = *(CObjectPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
     CObject* object = (CObject*)pool->Get(objectId);
     if (!object)
         return;
@@ -598,7 +598,7 @@ void CObjectEdit::EnterEditObject(WORD id, BOOL playerObject)
     g_pGame->ProcessInputEnabling();
     if (!g_pNetGame)
         return;
-    BYTE* pool = *(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x14);
+    BYTE* pool = *(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
     // The original also accepts object ID 2100.
     if (id > 2100 || !*(DWORD*)(pool + 4 + id * 4))
         return;
@@ -823,7 +823,7 @@ void CObjectEdit::Render()
     if (editTarget == 1)
     {
         WORD id = objectId;
-        BYTE* pool = *(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x14);
+        BYTE* pool = *(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
         if (id <= 2100 && *(DWORD*)(pool + 4 + id * 4))
         {
             CEntity* object = *(CEntity**)(pool + 0x20d4 + id * 4);
@@ -888,7 +888,7 @@ void CObjectEdit::Render()
 // 0x000728b0
 void CObjectEdit::SendEditEndNotification(int status)
 {
-    BYTE* pool = *(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x14);
+    BYTE* pool = *(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
     WORD id = objectId;
     if (id > 2100 || !*(DWORD*)(pool + 4 + id * 4))
         return;

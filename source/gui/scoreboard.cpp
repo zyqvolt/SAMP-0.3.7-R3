@@ -94,14 +94,14 @@ void CScoreboard::UpdateList()
 {
     if (!g_pNetGame)
         return;
-    CPlayerPool* players = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 8);
+    CPlayerPool* players = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4);
     if (!players || !enabled || !dialog)
         return;
     int selected = list->GetSelectedIndex(-1);
     CDXUTScrollBar* scroll = &list->scrollBar;
     int position = list->scrollBar.GetTrackPos();
     list->RemoveAllItems();
-    players = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 8);
+    players = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4);
     int count = players->GetCount(FALSE) + 1;
     DWORD localId = *(WORD*)players;
     ScoreboardRow* rows = (ScoreboardRow*)calloc(count, sizeof(ScoreboardRow));
@@ -176,7 +176,7 @@ void CScoreboard::Draw()
         return;
     if (g_pNetGame)
     {
-        CPlayerPool* players = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 8);
+        CPlayerPool* players = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4);
         int count = players->GetCount(FALSE) + 1;
         if (count != playerCount)
         {
@@ -196,7 +196,7 @@ void CScoreboard::Draw()
     int count = 0;
     if (g_pNetGame)
     {
-        CPlayerPool* players = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 8);
+        CPlayerPool* players = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4);
         if (players)
             count = players->GetCount(FALSE) + 1;
     }

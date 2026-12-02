@@ -60,7 +60,7 @@ void ClientDumpMemory(const BYTE* data, int count, char* text, BOOL asDwords)
 void ClientDumpNetworkState(char* text)
 {
     BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-    BYTE* players = *(BYTE**)(pools + 8);
+    BYTE* players = *(BYTE**)(pools + 4);
     char line[16384];
     text[0] = 0;
     sprintf(text, "\r\nState Information: Ped Context: %u\r\n", (unsigned)*g_clientCrashPedContext);

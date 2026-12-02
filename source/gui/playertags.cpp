@@ -368,7 +368,7 @@ void ClientDrawLabels()
         return;
     g_devicePlayerTags->BeginLabel();
     BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-    CPlayerPool* players = *(CPlayerPool**)(pools + 8);
+    CPlayerPool* players = *(CPlayerPool**)(pools + 4);
     g_pGame->GetPlayerPed()->GetMatrix(&g_nametagLocalMatrix);
     int highest = *(int*)((BYTE*)players + 0x22);
     for (DWORD counter = 0; (int)counter <= highest; counter++)
@@ -441,7 +441,7 @@ void ClientDrawPlayerTags()
     if (!g_pNetGame || !((CNetGame*)g_pNetGame)->settings->showNameTags)
         return;
     BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-    CPlayerPool* players = *(CPlayerPool**)(pools + 8);
+    CPlayerPool* players = *(CPlayerPool**)(pools + 4);
     g_pGame->GetPlayerPed()->GetMatrix(&g_nametagLocalMatrix);
     g_devicePlayerTags->BeginHealthBar();
     int highest = *(int*)((BYTE*)players + 0x22);

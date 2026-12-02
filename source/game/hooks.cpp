@@ -1670,7 +1670,7 @@ __declspec(naked) void GameHookPostProcessRemotePeds()
         test eax,eax
         jz finish
         mov eax,[eax+0x3de]
-        mov ecx,[eax+8]
+        mov ecx,[eax+4]
         test ecx,ecx
         jz finish
         call CPlayerPool::ProcessPlayerPosesAndAccessories
@@ -1741,7 +1741,7 @@ void GameHookProcessMultiplayerFrame()
         g_pGame->ProcessFrameLimiter();
     if (g_pNetGame)
     {
-        CObjectPool* objects = *(CObjectPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x14);
+        CObjectPool* objects = *(CObjectPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
         if (objects)
         {
             __try
@@ -1763,13 +1763,13 @@ void GameHookProcessMultiplayerFrame()
     }
     if (g_pNetGame)
     {
-        CVehiclePool* vehicles = *(CVehiclePool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
+        CVehiclePool* vehicles = *(CVehiclePool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x0);
         if (vehicles)
             vehicles->ConstructLicensePlates();
     }
     if (g_pNetGame)
     {
-        CObjectPool* objects = *(CObjectPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x14);
+        CObjectPool* objects = *(CObjectPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
         if (objects)
             objects->ConstructMaterials();
     }
@@ -1783,7 +1783,7 @@ void GameHookProcessMultiplayerFrame()
     {}
     if (g_pNetGame)
     {
-        CTextDrawPool* textdraws = *(CTextDrawPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x20);
+        CTextDrawPool* textdraws = *(CTextDrawPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x1c);
         if (textdraws)
             textdraws->PrepareModelPreviews();
     }
@@ -2667,7 +2667,7 @@ __declspec(naked) void GameHookOverrideVehicleSiren()
         test eax,eax
         je restore
         mov eax,[eax+0x3de]
-        mov ecx,[eax+0xc]
+        mov ecx,[eax+0x0]
         test ecx,ecx
         je restore
         mov edx,g_hookSirenVehicle
@@ -2678,7 +2678,7 @@ __declspec(naked) void GameHookOverrideVehicleSiren()
         je restore
         mov ecx,g_pNetGame
         mov edx,[ecx+0x3de]
-        mov ecx,[edx+0xc]
+        mov ecx,[edx+0x0]
         push eax
         call CVehiclePool::Get
         mov ecx,eax
@@ -2701,8 +2701,8 @@ BOOL GameNotifyEnterVehicle()
     if (!g_pNetGame)
         return TRUE;
     BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-    g_hookEventVehiclePool = *(CVehiclePool**)(pools + 0xc);
-    CPlayerPool* players = *(CPlayerPool**)(pools + 8);
+    g_hookEventVehiclePool = *(CVehiclePool**)(pools + 0x0);
+    CPlayerPool* players = *(CPlayerPool**)(pools + 4);
     g_hookEventLocalPlayer = *(CLocalPlayer**)((BYTE*)players + 0x1e);
     g_hookEventVehicleId = g_hookEventVehiclePool->Find((void*)g_hookControlVehicle);
     WORD id = g_hookEventVehicleId;
@@ -2748,11 +2748,11 @@ WORD GameResolveDamagePlayer(void* entity)
 {
     if (!entity)
         return 0xffff;
-    CPlayerPool* players = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 8);
+    CPlayerPool* players = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4);
     WORD result = players->Find(entity);
     if (result == 0xffff)
     {
-        CVehiclePool* vehicles = *(CVehiclePool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
+        CVehiclePool* vehicles = *(CVehiclePool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x0);
         WORD vehicle = vehicles->Find(entity);
         if (vehicle != 0xffff)
         {
@@ -2782,7 +2782,7 @@ WORD GameResolveDamageActor(void* entity)
 {
     if (!entity)
         return 0xffff;
-    CActorPool* actors = *(CActorPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4);
+    CActorPool* actors = *(CActorPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x10);
     return actors->Find(entity);
 }
 // Observed first four DWORDs only, not a complete native allocation layout.
@@ -2805,7 +2805,7 @@ BOOL __stdcall GameNotifyPedDamage(void* response, void* ped)
     bool taken = ped == local;
     if (!taken && attacker != local)
         return FALSE;
-    CPlayerPool* players = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 8);
+    CPlayerPool* players = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4);
     WORD player;
     if (taken)
     {
@@ -2844,7 +2844,7 @@ BOOL __stdcall GameNotifyPedDamage(void* response, void* ped)
         BYTE team = (*(BYTE**)((BYTE*)players + 0x1e))[0x130];
         if (team != 0xff && player != 0xffff)
         {
-            CPlayerPool* reloaded = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 8);
+            CPlayerPool* reloaded = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4);
             if (((BYTE*)reloaded->GetPlayer(player))[0x19] == team)
                 return TRUE;
         }
@@ -2863,7 +2863,7 @@ __declspec(naked) void GameHookDrawGangZones()
         test eax, eax
         je hook_a3c60_a3c7c
         mov eax, dword ptr [eax + 0x3de]
-        mov ecx, dword ptr [eax + 0x18]
+        mov ecx, dword ptr [eax + 0x14]
         test ecx, ecx
         je hook_a3c60_a3c7c
         call CGangZonePool::Draw
@@ -2910,7 +2910,7 @@ __declspec(naked) void GameHookNotifyPickupCollected()
         test eax, eax
         je hook_a3ca0_a3cd2
         mov eax, dword ptr [eax + 0x3de]
-        mov ecx, dword ptr [eax + 0x10]
+        mov ecx, dword ptr [eax + 0x8]
         test ecx, ecx
         je hook_a3ca0_a3cd2
         mov edx, dword ptr [g_hookPickupBackend]
@@ -3093,7 +3093,7 @@ __declspec(naked) void GameHookUpdateAttachedObjectRotation()
         test eax, eax
         je hook_a4c30_a4c81
         mov eax, dword ptr [eax + 0x3de]
-        mov ecx, dword ptr [eax + 0x14]
+        mov ecx, dword ptr [eax + 0xc]
         test ecx, ecx
         je hook_a4c30_a4c81
         mov edx, dword ptr [g_hookObjectBackend]
@@ -3124,7 +3124,7 @@ __declspec(naked) void GameHookRenderMultiplayerObjects()
         test eax, eax
         je hook_a4df0_a4e18
         mov eax, dword ptr [eax + 0x3de]
-        mov ecx, dword ptr [eax + 0x14]
+        mov ecx, dword ptr [eax + 0xc]
         test ecx, ecx
         mov dword ptr [g_hookObjectDrawPool], ecx
         je hook_a4df0_a4e18
@@ -3152,7 +3152,7 @@ __declspec(naked) void GameHookRenderLateMultiplayerObjects()
         test eax, eax
         je hook_a4e30_a4e58
         mov eax, dword ptr [eax + 0x3de]
-        mov ecx, dword ptr [eax + 0x14]
+        mov ecx, dword ptr [eax + 0xc]
         test ecx, ecx
         mov dword ptr [g_hookObjectDrawPool], ecx
         je hook_a4e30_a4e58
@@ -3283,7 +3283,7 @@ __declspec(naked) void GameHookApplyCustomObjectMaterials()
         test dword ptr [eax + 0x1c], esi
         je hook_a42d0_a4366
         mov edx, dword ptr [ecx + 0x3de]
-        mov ecx, dword ptr [edx + 0x14]
+        mov ecx, dword ptr [edx + 0xc]
         push eax
         call CObjectPool::Find
         test eax, eax
@@ -3291,7 +3291,7 @@ __declspec(naked) void GameHookApplyCustomObjectMaterials()
         jne hook_a42d0_a435a
         mov eax, dword ptr [g_pNetGame]
         mov ecx, dword ptr [eax + 0x3de]
-        mov ecx, dword ptr [ecx + 8]
+        mov ecx, dword ptr [ecx + 4]
         test ecx, ecx
         mov dword ptr [g_hookMaterialPlayerPool], ecx
         je hook_a42d0_a4361
@@ -3361,7 +3361,7 @@ __declspec(naked) void GameHookUpdateSurfingAttachment()
         test esi, esi
         je hook_a46b0_a4768
         mov eax, dword ptr [esi + 0x3de]
-        mov eax, dword ptr [eax + 8]
+        mov eax, dword ptr [eax + 4]
         test eax, eax
         je hook_a46b0_a46e1
         mov ecx, dword ptr [eax + 0x1e]
@@ -3371,7 +3371,7 @@ __declspec(naked) void GameHookUpdateSurfingAttachment()
         test esi, esi
         je hook_a46b0_a4768
         mov ecx, dword ptr [esi + 0x3de]
-        mov eax, dword ptr [ecx + 8]
+        mov eax, dword ptr [ecx + 4]
         test eax, eax
         je hook_a46b0_a4768
         xor edx, edx
@@ -3381,7 +3381,7 @@ __declspec(naked) void GameHookUpdateSurfingAttachment()
         cmp dx, 0x3ec
         jae hook_a46b0_a4759
         mov eax, dword ptr [esi + 0x3de]
-        mov ecx, dword ptr [eax + 8]
+        mov ecx, dword ptr [eax + 4]
         movzx eax, dx
         shl eax, 2
         mov edi, dword ptr [eax + ecx + 0xfd6]
@@ -3487,7 +3487,7 @@ __declspec(naked) void GameHookTestMultiplayerCollisionShapes()
         test al, al
         jne hook_a56b0_a57ab
         mov edx, dword ptr [ecx + 0x3de]
-        mov ecx, dword ptr [edx + 0x14]
+        mov ecx, dword ptr [edx + 0xc]
         push g_hookCollisionSecond
         push g_hookCollisionFirst
         call CObjectPool::TestCollisionShapes
@@ -3524,7 +3524,7 @@ __declspec(naked) void GameHookTestMultiplayerCollisionShapes()
         test al, al
         jne hook_a56b0_a581d
         mov eax, dword ptr [ecx + 0x3de]
-        mov ecx, dword ptr [eax + 0xc]
+        mov ecx, dword ptr [eax + 0x0]
         push g_hookCollisionSecond
         push g_hookCollisionFirst
         call CVehiclePool::TestCollisionShapes
@@ -5256,7 +5256,7 @@ void GameRunPedControlBackend()
     {
         if (*g_clientCrashPedContext && g_pNetGame)
         {
-            g_hookFaultPlayerPool = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 8);
+            g_hookFaultPlayerPool = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4);
             if (g_hookFaultPlayerPool)
             {
                 WORD id = g_hookFaultPlayerPool->Find((void*)g_hookCameraPed);
@@ -5317,7 +5317,7 @@ void GameProcessPedControlBody()
     }
     else
     {
-        if (g_pNetGame && *(DWORD*)(*(BYTE**)(*(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 8) + 0x1e) + 0xf4))
+        if (g_pNetGame && *(DWORD*)(*(BYTE**)(*(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4) + 0x1e) + 0xf4))
         {
             BYTE* settings = *(BYTE**)((BYTE*)g_pNetGame + 0x3d5);
             float positiveX = *(float*)(settings + 5), negativeX = *(float*)(settings + 9);

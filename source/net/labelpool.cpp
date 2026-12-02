@@ -92,8 +92,8 @@ void CLabelPool::Draw()
     if (!local || !g_pNetGame)
         return;
     BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-    CPlayerPool* players = *(CPlayerPool**)(pools + 8);
-    CVehiclePool* vehicles = *(CVehiclePool**)(pools + 0xc);
+    CPlayerPool* players = *(CPlayerPool**)(pools + 4);
+    CVehiclePool* vehicles = *(CVehiclePool**)(pools + 0x0);
     if (g_deviceLabel)
         g_deviceLabel->Begin();
     for (int id = 0; id < 2048; id++)

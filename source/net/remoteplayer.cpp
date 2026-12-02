@@ -1589,7 +1589,7 @@ __declspec(naked) float CRemotePlayer::GetDistanceToLocalPlayer()
 void CRemotePlayer::EnterVehicle(WORD id, BOOL passenger)
 {
     BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-    CVehiclePool* vehicles = *(CVehiclePool**)(pools + 0xc);
+    CVehiclePool* vehicles = *(CVehiclePool**)(pools + 0x0);
     CVehicle* vehicle = vehicles->Get(id);
     CPed* ped = m_state.ped;
     if (!ped || !vehicle || ped->IsInVehicle())
@@ -1619,7 +1619,7 @@ void CRemotePlayer::ChangeState(BYTE newState, BYTE oldState)
     CPed* ped = g_pGame->GetPlayerPed();
     if (!ped || !ped->IsInVehicle() || ped->IsPassenger())
         return;
-    CVehiclePool* vehicles = *(CVehiclePool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
+    CVehiclePool* vehicles = *(CVehiclePool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x0);
     WORD id = vehicles->Find(ped->GetVehicle());
     if (id != *(WORD*)((BYTE*)this + 2))
         return;
@@ -1639,8 +1639,8 @@ void CRemotePlayer::ApplySurfingMatrix()
     if (!id || id == 0xffff || id >= 4100)
         return;
     BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-    CVehiclePool* vehicles = *(CVehiclePool**)(pools + 0xc);
-    CObjectPool* objects = *(CObjectPool**)(pools + 0x14);
+    CVehiclePool* vehicles = *(CVehiclePool**)(pools + 0x0);
+    CObjectPool* objects = *(CObjectPool**)(pools + 0xc);
     CEntity* entity;
     if (id < 2000)
         entity = vehicles->Get(id);

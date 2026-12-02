@@ -929,7 +929,7 @@ CVehicle* CVehicle::GetTrailer()
     if (backend && g_pNetGame)
     {
         BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-        CVehiclePool* pool = *(CVehiclePool**)(pools + 0xc);
+        CVehiclePool* pool = *(CVehiclePool**)(pools + 0x0);
         WORD id = pool->Find(backend);
         if (id != 0xffff && pool->DoesExist(id))
             return pool->Get(id);
@@ -949,7 +949,7 @@ CVehicle* CVehicle::GetTractor()
     if (backend && g_pNetGame)
     {
         BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-        CVehiclePool* pool = *(CVehiclePool**)(pools + 0xc);
+        CVehiclePool* pool = *(CVehiclePool**)(pools + 0x0);
         WORD id = pool->Find(backend);
         if (id != 0xffff && pool->DoesExist(id))
             return pool->Get(id);

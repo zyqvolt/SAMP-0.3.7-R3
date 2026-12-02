@@ -193,7 +193,7 @@ __declspec(naked) void ClientGameLoop()
         cmp eax,edi
         je reload_game
         mov eax,[eax+0x3de]
-        mov ecx,[eax+0x20]
+        mov ecx,[eax+0x1c]
         cmp ecx,edi
         je reload_game
         call CTextDrawPool::Draw

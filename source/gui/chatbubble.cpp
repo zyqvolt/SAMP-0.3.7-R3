@@ -85,7 +85,7 @@ void CChatBubble::Draw()
         return;
     if (!g_pNetGame)
         return;
-    CPlayerPool* players = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 8);
+    CPlayerPool* players = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4);
     DWORD now = GetTickCount();
     if (g_deviceLabel)
         g_deviceLabel->Begin();

@@ -73,13 +73,13 @@ void CNetStats::Draw()
     double down = (double)downloadRate * 0.0009765625;
     double up = (double)uploadRate * 0.0009765625;
     BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-    CLocalPlayer* local = *(CLocalPlayer**)(*(BYTE**)(pools + 8) + 0x1e);
+    CLocalPlayer* local = *(CLocalPlayer**)(*(BYTE**)(pools + 4) + 0x1e);
     CPed* ped = *(CPed**)local;
     sprintf(g_netStatsDisplay, g_netStatsRatesFormat, down, up);
     BYTE modelCounts[212] = {0};
     pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-    CVehiclePool* vehicles = *(CVehiclePool**)(pools + 0xc);
-    CObjectPool* objects = *(CObjectPool**)(pools + 0x14);
+    CVehiclePool* vehicles = *(CVehiclePool**)(pools + 0x0);
+    CObjectPool* objects = *(CObjectPool**)(pools + 0xc);
     DWORD vehicleCount = 0, uniqueModels = 0, objectCount = objects ? objects->GetCount() : 0;
     if (vehicles)
     {

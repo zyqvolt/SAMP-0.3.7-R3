@@ -901,7 +901,7 @@ void CLocalPlayer::ToggleSpectating(BOOL enabled)
 // 0x00004230
 void CLocalPlayer::SpectateVehicle(WORD id)
 {
-    CVehiclePool* pool = *(CVehiclePool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
+    CVehiclePool* pool = *(CVehiclePool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x0);
     if (pool && id < 2000 && pool->m_bNotEmpty[id])
     {
         m_state.spectateType = 2;
@@ -913,7 +913,7 @@ void CLocalPlayer::SpectateVehicle(WORD id)
 // 0x00004280
 void CLocalPlayer::SpectatePlayer(WORD id)
 {
-    CPlayerPool* pool = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 8);
+    CPlayerPool* pool = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4);
     if (!pool || id >= 1004 || !pool->connected[id])
         return;
     CRemotePlayer* remote = pool->GetPlayer(id);
@@ -929,14 +929,14 @@ void CLocalPlayer::SpectatePlayer(WORD id)
 // 0x00003ed0
 void CLocalPlayer::SetColor(DWORD color)
 {
-    CPlayerPool* pool = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 8);
+    CPlayerPool* pool = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4);
     PlayerColors::Set(*(WORD*)pool, color);
 }
 
 // 0x00003f00
 DWORD CLocalPlayer::GetColorAsRGBA()
 {
-    CPlayerPool* pool = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 8);
+    CPlayerPool* pool = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4);
     return PlayerColors::Get(*(WORD*)pool);
 }
 
@@ -1016,7 +1016,7 @@ CPed* CLocalPlayer::GetPed()
 // 0x00003f20
 DWORD CLocalPlayer::GetColorAsARGB()
 {
-    CPlayerPool* players = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 8);
+    CPlayerPool* players = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4);
     WORD player = players->localId;
     DWORD color = PlayerColors::Get(player);
     return (color >> 8) | 0xff000000;
@@ -1039,8 +1039,8 @@ void CLocalPlayer::ProcessSurfing()
 {
     void* floor = m_state.ped->GetFloor();
     BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-    CVehiclePool* vehicles = *(CVehiclePool**)(pools + 0xc);
-    CObjectPool* objects = *(CObjectPool**)(pools + 0x14);
+    CVehiclePool* vehicles = *(CVehiclePool**)(pools + 0x0);
+    CObjectPool* objects = *(CObjectPool**)(pools + 0xc);
     WORD vehicleId = 0xffff, objectId = 0xffff;
     int mode = 0;
     if (floor)
@@ -1243,7 +1243,7 @@ void CLocalPlayer::EnterVehicle(WORD vehicle, BOOL passenger)
     stream.WriteBits(&flag, 8, true);
     ((CNetGame*)g_pNetGame)->rakClient->RPC(&g_localEnterVehicleRpc, &stream, HIGH_PRIORITY, RELIABLE_SEQUENCED, 0, false);
     // Native looks up the vehicle only after sending, even for invalid IDs.
-    CVehiclePool* vehicles = *(CVehiclePool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
+    CVehiclePool* vehicles = *(CVehiclePool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x0);
     if (vehicle < 2000 && vehicles->m_bNotEmpty[vehicle])
     {
         CVehicle* object = vehicles->m_pObjects[vehicle];
@@ -1259,7 +1259,7 @@ void CLocalPlayer::EnterVehicle(WORD vehicle, BOOL passenger)
 void CLocalPlayer::ExitVehicle(int vehicle)
 {
     RakNet::BitStream stream;
-    CVehiclePool* vehicles = *(CVehiclePool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
+    CVehiclePool* vehicles = *(CVehiclePool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x0);
     WORD id = (WORD)vehicle;
     if (id >= 2000 || !vehicles->m_bNotEmpty[id])
         return;
@@ -1329,9 +1329,9 @@ void CLocalPlayer::SendBullet(PedBulletData* data)
     if (data->entity)
     {
         BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-        CPlayerPool* players = *(CPlayerPool**)(pools + 8);
-        CVehiclePool* vehicles = *(CVehiclePool**)(pools + 0xc);
-        CObjectPool* objects = *(CObjectPool**)(pools + 0x14);
+        CPlayerPool* players = *(CPlayerPool**)(pools + 4);
+        CVehiclePool* vehicles = *(CVehiclePool**)(pools + 0x0);
+        CObjectPool* objects = *(CObjectPool**)(pools + 0xc);
         // Native requires player and vehicle pools, but does not check objects.
         if (players && vehicles)
         {

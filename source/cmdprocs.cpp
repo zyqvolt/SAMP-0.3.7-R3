@@ -241,7 +241,7 @@ void Commands::Default(char* params)
     if (g_pNetGame)
     {
         BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-        BYTE* players = *(BYTE**)(pools + 8);
+        BYTE* players = *(BYTE**)(pools + 4);
         (*(CLocalPlayer**)(players + 0x1e))->Chat(params);
     }
 }

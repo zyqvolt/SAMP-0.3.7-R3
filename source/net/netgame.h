@@ -58,17 +58,18 @@ STATIC_ASSERT(offsetof(CNetGameSettings, worldHour) == 0x2c);
 STATIC_ASSERT(offsetof(CNetGameSettings, playerMarkersMode) == 0x30);
 STATIC_ASSERT(offsetof(CNetGameSettings, showNameTags) == 0x38);
 STATIC_ASSERT(offsetof(CNetGameSettings, limitGlobalChatRadius) == 0x39);
+// R5 order (CNetGame::Get*Pool and the game loop read these offsets)
 struct CNetGamePools
 {
-    CMenuPool* menus;
-    CActorPool* actors;
-    CPlayerPool* players;
-    CVehiclePool* vehicles;
-    CPickupPool* pickups;
-    CObjectPool* objects;
-    CGangZonePool* gangZones;
-    CLabelPool* labels;
-    CTextDrawPool* textDraws;
+    CVehiclePool* vehicles;   // 0x00
+    CPlayerPool* players;     // 0x04
+    CPickupPool* pickups;     // 0x08
+    CObjectPool* objects;     // 0x0c
+    CActorPool* actors;       // 0x10
+    CGangZonePool* gangZones; // 0x14
+    CLabelPool* labels;       // 0x18
+    CTextDrawPool* textDraws; // 0x1c
+    CMenuPool* menus;         // 0x20
 };
 class CNetGame
 {

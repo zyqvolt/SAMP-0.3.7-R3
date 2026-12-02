@@ -57,7 +57,7 @@ void CTextDrawSelection::ResetTextDraws()
     if (!g_pNetGame)
         return;
     BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-    BYTE* pool = *(BYTE**)(pools + 0x20);
+    BYTE* pool = *(BYTE**)(pools + 0x1c);
     if (!pool)
         return;
     for (int i = 0; i != 2304; ++i)
@@ -85,7 +85,7 @@ void CTextDrawSelection::UpdateHovered()
     if (!g_pNetGame)
         return;
     BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-    BYTE* pool = *(BYTE**)(pools + 0x20);
+    BYTE* pool = *(BYTE**)(pools + 0x1c);
     if (!pool)
         return;
     int i = 0;

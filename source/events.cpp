@@ -94,7 +94,6 @@ void GameProcessIncomingEvent(WORD player, DWORD eventType, WORD vehicle, DWORD 
 #pragma pack(push, 1)
 struct ScmPoolsView
 {
-    BYTE unknown00[0xc];
     CVehiclePool* vehicles;
 };
 struct ScmNetGameView
