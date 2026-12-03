@@ -753,8 +753,10 @@ void __stdcall GameSetModelTxd(int model, int index)
 void __stdcall GameSetModelField8(int model, WORD value)
 {
     BYTE* info = (BYTE*)GameGetModelInfo(model);
+    volatile int& modelSlot = model;
+    modelSlot = (int)info;
     if (info)
-        *(WORD*)(info + 8) = value;
+        *(WORD*)((BYTE*)modelSlot + 8) = value;
 }
 
 // 0x000b44e0
@@ -895,7 +897,8 @@ void CCustomModels::Initialize()
     GameInitializeCustomModelInfo();
     GameRegisterCustomCollisionPlugin();
     _snprintf((char*)nativeState + 0x10e, 260, g_customLocalCachePattern, ClientGetCacheDirectory());
-    char host[26] = {0};
+    char host[26];
+    memset(host, 0, sizeof(host));
     SanitizeCacheHost(host, 25, (const char*)((CNetGame*)g_pNetGame)->nativeState + 0x30);
     _snprintf((char*)nativeState + 9, 260, g_customServerCachePattern, ClientGetCacheDirectory(), host, *(int*)(((CNetGame*)g_pNetGame)->nativeState + 0x235));
     if (!GameFileExists((char*)nativeState + 9))
@@ -1034,11 +1037,10 @@ void CCustomModels::ProcessCompressedChunk(BYTE stage, DWORD unpackedLength, con
             return;
         }
         WriteDownload(0, output, unpackedLength);
-        DWORD unpacked = *(DWORD*)(nativeState + 0x2065);
-        DWORD chunkLength = compressed;
-        DWORD packed = *(DWORD*)(nativeState + 0x2069);
-        unpacked += unpackedLength;
-        packed += chunkLength;
+        DWORD packed = compressed;
+        DWORD unpacked = unpackedLength;
+        unpacked += *(DWORD*)(nativeState + 0x2065);
+        packed += *(DWORD*)(nativeState + 0x2069);
         compressed = 0;
         *(DWORD*)(nativeState + 0x2065) = unpacked;
         *(DWORD*)(nativeState + 0x2069) = packed;
@@ -1086,7 +1088,12 @@ void CCustomModels::FinishDownload(CustomModelDownload* download)
 {
     if (!download)
         download = (CustomModelDownload*)(nativeState + 0x222);
-    BYTE* record = download->index < *(DWORD*)(nativeState + 4) ? (*(BYTE***)nativeState)[download->index] : 0;
+    DWORD index = download->index;
+    BYTE* record;
+    if (index >= *(DWORD*)(nativeState + 4))
+        record = 0;
+    else
+        record = (*(BYTE***)nativeState)[index];
     if (download->file)
     {
         fclose((FILE*)download->file);
@@ -1236,10 +1243,11 @@ void CCustomModels::WriteDownload(CustomModelDownload* download, const void* dat
 {
     if (!download)
         download = (CustomModelDownload*)(nativeState + 0x222);
-    if (!download->file)
+    void* volatile& file = download->file;
+    if (!file)
         return;
     download->crc = CustomModelCrc(download->crc, data, length);
-    fwrite(data, 1, length, (FILE*)download->file);
+    fwrite(data, 1, length, (FILE*)file);
     download->downloaded += length;
     if (g_renderDownloadWindow)
         g_renderDownloadWindow->UpdateRecord(download->type, download->hash, 1, download->downloaded, 0, -1, 0);
@@ -1622,19 +1630,18 @@ BOOL GameFileExists(const char* path)
 BOOL CCustomModels::LoadPedModel(DWORD base, DWORD model, DWORD dffHash, DWORD txdHash)
 {
     char name[28], txd[264], dff[264];
-    const char *primary = (const char*)this + 9, *fallback = (const char*)this + 0x10e;
     sprintf(name, "%X", txdHash);
-    sprintf(dff, "%s\\0x%X.dff", primary, dffHash);
+    sprintf(dff, "%s\\0x%X.dff", (const char*)this + 9, dffHash);
     if (!GameFileExists(dff))
     {
-        sprintf(dff, "%s\\0x%X.dff", fallback, dffHash);
+        sprintf(dff, "%s\\0x%X.dff", (const char*)this + 0x10e, dffHash);
         if (!GameFileExists(dff))
             return FALSE;
     }
-    sprintf(txd, "%s\\0x%X.txd", primary, txdHash);
+    sprintf(txd, "%s\\0x%X.txd", (const char*)this + 9, txdHash);
     if (!GameFileExists(txd))
     {
-        sprintf(txd, "%s\\0x%X.txd", fallback, txdHash);
+        sprintf(txd, "%s\\0x%X.txd", (const char*)this + 0x10e, txdHash);
         if (!GameFileExists(txd))
             return FALSE;
     }
@@ -1645,19 +1652,18 @@ BOOL CCustomModels::LoadPedModel(DWORD base, DWORD model, DWORD dffHash, DWORD t
 BOOL CCustomModels::LoadObjectModel(DWORD base, DWORD model, DWORD dffHash, DWORD txdHash)
 {
     char name[28], txd[264], dff[264];
-    const char *primary = (const char*)this + 9, *fallback = (const char*)this + 0x10e;
     sprintf(name, "%X", txdHash);
-    sprintf(dff, "%s\\0x%X.dff", primary, dffHash);
+    sprintf(dff, "%s\\0x%X.dff", (const char*)this + 9, dffHash);
     if (!GameFileExists(dff))
     {
-        sprintf(dff, "%s\\0x%X.dff", fallback, dffHash);
+        sprintf(dff, "%s\\0x%X.dff", (const char*)this + 0x10e, dffHash);
         if (!GameFileExists(dff))
             return FALSE;
     }
-    sprintf(txd, "%s\\0x%X.txd", primary, txdHash);
+    sprintf(txd, "%s\\0x%X.txd", (const char*)this + 9, txdHash);
     if (!GameFileExists(txd))
     {
-        sprintf(txd, "%s\\0x%X.txd", fallback, txdHash);
+        sprintf(txd, "%s\\0x%X.txd", (const char*)this + 0x10e, txdHash);
         if (!GameFileExists(txd))
             return FALSE;
     }
@@ -1668,29 +1674,37 @@ BOOL CCustomModels::LoadObjectModel(DWORD base, DWORD model, DWORD dffHash, DWOR
 void* GameRwStreamOpen(int type, int access, const void* data)
 {
     // GTA SA virtual addresses; every version other than 1 uses the EU path.
-    DWORD target = g_gameVersion == 1 ? 0x7ecef0 : 0x7ecf30;
-    return ((void*(__cdecl*)(int, int, const void*))target)(type, access, data);
+    volatile DWORD target = g_gameVersion == 1 ? 0x7ecef0 : 0x7ecf30;
+    void* volatile result = 0;
+    result = ((void*(__cdecl*)(int, int, const void*))target)(type, access, data);
+    return result;
 }
 
 // 0x000b1e00
 BOOL GameRwStreamClose(void* stream, void* data)
 {
-    DWORD target = g_gameVersion == 1 ? 0x7ece20 : 0x7ece60;
-    return ((BOOL(__cdecl*)(void*, void*))target)(stream, data);
+    volatile DWORD target = g_gameVersion == 1 ? 0x7ece20 : 0x7ece60;
+    BOOL volatile result = 0;
+    result = ((BOOL(__cdecl*)(void*, void*))target)(stream, data);
+    return result;
 }
 
 // 0x000b1e80
 BOOL GameRwFindChunk(void* stream, DWORD type, DWORD* length, DWORD* version)
 {
-    DWORD target = g_gameVersion == 1 ? 0x7ed2d0 : 0x7ed310;
-    return ((BOOL(__cdecl*)(void*, DWORD, DWORD*, DWORD*))target)(stream, type, length, version);
+    volatile DWORD target = g_gameVersion == 1 ? 0x7ed2d0 : 0x7ed310;
+    BOOL volatile result = 0;
+    result = ((BOOL(__cdecl*)(void*, DWORD, DWORD*, DWORD*))target)(stream, type, length, version);
+    return result;
 }
 
 // 0x000b1ed0
 void* GameRwReadClump(void* stream)
 {
-    DWORD target = g_gameVersion == 1 ? 0x74b420 : 0x74b470;
-    return ((void*(__cdecl*)(void*))target)(stream);
+    volatile DWORD target = g_gameVersion == 1 ? 0x74b420 : 0x74b470;
+    void* volatile result = 0;
+    result = ((void*(__cdecl*)(void*))target)(stream);
+    return result;
 }
 
 // 0x000b1fa0

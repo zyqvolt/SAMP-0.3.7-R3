@@ -419,7 +419,7 @@ const char* ClientGetCacheDirectory()
 }
 
 // 0x000b5dc0
-BOOL ClientPathExists(const char* path)
+__declspec(noinline) BOOL ClientPathExists(const char* path)
 {
     struct _stat info;
     return _stat(path, &info) == 0;
@@ -430,8 +430,8 @@ void ClientInitializeCacheDirectory()
 {
     memset(g_clientCacheDirectory, 0, 261);
     BYTE configured[261];
-    memset(configured, 0, sizeof(configured));
     DWORD length = 260, type;
+    memset(configured, 0, sizeof(configured));
     HKEY key;
     sprintf(g_clientCacheDirectory, "%s\\cache", g_clientDataDirectory);
     if (RegOpenKeyExA(HKEY_CURRENT_USER, "Software\\SAMP", 0, KEY_READ, &key) == ERROR_SUCCESS)
@@ -463,7 +463,8 @@ void ClientInitializePaths()
         CreateDirectoryA(g_clientDataDirectory, 0);
     char screens[264];
     sprintf(screens, "%s\\screens", g_clientDataDirectory);
-    if (!ClientPathExists(screens))
-        CreateDirectoryA(screens, 0);
+    BOOL screensExist = ClientPathExists(screens);
+    if (!screensExist)
+        CreateDirectoryA(screens, (LPSECURITY_ATTRIBUTES)screensExist);
     ClientInitializeCacheDirectory();
 }

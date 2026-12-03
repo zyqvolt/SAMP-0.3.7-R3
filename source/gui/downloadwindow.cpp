@@ -204,7 +204,7 @@ DownloadRecord* CDownloadWindow::GetRecord(DWORD index)
 }
 
 // R5 address to verify
-bool DownloadRecordStorage::ResizeRecords(DWORD count)
+__declspec(noinline) bool DownloadRecordStorage::ResizeRecords(DWORD count)
 {
     DWORD* state = (DWORD*)nativeState;
     if (!count)
@@ -243,12 +243,15 @@ void CDownloadWindow::TrimRecords()
     DWORD last = 0xffffffff;
     if (count)
     {
+        DownloadRecord** records = (DownloadRecord**)state[0];
         do
         {
-            if (((DownloadRecord**)state[0])[i])
+            if (*records)
                 last = i;
+            ++i;
+            ++records;
         }
-        while (++i != count);
+        while (i != count);
     }
     if (last == 0xffffffff)
         ResizeRecords(0);
@@ -307,7 +310,7 @@ int CDownloadWindow::AddRecord(DownloadRecord* record)
 }
 
 // 0x0006ac70
-bool CDownloadWindow::RemoveRecord(DWORD index)
+__declspec(noinline) bool CDownloadWindow::RemoveRecord(DWORD index)
 {
     DWORD* state = (DWORD*)nativeState;
     if (index >= state[1])

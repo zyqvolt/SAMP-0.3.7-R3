@@ -216,13 +216,13 @@ void ArchiveNameSha1::Input(const char* data, DWORD length)
 }
 
 // R5 address to verify
-void ArchiveNameSha1::Input(BYTE value)
+__declspec(noinline) void ArchiveNameSha1::Input(BYTE value)
 {
     Input(&value, 1);
 }
 
 // R5 address to verify
-void ArchiveNameSha1::Input(char value)
+__declspec(noinline) void ArchiveNameSha1::Input(char value)
 {
     Input((const BYTE*)&value, 1);
 }

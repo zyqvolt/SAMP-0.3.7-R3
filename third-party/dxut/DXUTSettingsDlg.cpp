@@ -1203,7 +1203,7 @@ void CD3DSettingsDlg::AddMultisampleQuality( DWORD dwQuality )
 
 
 //-------------------------------------------------------------------------------------
-DWORD CD3DSettingsDlg::GetSelectedMultisampleQuality()
+__declspec(noinline) DWORD CD3DSettingsDlg::GetSelectedMultisampleQuality()
 {
     CDXUTComboBox* pComboBox = m_Dialog.GetComboBox( DXUTSETTINGSDLG_MULTISAMPLE_QUALITY );
     
@@ -1241,7 +1241,7 @@ void CD3DSettingsDlg::AddPresentInterval( DWORD dwInterval )
 
 
 //-------------------------------------------------------------------------------------
-DWORD CD3DSettingsDlg::GetSelectedPresentInterval()
+__declspec(noinline) DWORD CD3DSettingsDlg::GetSelectedPresentInterval()
 {
     CDXUTComboBox* pComboBox = m_Dialog.GetComboBox( DXUTSETTINGSDLG_PRESENT_INTERVAL );
     
@@ -1258,7 +1258,7 @@ void CD3DSettingsDlg::SetDeviceClip( bool bDeviceClip )
 
 
 //-------------------------------------------------------------------------------------
-bool CD3DSettingsDlg::IsDeviceClip()
+__declspec(noinline) bool CD3DSettingsDlg::IsDeviceClip()
 {
     CDXUTCheckBox* pCheckBox = m_Dialog.GetCheckBox( DXUTSETTINGSDLG_DEVICECLIP );
     return pCheckBox->GetChecked();

@@ -1020,11 +1020,11 @@ __declspec(naked) void GameHookGuardMissingRenderMaterial()
 __declspec(naked) void GameHookFilterRenderStateType()
 {
     // clang-format off
-    __asm { cmp dword ptr [esi-0x20],0x27
-        mov edi,[ebp]
+    __asm { cmp dword ptr ds:[esi-0x20],0x27
+        mov edi,ss:[ebp]
         jne fallback
         mov eax,[esp]
-        cmp [esi-0x1c],eax
+        cmp ds:[esi-0x1c],eax
         jne fallback
         mov eax,0x738880
         jmp eax
@@ -3674,9 +3674,12 @@ __declspec(naked) void GameHookFilterVehicleDamage()
         mov eax,[esp+8]
         mov g_hookVehicleDamageWord,eax
         pushad
-        push g_hookVehicleDamageWord
-        push g_hookVehicleDamageAttacker
-        push g_hookVehicleDamageReceiver
+        mov eax,g_hookVehicleDamageWord
+        push eax
+        mov ecx,g_hookVehicleDamageAttacker
+        push ecx
+        mov edx,g_hookVehicleDamageReceiver
+        push edx
         call GameShouldBlockVehicleDamage
         add esp,0ch
         mov g_hookVehicleDamageBlocked,eax
@@ -3691,10 +3694,12 @@ __declspec(naked) void GameHookFilterVehicleDamage()
         push -1
         mov eax,404cdch
         jmp eax
+        jmp vehicle_damage_end
     vehicle_damage_eu:
         push -1
         mov eax,404ce3h
         jmp eax
+    vehicle_damage_end:
     }
     // clang-format on
 }
@@ -5377,7 +5382,7 @@ void GameRunPedControlBackend()
     __try
     {
         // GTA SA thiscall backend, ECX=the current saved ped.
-        ((void(__fastcall*)(void*, void*))0x60ea90)((void*)g_hookCameraPed, 0);
+        ((void(__fastcall*)(void*))0x60ea90)((void*)g_hookCameraPed);
     }
     __except (GameExceptionFilter(GetExceptionCode(), GetExceptionInformation(), g_hookPedExceptionLabel))
     {

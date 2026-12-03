@@ -1,6 +1,6 @@
 #include "dxstdafx.h"
 char g_dxutMediaSearchPath[MAX_PATH];
-char* InputDxutMediaSearchPath()
+__declspec(noinline) char* InputDxutMediaSearchPath()
 {
     return g_dxutMediaSearchPath;
 }

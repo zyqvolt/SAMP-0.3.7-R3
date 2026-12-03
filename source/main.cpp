@@ -146,9 +146,12 @@ void ClientInitializeDeviceAndGui()
 void ClientProcessFrame()
 {
     ClientInitializeDeviceAndGui();
+    DWORD fogEnabled = TRUE;
+    if (g_hookDisableFog)
+        fogEnabled = FALSE;
     if (g_gameD3DDevice)
     {
-        g_gameD3DDevice->SetRenderState(D3DRS_FOGENABLE, g_hookDisableFog == 0);
+        g_gameD3DDevice->SetRenderState(D3DRS_FOGENABLE, fogEnabled);
         g_gameD3DDevice->SetRenderState(D3DRS_FOGTABLEMODE, D3DFOG_NONE);
         g_gameD3DDevice->SetRenderState(D3DRS_FOGVERTEXMODE, D3DFOG_LINEAR);
     }

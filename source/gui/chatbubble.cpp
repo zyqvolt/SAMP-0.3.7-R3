@@ -28,9 +28,11 @@ int FormatChatBubbleText(char* text, int width, int tolerance)
     while (remaining > width)
     {
         int boundary = width;
-        while (text[base + boundary] != ' ' && boundary)
+        while (text[boundary + base] != ' ' && boundary)
             --boundary;
-        if (cursor - base - boundary > tolerance)
+        int excess = cursor - base;
+        excess -= boundary;
+        if (excess > tolerance)
         {
             strcpy(temporary, text + cursor);
             text[cursor + 1] = 0;

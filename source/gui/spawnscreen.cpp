@@ -146,14 +146,14 @@ void CSpawnScreen::OnResetDevice()
     {
         if (texture)
             texture->Release();
-        DWORD index = g_pArchive->GetFileIndex(0xbaddea6b);
-        if (index != 0xffffffff)
+        int index = (int)g_pArchive->GetFileIndex(0xbaddea6b);
+        if (index != -1)
         {
             BYTE* data = g_pArchive->GetFileData(index);
             DWORD size = g_pArchive->GetFileSize(index);
             D3DXCreateTextureFromFileInMemory(device, data, size, &texture);
         }
-        for (int i = 0; i < 2; i++)
+        for (index = 0; index < 2; ++index)
         {
             device->BeginStateBlock();
             device->SetTexture(0, texture);
@@ -185,7 +185,10 @@ void CSpawnScreen::OnResetDevice()
             device->SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_POINT);
             device->SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_POINT);
             device->SetSamplerState(0, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
-            device->EndStateBlock(&states[i]);
+            IDirect3DStateBlock9** state = &states[0];
+            if (index != 0)
+                state = &states[1];
+            device->EndStateBlock(state);
         }
     }
     if (fonts && fonts != g_deviceFonts)

@@ -208,7 +208,7 @@ void CEntity::GetBoundCentre(CVector* centre)
 // 0x0009f030
 int CEntity::GetModelIndex()
 {
-    return (int)*(short*)((BYTE*)m_pGameEntity + 0x22);
+    return m_pEntity->model;
 }
 
 // 0x0009f3d0
@@ -975,7 +975,7 @@ __declspec(naked) bool CEntity::TestCollisionShapes(const GameEntityCollisionSha
         jz branch_1009fb0e
         cmp dword ptr [eax],0x863c40
         jz branch_1009fb0e
-        movsx eax,word ptr [eax + 0x22]
+        movzx eax,word ptr [eax + 0x22]
         push eax
         call GameGetModelCollisionRadius
         fcomp float ptr g_objectScaleLowerBound
@@ -1119,7 +1119,9 @@ __declspec(naked) bool __stdcall GameEntityCollisionQueryScoped(const GameEntity
 // 0x000b65a0
 BOOL GameTestCollisionSpheres(const GameCollisionSphere* first, const GameCollisionSphere* second)
 {
-    return ((BOOL(__cdecl*)(const GameCollisionSphere*, const GameCollisionSphere*))0x411e70)(first, second);
+    volatile BOOL intersects = FALSE;
+    intersects = ((BOOL(__cdecl*)(const GameCollisionSphere*, const GameCollisionSphere*))0x411e70)(first, second);
+    return intersects;
 }
 
 // GTA SA virtual address: 0x00410CE0; exact query semantics remain unresolved.
@@ -1127,7 +1129,9 @@ BOOL GameTestCollisionSpheres(const GameCollisionSphere* first, const GameCollis
 // 0x000b47f0
 BYTE GameHasCollisionLoaded(const void* data)
 {
-    return ((BYTE(__cdecl*)(const void*, DWORD))0x410ce0)(data, 0);
+    volatile BYTE loaded = 0;
+    loaded = ((BYTE(__cdecl*)(const void*, DWORD))0x410ce0)(data, 0);
+    return loaded;
 }
 
 // GTA SA virtual address: 0x0056BA00. Native is a transparent tail bridge:

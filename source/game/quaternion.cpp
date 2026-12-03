@@ -517,17 +517,21 @@ void GameQuaternionComponentsToMatrix(float w, float x, float y, float z, float*
 {
     float ww = w * w, xx = x * x, yy = y * y, zz = z * z;
     *m00 = ((xx - yy) - zz) + ww;
-    *m11 = ((yy - xx) - zz) + ww;
-    *m22 = (zz - (xx + yy)) + ww;
+    float diagonal11 = ((yy - xx) - zz) + ww;
+    *m11 = diagonal11;
+    float diagonal22 = (zz - (xx + yy)) + ww;
+    *m22 = diagonal22;
     float xy = x * y, wz = w * z;
     *m10 = 2.0f * (wz + xy);
-    *m01 = 2.0f * (xy - wz);
+    float offDiagonal01 = 2.0f * (xy - wz);
+    *m01 = offDiagonal01;
     float xz = x * z, wy = w * y;
     *m20 = 2.0f * (xz - wy);
     *m02 = 2.0f * (wy + xz);
     float yz = y * z, wx = w * x;
     *m21 = 2.0f * (wx + yz);
-    *m12 = 2.0f * (yz - wx);
+    float offDiagonal12 = 2.0f * (yz - wx);
+    *m12 = offDiagonal12;
 }
 
 // Native scalar x,y,z,w inputs; double output order and x87 spill boundaries matter.

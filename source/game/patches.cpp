@@ -43,9 +43,10 @@ void GameInstallVehicleDamageFilter()
     DWORD oldProtection, ignoredProtection;
     BYTE* site = (BYTE*)0x6d7c90;
     protect(site, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
+    DWORD restoreProtection = oldProtection;
     site[0] = 0xe9;
     *(DWORD*)(site + 1) = (DWORD)GameHookFilterVehicleDamage - 0x6d7c95;
-    protect(site, 5, oldProtection, &ignoredProtection);
+    protect(site, 5, restoreProtection, &ignoredProtection);
 }
 
 // 0x000a7010
@@ -517,26 +518,29 @@ void GameRelocateScanList()
 // 0x000aa9c0
 void GameRelocatePedModels()
 {
-    for (int i = 0; i < 319; i++)
+    for (int i = 0; i != 319; i++)
     {
         g_gamePedModels[i].vtable = 0x85bdc0;
         memset(g_gamePedModels[i].data, 0, 64);
     }
-    UnFuck((void*)0x4c67ad, 4);
+    DWORD oldProtection;
+    VirtualProtect((void*)0x4c67ad, 4, PAGE_EXECUTE_READWRITE, &oldProtection);
     *(DWORD*)0x4c67ad = (DWORD)g_gamePedModels;
 }
 
 // 0x000aaa10
 void GameRelocateModelRecords()
 {
-    for (int i = 0; i < 20000; i++)
+    for (int i = 0; i != 20000; i++)
     {
         g_gameModelRecords[i].vtable = 0x85bbf0;
         memset(g_gameModelRecords[i].data, 0, 28);
     }
-    for (int j = 0; j < 14; j++)
+    DWORD oldProtection;
+    BOOL(WINAPI * protect)(LPVOID, SIZE_T, DWORD, PDWORD) = VirtualProtect;
+    for (int j = 0; j != 14; j++)
     {
-        UnFuck((void*)g_gameModelReferenceSites[j], 4);
+        protect((void*)g_gameModelReferenceSites[j], 4, PAGE_EXECUTE_READWRITE, &oldProtection);
         *(DWORD*)g_gameModelReferenceSites[j] = (DWORD)g_gameModelRecords;
     }
 }
@@ -544,20 +548,22 @@ void GameRelocateModelRecords()
 // 0x000aad60
 void GameRelocateModelFlags()
 {
+    DWORD oldProtection;
+    BOOL(WINAPI * protect)(LPVOID, SIZE_T, DWORD, PDWORD) = VirtualProtect;
     memcpy(g_gameModelFlags, g_gameDefaultModelFlags, 1024);
-    UnFuck((void*)0x44b1c1, 4);
+    protect((void*)0x44b1c1, 4, PAGE_EXECUTE_READWRITE, &oldProtection);
     *(DWORD*)0x44b1c1 = (DWORD)g_gameModelFlags;
-    UnFuck((void*)0x4c8390, 4);
+    protect((void*)0x4c8390, 4, PAGE_EXECUTE_READWRITE, &oldProtection);
     *(DWORD*)0x4c8390 = (DWORD)g_gameModelFlags;
-    UnFuck((void*)0x4c8399, 4);
+    protect((void*)0x4c8399, 4, PAGE_EXECUTE_READWRITE, &oldProtection);
     *(DWORD*)0x4c8399 = (DWORD)(g_gameModelFlags + 1);
-    UnFuck((void*)0x4c83a3, 4);
+    protect((void*)0x4c83a3, 4, PAGE_EXECUTE_READWRITE, &oldProtection);
     *(DWORD*)0x4c83a3 = (DWORD)(g_gameModelFlags + 2);
-    UnFuck((void*)0x5817cc, 4);
+    protect((void*)0x5817cc, 4, PAGE_EXECUTE_READWRITE, &oldProtection);
     *(DWORD*)0x5817cc = (DWORD)g_gameModelFlags;
-    UnFuck((void*)0x582176, 4);
+    protect((void*)0x582176, 4, PAGE_EXECUTE_READWRITE, &oldProtection);
     *(DWORD*)0x582176 = (DWORD)g_gameModelFlags;
-    UnFuck((void*)0x6a6ffa, 4);
+    protect((void*)0x6a6ffa, 4, PAGE_EXECUTE_READWRITE, &oldProtection);
     *(DWORD*)0x6a6ffa = (DWORD)g_gameModelFlags;
 }
 
@@ -692,11 +698,12 @@ void GamePatchCount44(DWORD count)
     BOOL(WINAPI * protect)(LPVOID, SIZE_T, DWORD, PDWORD) = VirtualProtect;
     DWORD ignoredProtection;
     protect((void*)0x411458, 4, PAGE_EXECUTE_READWRITE, &ignoredProtection);
-    *(DWORD*)0x411458 = count;
-    DWORD bytes = count * 44;
-    for (int index = 0; index < 7; ++index)
+    DWORD bytes = count;
+    *(DWORD*)0x411458 = bytes;
+    bytes *= 44;
+    for (int index = 0; index != 7; ++index)
     {
-        protect((void*)(g_gameCount44OperandSites[index] + 2), 4, PAGE_EXECUTE_READWRITE, &ignoredProtection);
+        protect((void*)(g_gameCount44OperandSites[index] + 2), 4, PAGE_EXECUTE_READWRITE, &count);
         // Original reloads the mutable table entry after VirtualProtect.
         *(DWORD*)(g_gameCount44OperandSites[index] + 2) = bytes;
     }
