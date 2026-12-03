@@ -84,7 +84,7 @@ def masked(img, start, size):
             else:
                 i += 1
         return bytes(out)
-    for ins in _cs.disasm(bytes(code[start:start + size]), 0):
+    for ins in _cs.disasm(bytes(out), 0):  # decode with relocations zeroed: identical input on both sides
         i, b = ins.address, ins.bytes
         if len(b) == 5 and b[0] in (0xE8, 0xE9) and not any(mask[start + i + 1:start + i + 5]):
             out[i + 1:i + 5] = b"\0\0\0\0"
