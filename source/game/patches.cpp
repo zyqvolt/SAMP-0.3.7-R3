@@ -679,20 +679,17 @@ void SetTimedObjects(int iTimedObjects)
 #undef patch
 #undef memadd
 
-// R5 address to verify
+// 0x000aa4e0
 void GamePatchCount44(DWORD count)
 {
-    BOOL(WINAPI * protect)(LPVOID, SIZE_T, DWORD, PDWORD) = VirtualProtect;
-    DWORD ignoredProtection;
-    protect((void*)0x411458, 4, PAGE_EXECUTE_READWRITE, &ignoredProtection);
-    DWORD bytes = count;
-    *(DWORD*)0x411458 = bytes;
-    bytes *= 44;
+    DWORD oldProtect;
+    VirtualProtect((void*)0x411458, 4, PAGE_EXECUTE_READWRITE, &oldProtect);
+    *(DWORD*)0x411458 = count;
     for (int index = 0; index != 7; ++index)
     {
-        protect((void*)(g_gameCount44OperandSites[index] + 2), 4, PAGE_EXECUTE_READWRITE, &count);
-        // Original reloads the mutable table entry after VirtualProtect.
-        *(DWORD*)(g_gameCount44OperandSites[index] + 2) = bytes;
+        DWORD oldOperandProtect;
+        VirtualProtect((void*)(g_gameCount44OperandSites[index] + 2), 4, PAGE_EXECUTE_READWRITE, &oldOperandProtect);
+        *(DWORD*)(g_gameCount44OperandSites[index] + 2) = count * 44;
     }
 }
 
