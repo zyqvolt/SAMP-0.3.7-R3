@@ -2267,13 +2267,11 @@ BOOL CGame::UsingGamepad()
 // R5 address to verify
 inline BYTE CGame::FindFreePlayerSlot()
 {
-    BYTE player = 2;
-    do
+    for (BYTE player = 2; player != 210; player++)
     {
         if (g_gameUsedPlayerSlots[player] != 1)
             return player;
     }
-    while (++player != 210);
     return 0;
 }
 
