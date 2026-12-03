@@ -1547,32 +1547,39 @@ BOOL GameCopyBackendBoneMatrix(void* entity, CMatrix* out, int bone)
         clump = *(DWORD*)((BYTE*)entity + 0x18);
     if (!clump)
         return FALSE;
-    DWORD hierarchy = 0;
+    volatile struct
+    {
+        DWORD matrices;
+        DWORD index;
+        DWORD clump;
+        DWORD hierarchy;
+        DWORD getHierarchy;
+    } lookup;
+    lookup.clump = clump;
+    lookup.hierarchy = 0;
     // GTA SA virtual addresses.
-    DWORD getHierarchy = 0x734a40;
+    lookup.getHierarchy = 0x734a40;
     DWORD getIndex = 0x7c51a0;
     if (g_gameVersion != 1)
         getIndex = 0x7c51e0;
-    DWORD index;
-    DWORD matrices;
     // clang-format off
-    _asm push clump
-    _asm mov edx, getHierarchy
+    _asm push lookup.clump
+    _asm mov edx, lookup.getHierarchy
     _asm call edx
     _asm pop edx
-    _asm mov hierarchy, eax
+    _asm mov lookup.hierarchy, eax
     _asm push bone
-    _asm push hierarchy
+    _asm push lookup.hierarchy
     _asm mov edx, getIndex
     _asm call edx
     _asm pop edx
     _asm pop edx
-    _asm mov index, eax
-    _asm mov eax, hierarchy
+    _asm mov lookup.index, eax
+    _asm mov eax, lookup.hierarchy
     _asm mov edx, [eax+8]
-    _asm mov matrices, edx
-    _asm mov eax, index
-    _asm mov esi, matrices
+    _asm mov lookup.matrices, edx
+    _asm mov eax, lookup.index
+    _asm mov esi, lookup.matrices
     _asm mov edi, out
     _asm shl eax, 6
     _asm add esi, eax
