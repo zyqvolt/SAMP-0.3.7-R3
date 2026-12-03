@@ -1558,7 +1558,7 @@ BOOL CCustomModels::RequestResource(DWORD index, BYTE type, DWORD hash, DWORD si
     if (!*(DWORD*)(g_renderDownloadWindow->nativeState + 0x30))
         g_renderDownloadWindow->Show(MarkResourceRequests());
     RakNet::BitStream stream;
-    stream.WriteBits((BYTE*)&hash, 32, true);
+    stream.Write(hash);
     if (type == 1)
         (((CNetGame*)g_pNetGame)->rakClient)->RPC(&g_customRequestDffRpc, &stream, (PacketPriority)1, (PacketReliability)9, 0, false);
     else if (type == 2)
