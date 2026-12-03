@@ -61,18 +61,17 @@ void CDeathWindow::PushBack()
 // 0x00069c40
 void CDeathWindow::DrawText(const char* text, RECT rect, DWORD color, int format)
 {
-    format |= 0x100;
-    rect.top--;
-    font->DrawTextA(sprite, text, -1, &rect, format, 0xff000000);
+    rect.top = rect.top - 1;
+    font->DrawTextA(sprite, text, -1, &rect, format | 0x100, 0xff000000);
     rect.top += 2;
-    font->DrawTextA(sprite, text, -1, &rect, format, 0xff000000);
+    font->DrawTextA(sprite, text, -1, &rect, format | 0x100, 0xff000000);
     rect.top--;
     rect.left--;
-    font->DrawTextA(sprite, text, -1, &rect, format, 0xff000000);
+    font->DrawTextA(sprite, text, -1, &rect, format | 0x100, 0xff000000);
     rect.left += 2;
-    font->DrawTextA(sprite, text, -1, &rect, format, 0xff000000);
+    font->DrawTextA(sprite, text, -1, &rect, format | 0x100, 0xff000000);
     rect.left--;
-    font->DrawTextA(sprite, text, -1, &rect, format, color);
+    font->DrawTextA(sprite, text, -1, &rect, format | 0x100, color);
 }
 
 // 0x00069d40
