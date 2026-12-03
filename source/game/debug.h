@@ -45,7 +45,6 @@ void GameRebuildDebugVehicle();
 // 0x0009e110
 void GameDrawDebugEntities();
 // 0x000b3e00
-DWORD __stdcall GameCountUnusedModelSlots();
 #endif
 
 // Raw original debug export state; broader flag semantics remain unresolved.

@@ -1,6 +1,7 @@
 #include "gui/netstats.h"
 
 #include "game/debug.h"
+#include "game/util.h"
 #include "game/playerped.h"
 #include "gui/gui.h"
 #include "main.h"
@@ -106,7 +107,7 @@ void CNetStats::Draw()
         for (int model = 0; model < 212; model++)
             if (modelCounts[model])
                 ++uniqueModels;
-        DWORD freeModels = GameCountUnusedModelSlots();
+        DWORD freeModels = GameCountEmptyBackendModelSlots();
         DWORD shotComp = g_netStatsShotCompMode;
         BYTE pedSlots = g_pGame->CountUsedPlayerSlots();
         DWORD rwObjects = g_pGame->GetRenderedBuildingCount();
