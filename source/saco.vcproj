@@ -1261,6 +1261,16 @@
 					RelativePath="..\third-party\dxut\DXUTSettingsDlg.h">
 				</File>
 				<File
+					RelativePath="..\third-party\dxut\DXUTunibuffer.cpp">
+					<FileConfiguration
+						Name="Release|Win32">
+						<Tool
+							Name="VCCLCompilerTool"
+							BufferSecurityCheck="FALSE"
+							InlineFunctionExpansion="1"/>
+					</FileConfiguration>
+				</File>
+				<File
 					RelativePath="..\third-party\dxut\DXUTsound.cpp">
 					<FileConfiguration
 						Name="Release|Win32"
