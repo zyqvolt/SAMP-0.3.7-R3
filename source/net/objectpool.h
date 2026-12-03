@@ -53,10 +53,20 @@ class CObjectPool
     CObject* objects[1000];
 
 public:
+    DWORD IsActive(WORD id)
+    {
+        if (id > 1000)
+            return 0;
+        return active[id];
+    }
+    CEntity* Get(WORD id)
+    {
+        if (id <= 1000 && active[id])
+            return (CEntity*)objects[id];
+        return 0;
+    }
     // R5 address to verify
     int GetLargestId();
-    // R5 address to verify
-    DWORD IsActive(WORD id);
     // R5 address to verify
     void UpdateAttachedObjectRotations();
 
@@ -87,8 +97,6 @@ public:
     CObject* Find(void* backend);
     // 0x00012a10
     WORD GetId(void* backend);
-    // 0x00002de0
-    CEntity* Get(WORD id);
     // 0x00012a50
     void Process();
     // 0x00012b10

@@ -109,15 +109,6 @@ found:
     return (WORD)i;
 }
 
-// 0x00002de0
-CEntity* CObjectPool::Get(WORD id)
-{
-    BYTE* state = (BYTE*)this;
-    if (id <= 1000 && *(DWORD*)(state + 4 + id * 4))
-        return *(CEntity**)(state + 0xfa4 + id * 4);
-    return 0;
-}
-
 // 0x00012a50
 void CObjectPool::Process()
 {
@@ -331,14 +322,6 @@ void DrawObjectPoolCollisionDebug()
 int CObjectPool::GetLargestId()
 {
     return largestId;
-}
-
-// R5 address to verify
-DWORD CObjectPool::IsActive(WORD id)
-{
-    if (id > 1000)
-        return 0;
-    return *(DWORD*)((BYTE*)this + 4 + id * 4);
 }
 
 // R5 address to verify

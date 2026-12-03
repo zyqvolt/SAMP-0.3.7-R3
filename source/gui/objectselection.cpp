@@ -44,43 +44,21 @@ void CObjectSelection::DrawLabels()
 {
     if (!g_pNetGame)
         return;
-    BYTE* pool = *(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
-    WORD id = objectId;
+    CObjectPool* pool = *(CObjectPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
     // The original also accepts object ID 1000.
-    if (id > 1000 || !*(DWORD*)(pool + 4 + id * 4))
+    if (!pool->IsActive(objectId))
         return;
-    CObject* object = *(DWORD*)(pool + 4 + id * 4) ? *(CObject**)(pool + 0xfa4 + id * 4) : 0;
+    CObject* object = (CObject*)pool->Get(objectId);
     if (!object)
         return;
-    BYTE visible;
-    // clang-format off
-    __asm {
-        mov ecx,object
-        call CEntity::GetDistanceToCamera
-        fcomp g_objectSelectionMaxDistance
-        fnstsw ax
-        test ah,41h
-        setnp visible
-    }
-    // clang-format on
-    if (!visible) return;
+    if (!(object->GetDistanceToCamera() <= g_objectSelectionMaxDistance))
+        return;
     CMatrix matrix;
     object->GetMatrix(&matrix);
-    CVector position;
-    memcpy(&position, &matrix.position, 12);
+    CVector position = matrix.position;
     ((CObjectEdit*)g_deviceObjectEdit)->RenderAxes(&matrix, 1.0f);
-    // The second distance is promoted directly from ST0 to a double for sprintf.
-    double distance;
-    // clang-format off
-    __asm {
-        mov ecx,object
-        call CEntity::GetDistanceToCamera
-        fstp distance
-    }
-    // clang-format on
-    int model = object->GetModelIndex();
-    char text[256];
-    sprintf(text, g_objectSelectionLabelFormat, (unsigned)objectId, model, distance);
+    char text[MAX_PATH];
+    sprintf(text, g_objectSelectionLabelFormat, (unsigned)objectId, object->GetModelIndex(), (double)object->GetDistanceToCamera());
     g_deviceLabel->Begin();
     g_deviceLabel->Draw(&position, text, 0xffd47b75, TRUE, FALSE);
     g_deviceLabel->End();
