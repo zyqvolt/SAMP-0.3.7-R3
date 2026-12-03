@@ -199,7 +199,6 @@ public:
         WideCharToMultiByte(CP_ACP, 0, text, -1, m_wszCaption, 256, 0, 0);
         m_wszCaption[255] = 0;
     }
-    void SetCaptionText(const char* text);
     void GetLocation( POINT &Pt ) const { Pt.x = m_x; Pt.y = m_y; }
     void SetLocation( int x, int y ) { m_x = x; m_y = y; }
     void SetSize( int width, int height ) { m_width = width; m_height = height;  }
@@ -898,7 +897,6 @@ public:
     virtual void Render( IDirect3DDevice9* pd3dDevice, float fElapsedTime );
     virtual void OnFocusIn();
 
-    void SetText( LPCWSTR wszText, bool bSelected = false );
     void SetText(const char* text, bool bSelected = false);
     const char* GetText();
     // Updates both native mask flags, without invalidating cached analysis.

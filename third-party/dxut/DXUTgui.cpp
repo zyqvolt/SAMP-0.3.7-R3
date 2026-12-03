@@ -19,17 +19,6 @@
 static inline HWND GetGameHwnd() { return *(HWND*)0x00c97c1c; }
 
 
-void CDXUTDialog::SetCaptionText(const char* text)
-{
-    char* output = m_wszCaption;
-    char value;
-    do
-    {
-        value = *text++;
-        *output++ = value;
-    }
-    while (value);
-}
 
 // Shared with the recovered DL widgets; a single state instance serves both.
 bool g_dxutListScrollInitialized;
@@ -3606,16 +3595,6 @@ void CDXUTEditBox::ClearText()
 
 
 //--------------------------------------------------------------------------------------
-void CDXUTEditBox::SetText( LPCWSTR wszText, bool bSelected )
-{
-    assert( wszText != NULL );
-
-    m_Buffer.SetText( wszText );
-    m_nFirstVisible = 0;
-    // Move the caret to the end of the text
-    PlaceCaret( m_Buffer.GetTextSize() );
-    m_nSelStart = bSelected ? 0 : m_nCaret;
-}
 
 void CDXUTEditBox::SetText(const char* text, bool selected)
 {
