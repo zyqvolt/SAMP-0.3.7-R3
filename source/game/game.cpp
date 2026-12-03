@@ -1509,7 +1509,7 @@ BOOL __stdcall GameHasModelInfo(int model)
 }
 
 // 0x000b3dd0
-BOOL __stdcall GameIsPedModel(int model)
+inline BOOL __stdcall GameIsPedModel(int model)
 {
     if (model >= 0 && model <= 30000)
     {
@@ -1543,12 +1543,7 @@ BOOL __stdcall GameHasModelInfoForObject(int model)
 
 // Vtable slot semantics remain unknown; do not relabel this as model type.
 // Both successful lookup checks are native, including the second null guard.
-inline bool IsValidModel(int model)
-{
-    if (g_pGame && GameGetModelInfo(model))
-        return true;
-    return false;
-}
+#define IsValidModel(model) ((g_pGame && GameGetModelInfo(model)) ? true : false)
 
 // 0x000b6250
 DWORD __cdecl GameQueryModelVirtual2c(int model)
@@ -1573,20 +1568,11 @@ DWORD __cdecl GameQueryModelVirtual2c(int model)
     return result;
 }
 
-inline bool IsPedModelInfo(int model)
-{
-    if (model < 0 || model > 30000)
-        return false;
-    void* info = GameGetModelInfo(model);
-    if (info && *(DWORD*)info == 0x85bdc0) // CPedModelInfo vtable
-        return true;
-    return false;
-}
 
 // 0x000b4100
 DWORD __cdecl GameReadPedModelTable28(int model)
 {
-    if (!IsPedModelInfo(model))
+    if (!GameIsPedModel(model))
         return 0;
     return *(DWORD*)(*(BYTE**)GameGetModelInfo(model) + 0x28);
 }
@@ -1594,7 +1580,7 @@ DWORD __cdecl GameReadPedModelTable28(int model)
 // R5 address to verify
 DWORD __cdecl GameReadPedModelTable2c(int model)
 {
-    if (!IsPedModelInfo(model))
+    if (!GameIsPedModel(model))
         return 0;
     return *(DWORD*)(*(BYTE**)GameGetModelInfo(model) + 0x2c);
 }
@@ -1602,7 +1588,7 @@ DWORD __cdecl GameReadPedModelTable2c(int model)
 // 0x000b4180
 DWORD __cdecl GameReadPedModelTable24(int model)
 {
-    if (!IsPedModelInfo(model))
+    if (!GameIsPedModel(model))
         return 0;
     return *(DWORD*)(*(BYTE**)GameGetModelInfo(model) + 0x24);
 }
@@ -1610,7 +1596,7 @@ DWORD __cdecl GameReadPedModelTable24(int model)
 
 // Publish one raw DWORD at a time, preserving alias order and NaN payload bits.
 // CColModel* of a model (CBaseModelInfo +0x14); no null check, as in the native.
-inline DWORD GetModelColModel(int model)
+inline void* __stdcall GameGetModelCollision(int model)
 {
     DWORD info = (DWORD)GameGetModelInfo(model);
     DWORD result = 0;
@@ -1619,7 +1605,7 @@ inline DWORD GetModelColModel(int model)
     _asm mov edx, [eax+0x14]
     _asm mov result, edx
     // clang-format on
-    return result;
+    return (void*)result;
 }
 
 // 0x000b63b0
@@ -1627,7 +1613,7 @@ float __cdecl GameSetModelCollisionRadius(int model, float radius)
 {
     if (!GameGetModelInfo(model))
         return g_objectScaleLowerBound;
-    BYTE* collision = (BYTE*)GetModelColModel(model);
+    BYTE* collision = (BYTE*)GameGetModelCollision(model);
     if (!collision)
         return g_objectScaleLowerBound;
     *(float*)(collision + 0x24) = radius;
@@ -1639,7 +1625,7 @@ BOOL __cdecl GameGetModelCollisionCentre(int model, CVector* centre)
 {
     if (!GameGetModelInfo(model))
         return FALSE;
-    BYTE* collision = (BYTE*)GetModelColModel(model);
+    BYTE* collision = (BYTE*)GameGetModelCollision(model);
     if (!collision)
         return FALSE;
     *(DWORD*)&centre->x = *(DWORD*)(collision + 0x18);
@@ -1727,10 +1713,6 @@ DWORD __stdcall GameGetModelTxdIndex(int model)
 
 // No null check is present in either of the following native entries.
 // 0x000b46d0
-void* __stdcall GameGetModelCollision(int model)
-{
-    return (void*)GetModelColModel(model);
-}
 
 // 0x000b4700
 WORD __stdcall GameGetModelReferenceCount(int model)
@@ -2029,7 +2011,7 @@ BYTE __stdcall GameTestEntityLineSphere(const CVector* origin, const CVector* en
     Sphere cameraSphere;
     float* linePtr = line;
     memset(line, 0, sizeof(line));
-    BYTE* collision = (BYTE*)GetModelColModel(*(WORD*)((BYTE*)backend + 0x22));
+    BYTE* collision = (BYTE*)GameGetModelCollision(*(WORD*)((BYTE*)backend + 0x22));
     if (!collision)
         return false;
     if (cameraCheck)
