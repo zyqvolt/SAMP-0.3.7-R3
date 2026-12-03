@@ -500,7 +500,7 @@ const BYTE g_hookPedRestoreA[6] = {0xd9, 0x96, 0x5c, 0x05, 0, 0};
 // R5 address to verify
 const BYTE g_hookPedRestoreB[6] = {0xd9, 0x96, 0x5c, 0x05, 0, 0};
 // R5 address to verify
-const BYTE g_hookPedRemoteRestore[5] = {0xe8, 0x17, 0x88, 0xff, 0xff};
+BYTE g_hookPedRemoteRestore[5] = {0xe8, 0x17, 0x88, 0xff, 0xff};
 // 0x000ecad4
 const char g_hookPedExceptionLabel[10] = "playerped";
 // 0x000ecab4
@@ -4064,8 +4064,7 @@ void GameDisablePedRemoteCall()
 void GameRestorePedRemoteCall()
 {
     // Native restore does not call VirtualProtect or flush the instruction cache.
-    *(DWORD*)0x5e92f4 = *(const DWORD*)g_hookPedRemoteRestore;
-    *(BYTE*)0x5e92f8 = g_hookPedRemoteRestore[4];
+    memcpy((void*)0x5e92f4, g_hookPedRemoteRestore, sizeof(g_hookPedRemoteRestore));
 }
 
 // R5 address to verify
@@ -5143,9 +5142,11 @@ __declspec(naked) void GameHookPatchCustomObjectRenderPath()
 void ClientInstallRenderStateHook()
 {
     // GTA SA VA: 0x00c97b24; capture the engine table once, as native does.
-    BYTE* table = *(BYTE**)0xc97b24;
-    g_clientPreviousRenderState = *(DWORD*)(table + 0x20);
-    *(DWORD*)(table + 0x20) = (DWORD)ClientRenderStateHook;
+    volatile DWORD hook = (DWORD)ClientRenderStateHook;
+    DWORD** tableSlot = (DWORD**)0xc97b24;
+    DWORD* table = *tableSlot;
+    g_clientPreviousRenderState = table[8];
+    table[8] = hook;
 }
 
 // R5 address to verify

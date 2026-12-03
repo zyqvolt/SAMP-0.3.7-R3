@@ -246,13 +246,22 @@ BOOL ClientHandleCharacter(unsigned int character)
 void ClientToggleWindowedMode()
 {
     // GTA SA virtual addresses: current mode C97C18, mode table C97C48, change-mode 745C70.
+    BYTE* modeTable = *(BYTE**)0xc97c48;
     int* modeSlot = (int*)0xc97c18;
-    int mode = *modeSlot;
-    DWORD* windowed = (DWORD*)(*(DWORD*)0xc97c48 + mode * 20 + 16);
-    *windowed = *windowed == 0;
-    volatile int requestedMode = mode;
+    const int mode = *modeSlot;
+    BYTE* entry = modeTable + mode * 20;
+    int requestedMode = mode;
+    DWORD windowed = *(DWORD*)(entry + 16) == 0;
+    *(DWORD*)(entry + 16) = windowed;
     *modeSlot = -1;
-    ((void(__cdecl*)(int))0x745c70)(requestedMode);
+    // clang-format off
+    __asm {
+        mov eax,0x745c70
+        push requestedMode
+        call eax
+        add esp,4
+    }
+    // clang-format on
     *modeSlot = mode;
 }
 
@@ -309,12 +318,13 @@ void ClientCaptureScreenshot()
     g_renderScreenshotRequested = 0;
     std::string path;
     int index = ClientFindScreenshotFilename(&path);
-    // Native captures this vtable slot before both metric calls, then reloads this.
+    // Native captures the vtable before reading the screen dimensions.
     typedef HRESULT(WINAPI * CreateSurfaceFunction)(IDirect3DDevice9*, UINT, UINT, D3DFORMAT, D3DPOOL, IDirect3DSurface9**, HANDLE*);
-    CreateSurfaceFunction create = (CreateSurfaceFunction)(*(void***)g_gameD3DDevice)[36];
-    int height = GetSystemMetrics(SM_CYSCREEN), width = GetSystemMetrics(SM_CXSCREEN);
+    void** deviceMethods = *(void***)g_gameD3DDevice;
     IDirect3DSurface9* surface;
-    create(g_gameD3DDevice, width, height, D3DFMT_A8R8G8B8, D3DPOOL_SCRATCH, &surface, 0);
+    ((CreateSurfaceFunction)deviceMethods[36])(g_gameD3DDevice, GetSystemMetrics(SM_CXSCREEN),
+                                               GetSystemMetrics(SM_CYSCREEN), D3DFMT_A8R8G8B8,
+                                               D3DPOOL_SCRATCH, &surface, 0);
     if (SUCCEEDED(g_gameD3DDevice->GetFrontBufferData(0, surface)))
     {
         POINT origin = {0, 0};

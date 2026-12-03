@@ -5040,7 +5040,7 @@ void DXUTGetDesktopResolution( UINT AdapterOrdinal, DWORD* pdwWidth, DWORD* pdwH
     ZeroMemory( &devMode, sizeof(DEVMODE) );
     devMode.dmSize = sizeof(DEVMODE);
     CHAR strDeviceName[256];
-    StringCchCopyA( strDeviceName, 256, pAdapterInfo->AdapterIdentifier.DeviceName );
+    strcpy( strDeviceName, pAdapterInfo->AdapterIdentifier.DeviceName );
     strDeviceName[255] = 0;
     EnumDisplaySettings( strDeviceName, ENUM_REGISTRY_SETTINGS, &devMode );
     *pdwWidth = devMode.dmPelsWidth;

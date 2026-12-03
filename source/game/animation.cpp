@@ -13,6 +13,7 @@ DWORD g_animationKeys[1812];
 // 0x0009cdf0
 WORD GameFindAnimation(const char* library, const char* name)
 {
+    int index = 0;
     if (!library || !name)
         return 0xffff;
     if (strlen(library) + strlen(name) > 36)
@@ -20,9 +21,9 @@ WORD GameFindAnimation(const char* library, const char* name)
     char combined[40];
     sprintf(combined, "%s:%s", library, name);
     Util_strupr(combined);
-    for (int i = 0; i < 1812; i++)
-        if (!strcmp(combined, g_animationNames[i]))
-            return (WORD)(i + 1);
+    for (char (*entry)[36] = g_animationNames; entry != g_animationNames + 1812; ++entry, ++index)
+        if (!strcmp(combined, *entry))
+            return (WORD)(index + 1);
     return 0xffff;
 }
 
@@ -35,9 +36,19 @@ char* GameGetAnimationName(short index)
 }
 
 // 0x000b4480
-DWORD __stdcall GameAnimationKey(const char* name)
+__declspec(noinline) DWORD __stdcall GameAnimationKey(const char* name)
 {
-    return ((DWORD(__cdecl*)(const char*))0x53cf30)(name);
+    DWORD key = 0;
+    // clang-format off
+    __asm {
+        push name
+        mov edx,0x53cf30
+        call edx
+        mov key,eax
+        pop edx
+    }
+    // clang-format on
+    return key;
 }
 
 // 0x0009cf00

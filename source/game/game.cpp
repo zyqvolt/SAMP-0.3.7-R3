@@ -1412,10 +1412,25 @@ DWORD __cdecl GameDataReadHook(void* arg0, DWORD length, void* arg2)
 }
 
 // 0x000b1e40
-DWORD GameReadStream(void* stream, void* buffer, DWORD length)
+DWORD GameReadStream(void* stream, void* buffer, DWORD byteCount)
 {
-    DWORD address = g_gameVersion == 1 ? 0x7ec9d0 : 0x7eca10;
-    return ((DWORD(__cdecl*)(void*, void*, DWORD))address)(stream, buffer, length);
+    DWORD address;
+    DWORD count = 0;
+    address = g_gameVersion == 1 ? 0x7ec9d0 : 0x7eca10;
+    // clang-format off
+    __asm {
+        push byteCount
+        push buffer
+        push stream
+        mov eax,address
+        call eax
+        mov count,eax
+        pop eax
+        pop eax
+        pop eax
+    }
+    // clang-format on
+    return count;
 }
 
 // 0x000a08e0
@@ -1434,7 +1449,11 @@ void CGame::StartGame()
 // 0x000b45a0
 DWORD __stdcall GameGetModelData1c(int model)
 {
-    return *(DWORD*)((BYTE*)GameGetModelInfo(model) + 0x1c);
+    BYTE* volatile info = (BYTE*)GameGetModelInfo(model);
+    volatile int& result = model;
+    result = 0;
+    result = *(DWORD*)(info + 0x1c);
+    return (DWORD)result;
 }
 
 // 0x000a0940
@@ -1517,12 +1536,18 @@ DWORD __cdecl GameQueryModelVirtual2c(int model)
 // 0x000b4100
 DWORD __cdecl GameReadPedModelTable28(int model)
 {
+    void* info;
     if (model < 0 || model > 30000)
-        return 0;
-    void* info = GameGetModelInfo(model);
+        goto unavailable;
+    info = GameGetModelInfo(model);
     // GTA SA virtual address: observed model-info first-word identity0x0085bdc0.
-    if (!info || *(DWORD*)info != 0x85bdc0)
-        return 0;
+    if (info && *(DWORD*)info == 0x85bdc0)
+        goto found;
+
+unavailable:
+    return 0;
+
+found:
     // Keep the second lookup and native extra pointer indirection unchecked.
     BYTE* table = *(BYTE**)GameGetModelInfo(model);
     return *(DWORD*)(table + 0x28);
@@ -1531,12 +1556,18 @@ DWORD __cdecl GameReadPedModelTable28(int model)
 // R5 address to verify
 DWORD __cdecl GameReadPedModelTable2c(int model)
 {
+    void* info;
     if (model < 0 || model > 30000)
-        return 0;
-    void* info = GameGetModelInfo(model);
+        goto unavailable;
+    info = GameGetModelInfo(model);
     // GTA SA virtual address: observed model-info first-word identity0x0085bdc0.
-    if (!info || *(DWORD*)info != 0x85bdc0)
-        return 0;
+    if (info && *(DWORD*)info == 0x85bdc0)
+        goto found;
+
+unavailable:
+    return 0;
+
+found:
     // Keep the second lookup and native extra pointer indirection unchecked.
     BYTE* table = *(BYTE**)GameGetModelInfo(model);
     return *(DWORD*)(table + 0x2c);
@@ -1545,12 +1576,18 @@ DWORD __cdecl GameReadPedModelTable2c(int model)
 // 0x000b4180
 DWORD __cdecl GameReadPedModelTable24(int model)
 {
+    void* info;
     if (model < 0 || model > 30000)
-        return 0;
-    void* info = GameGetModelInfo(model);
+        goto unavailable;
+    info = GameGetModelInfo(model);
     // GTA SA virtual address: observed model-info first-word identity0x0085bdc0.
-    if (!info || *(DWORD*)info != 0x85bdc0)
-        return 0;
+    if (info && *(DWORD*)info == 0x85bdc0)
+        goto found;
+
+unavailable:
+    return 0;
+
+found:
     // Keep the second lookup and native extra pointer indirection unchecked.
     BYTE* table = *(BYTE**)GameGetModelInfo(model);
     return *(DWORD*)(table + 0x24);
@@ -1673,8 +1710,11 @@ DWORD __stdcall GameGetModelTxdIndex(int model)
 // 0x000b46d0
 void* __stdcall GameGetModelCollision(int model)
 {
-    BYTE* info = (BYTE*)GameGetModelInfo(model);
-    return *(void**)(info + 0x14);
+    BYTE* volatile info = (BYTE*)GameGetModelInfo(model);
+    volatile int& result = model;
+    result = 0;
+    result = *(DWORD*)(info + 0x14);
+    return (void*)result;
 }
 
 // 0x000b4700
@@ -1785,7 +1825,14 @@ void CGame::LetTimeGo(char enabled)
 // 0x000b61d0
 void GameSetVideoMode(DWORD mode)
 {
-    ((void(__cdecl*)(DWORD))0x745c70)(mode);
+    // clang-format off
+    __asm {
+        mov eax,0x745c70
+        push mode
+        call eax
+        pop edx
+    }
+    // clang-format on
 }
 
 // 0x000a0010

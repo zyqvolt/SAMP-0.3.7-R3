@@ -888,10 +888,17 @@ HRESULT CDXUTMeshFile::CreateFromResource( LPDIRECT3DDEVICE9 pd3dDevice, LPCSTR 
         return E_FAIL;
     }
     
+    CHAR resourceType[MAX_PATH];
+    CHAR resourceName[MAX_PATH];
+    strcpy( resourceType, strType );
+    resourceType[MAX_PATH - 1] = '\0';
+    strcpy( resourceName, strResource );
+    resourceName[MAX_PATH - 1] = '\0';
+
     D3DXF_FILELOADRESOURCE dxlr;
     dxlr.hModule = NULL;
-    dxlr.lpName = strResource;
-    dxlr.lpType = strType;
+    dxlr.lpName = resourceName;
+    dxlr.lpType = resourceType;
 
     // Create enum object
     hr = pDXFile->CreateEnumObject( (void*)&dxlr, D3DXF_FILELOAD_FROMRESOURCE, 

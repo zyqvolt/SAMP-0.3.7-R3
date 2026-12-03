@@ -482,7 +482,7 @@ void CNetGame::UpdateNetwork()
 class NativeSyncBitStream : public RakNet::BitStream
 {
 public:
-    NativeSyncBitStream(unsigned char* data, int length) : RakNet::BitStream(data, length, false) {}
+    NativeSyncBitStream(char* data, int length) : RakNet::BitStream(data, length, false) {}
     // 0x00009680
     bool ReadQuaternion(float& w, float& x, float& y, float& z);
     // 0x0000a3b0
@@ -619,7 +619,7 @@ bool NativeSyncBitStream::ReadVelocity(float& x, float& y, float& z)
 // 0x0000a740
 void CNetGame::Packet_OnfootSync(Packet* packet)
 {
-    NativeSyncBitStream stream(packet->data, (int)packet->length);
+    NativeSyncBitStream stream((char*)packet->data, (int)packet->length);
     BYTE packetId = 0;
     bool surfing = false, animation = false;
     if (gameState != StateConnected)
@@ -674,16 +674,18 @@ void CNetGame::Packet_OnfootSync(Packet* packet)
 // 0x0000aa10
 void CNetGame::Packet_IncarSync(Packet* packet)
 {
-    NativeSyncBitStream stream(packet->data, (int)packet->length);
+    NativeSyncBitStream stream((char*)packet->data, (int)packet->length);
     BYTE packetId = 0;
     if (gameState != StateConnected)
         return;
-    LocalIncarSyncData data = {0};
+    BYTE* packetData = packet->data;
+    LocalIncarSyncData data;
+    memset(&data, 0, sizeof(data));
     DWORD timestamp = 0;
     WORD player, vehicleHealth;
-    BYTE health, weapon = 0;
+    BYTE health;
     bool present;
-    if (packet->data[0] == 40)
+    if (packetData[0] == 40)
     {
         stream.ReadBits(&packetId, 8, true);
         stream.ReadBits((BYTE*)&timestamp, 32, true);
@@ -701,8 +703,19 @@ void CNetGame::Packet_IncarSync(Packet* packet)
     data.health = (float)vehicleHealth;
     stream.ReadBits(&health, 8, true);
     BYTE armour = health & 15, pedHealth = health >> 4;
-    data.armour = armour == 15 ? 100 : armour * 7;
-    data.pedHealth = pedHealth == 15 ? 100 : pedHealth * 7;
+    if (armour == 15)
+        data.armour = 100;
+    else if (armour == 0)
+        data.armour = 0;
+    else
+        data.armour = armour * 7;
+    if (pedHealth == 15)
+        data.pedHealth = 100;
+    else if (pedHealth == 0)
+        data.pedHealth = 0;
+    else
+        data.pedHealth = pedHealth * 7;
+    BYTE weapon = 0;
     stream.ReadBits(&weapon, 8, true);
     data.weaponAim = (data.weaponAim & 0xc0) | (weapon & 0x3f);
     stream.Read(present);

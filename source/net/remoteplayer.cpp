@@ -14,6 +14,7 @@
 #include "net/playerpool.h"
 #include "net/vehiclepool.h"
 
+#include <math.h>
 #include <string.h>
 // R5 address to verify
 const float g_remoteVehicleAxisTeleportDistance = 6.0f;
@@ -407,10 +408,10 @@ void CRemotePlayer::UpdateBullet(const void* data)
 // R5 address to verify
 void CRemotePlayer::SetState(BYTE state)
 {
-    BYTE previous = m_state.playerState;
-    if (state != previous)
+    unsigned int previous = m_state.playerState;
+    if ((state ^ previous) & 0xff)
     {
-        ChangeState(state, previous);
+        ChangeState(state, (BYTE)previous);
         m_state.playerState = state;
     }
 }
@@ -1090,39 +1091,16 @@ void CRemotePlayer::UpdateOnfootRotation()
     CMatrix matrix;
     GameQuaternion current, result;
     ped->GetMatrix(&matrix);
-    GameQuaternionFromMatrixComponents(&matrix, &current);
+    GameQuaternionFromMatrixComponents4DA0(&matrix, &current);
     GameQuaternionSlerp(&result, &m_state.onfoot.rotation, &current, 0.75f);
     GameQuaternionToMatrixComponents(&result, &matrix);
     m_state.ped->SetMatrix(matrix);
-    float angle;
-    // clang-format off
-    __asm {
-        fld dword ptr [matrix+16]
-        fchs
-        fld dword ptr [matrix+20]
-        fpatan
-        fmul dword ptr [g_entityRadiansToDegrees]
-        fst dword ptr [angle]
-        fcomp dword ptr [g_objectScaleLowerBound]
-        fld dword ptr [angle]
-        fnstsw ax
-        test ah,5
-        jp onfoot_heading_nonnegative
-        fadd dword ptr [g_anglePeriod]
-        jmp onfoot_heading_store
-    onfoot_heading_nonnegative:
-        fcomp dword ptr [g_anglePeriod]
-        fnstsw ax
-        test ah,1
-        jne onfoot_heading_ready
-        fld dword ptr [angle]
-        fsub dword ptr [g_anglePeriod]
-    onfoot_heading_store:
-        fstp dword ptr [angle]
-    onfoot_heading_ready:
-    }
-    // clang-format on
-    m_state.ped->SetRotation(angle);
+    float angle = (float)(atan2(-matrix.up.x, matrix.up.y) * g_entityRadiansToDegrees);
+    if (angle < g_objectScaleLowerBound)
+        angle += 360.0f;
+    else if (angle >= 360.0f)
+        angle -= 360.0f;
+    m_state.ped->ForceRotation(angle);
 }
 
 // 0x00015460

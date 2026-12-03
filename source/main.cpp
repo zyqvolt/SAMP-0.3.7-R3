@@ -233,9 +233,14 @@ __declspec(naked) void ClientGameLoop()
         call CGame::ProcessInputEnabling
     check_failures:
         cmp g_clientIntegrityFailures,10
-        jbe finish
+        jbe restore_registers
         mov g_clientIntegrityFailed,1
-        jmp finish
+    restore_registers:
+        popad
+        pop edi
+        pop esi
+        pop ebx
+        ret
     }
     // clang-format on
 }

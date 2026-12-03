@@ -609,15 +609,18 @@ void EnterVehicle(RPCParameters* parameters)
     WORD player;
     DWORD vehicle = 0;
     BYTE passenger = 0;
+    int isPassenger = 0;
     stream.Read(player);
     stream.ReadBits((unsigned char*)&vehicle, 16, true);
     stream.Read(passenger);
+    if (passenger)
+        isPassenger = 1;
     CPlayerPool* pool = ((CNetGame*)g_pNetGame)->pools->players;
     if (player <= 1004 && pool->players[player] && pool->players[player]->remote)
     {
         CRemotePlayer* remote = pool->players[player]->remote;
         if (remote->GetDistanceToLocalPlayer() < g_vehicleMarkerDistance)
-            remote->EnterVehicle((WORD)vehicle, passenger != 0);
+            remote->EnterVehicle((WORD)vehicle, isPassenger);
     }
 }
 
@@ -648,18 +651,21 @@ void Chat(RPCParameters* parameters)
     RakNet::BitStream stream((char*)rpcData, rpcBits / 8 + 1, false);
     if (((CNetGame*)g_pNetGame)->gameState == CNetGame::StateConnected)
     {
-        char text[256] = {0};
         WORD player;
         BYTE length;
+        char text[256];
+        memset(text, 0, sizeof(text));
         stream.Read(player);
         stream.Read(length);
         stream.Read(text, length);
         text[length] = 0;
         CPlayerPool* pool = ((CNetGame*)g_pNetGame)->pools->players;
-        if (player == pool->localId)
+        WORD localId = pool->localId;
+        if (player == localId)
         {
+            CLocalPlayer* local = pool->local;
             const char* name = pool->localName.c_str();
-            DWORD color = pool->local->GetColorAsARGB();
+            DWORD color = local->GetColorAsARGB();
             g_pChat->AddChatMessage(name, color, text);
         }
         else if (player <= 1004 && pool->players[player] && pool->players[player]->remote)
@@ -853,11 +859,14 @@ void DamageVehicle(RPCParameters* parameters)
     stream.Read(lights);
     stream.Read(tires);
     CVehiclePool* pool = ((CNetGame*)g_pNetGame)->pools->vehicles;
-    CVehicle* vehicle = pool->Get(id);
-    if (vehicle)
+    if (id < 2000 && pool->m_bNotEmpty[id])
     {
-        vehicle->UpdateDamage(panels, doors, lights);
-        vehicle->SetTires(tires);
+        CVehicle* vehicle = pool->m_pObjects[id];
+        if (vehicle)
+        {
+            vehicle->UpdateDamage(panels, doors, lights);
+            vehicle->SetTires(tires);
+        }
     }
 }
 

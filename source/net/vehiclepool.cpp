@@ -36,8 +36,12 @@ WORD CVehiclePool::FindInRay(float maxCameraDistance, const CVector* origin, con
         CVector point;
         DWORD word;
     };
-    RayPoint from = {*origin, rayWord}, to = {*end, rayWord};
-    WORD selected = 0xffff;
+    RayPoint from, to;
+    from.point = *origin;
+    from.word = rayWord;
+    to.point = *end;
+    to.word = rayWord;
+    int selected = 0xffff;
     float closest = 100000.0f;
     for (int i = 0; i <= m_nLargestId; ++i)
     {
@@ -56,10 +60,10 @@ WORD CVehiclePool::FindInRay(float maxCameraDistance, const CVector* origin, con
         if (distance < closest)
         {
             closest = distance;
-            selected = (WORD)i;
+            selected = i;
         }
     }
-    return selected;
+    return (WORD)selected;
 }
 // 0x0001f3c0
 void CVehiclePool::Process()
@@ -221,13 +225,18 @@ void CVehiclePool::ProcessWaitingList()
 // 0x0001f230
 void CVehiclePool::SendDestroyNotification(WORD id)
 {
-    CLocalPlayer* local = ((CNetGame*)g_pNetGame)->pools->players->local;
+    CNetGame* netGame = (CNetGame*)g_pNetGame;
+    CPlayerPool* players = netGame->pools->players;
+    CLocalPlayer* local = players->local;
     if (local->m_state.lastVehicle == id)
     {
         RakNet::BitStream stream;
         stream.Write(id);
-        (*(RakClientInterface**)g_pNetGame)->RPC(&g_vehiclePoolDestroyRpc, &stream, HIGH_PRIORITY, RELIABLE_SEQUENCED, 0, false);
-        local = ((CNetGame*)g_pNetGame)->pools->players->local;
+        netGame = (CNetGame*)g_pNetGame;
+        RakClientInterface* client = netGame->rakClient;
+        client->RPC(&g_vehiclePoolDestroyRpc, &stream, HIGH_PRIORITY, RELIABLE_SEQUENCED, 0, false);
+        netGame = (CNetGame*)g_pNetGame;
+        local = netGame->pools->players->local;
         local->m_state.lastVehicle = 0xffff;
     }
 }

@@ -327,13 +327,35 @@ void GameNormalizeVector(CVector* vector)
 // 0x000b4bc0
 CVector* GameVectorCrossProduct(CVector* out, const CVector* left, const CVector* right)
 {
-    return ((CVector * (__cdecl*)(CVector*, const CVector*, const CVector*))0x59c730)(out, left, right);
+    // clang-format off
+    __asm {
+        push right
+        push left
+        push out
+        mov edx,0x59c730
+        call edx
+        pop edx
+        pop edx
+        pop edx
+    }
+    // clang-format on
 }
 // GTA SA virtual address: 0x0059C810, cdecl out/vector/matrix.
 // 0x000b4c00
 CVector* GameTransformVectorByTranspose(CVector* out, const CVector* vector, const CMatrix* matrix)
 {
-    return ((CVector * (__cdecl*)(CVector*, const CVector*, const CMatrix*))0x59c810)(out, vector, matrix);
+    // clang-format off
+    __asm {
+        push matrix
+        push vector
+        push out
+        mov edx,0x59c810
+        call edx
+        pop edx
+        pop edx
+        pop edx
+    }
+    // clang-format on
 }
 
 // Backend quaternion layout is deliberately opaque, as in the other RW adapters.
@@ -358,7 +380,18 @@ void GameRwQuaternionFromMatrix(void* quaternion, const CMatrix* matrix)
 // 0x000b56d0
 CVector* GameTransformRwVector(CVector* out, const CVector* vector, const CMatrix* matrix)
 {
-    return ((CVector * (__cdecl*)(CVector*, const CVector*, const CMatrix*))0x7eddc0)(out, vector, matrix);
+    // clang-format off
+    __asm {
+        push matrix
+        push vector
+        push out
+        mov edx,0x7eddc0
+        call edx
+        pop edx
+        pop edx
+        pop edx
+    }
+    // clang-format on
 }
 
 // The version-2 switch is sticky: other versions do not reset this pointer.
@@ -1475,7 +1508,14 @@ BOOL GameCopyBackendBoneMatrix(void* entity, CMatrix* out, int bone)
 // 0x000b18a0
 DWORD GameCall705B60(DWORD argument)
 {
-    return ((DWORD(__cdecl*)(DWORD))0x705b60)(argument);
+    // clang-format off
+    __asm {
+        push argument
+        mov edx,0x705b60
+        call edx
+        pop edx
+    }
+    // clang-format on
 }
 
 // Backend consumes three stack DWORDs (RET12); semantic types are unknown.
@@ -1483,7 +1523,15 @@ DWORD GameCall705B60(DWORD argument)
 // 0x000b4be0
 DWORD GameCall59C790(DWORD first, DWORD second, DWORD third)
 {
-    return ((DWORD(__stdcall*)(DWORD, DWORD, DWORD))0x59c790)(first, second, third);
+    // clang-format off
+    __asm {
+        push third
+        push second
+        push first
+        mov edx,0x59c790
+        call edx
+    }
+    // clang-format on
 }
 
 // 0x000b4760
@@ -2293,20 +2341,51 @@ void GameTxdRemoveRef(int index)
 void GameTxdRemove(int index)
 {
     if (index != -1)
-        ((void(__cdecl*)(int))0x731e90)(index);
+    {
+        // clang-format off
+        __asm {
+            push index
+            mov edx,0x731e90
+            call edx
+            pop edx
+        }
+        // clang-format on
+    }
 }
 
 // 0x000b39d0
 void GameTxdRemoveSlot(int index)
 {
     if (index != -1)
-        ((void(__cdecl*)(int))0x731cd0)(index);
+    {
+        // clang-format off
+        __asm {
+            push index
+            mov edx,0x731cd0
+            call edx
+            pop edx
+        }
+        // clang-format on
+    }
 }
 
 // 0x000b39f0
 DWORD GameTxdGetReferenceCount(int index)
 {
-    return index == -1 ? 0xffffffffu : ((DWORD(__cdecl*)(int))0x731aa0)(index);
+    DWORD result = 0xffffffffu;
+    if (index != -1)
+    {
+        // clang-format off
+        __asm {
+            push index
+            mov edx,0x731aa0
+            call edx
+            mov result,eax
+            pop edx
+        }
+        // clang-format on
+    }
+    return result;
 }
 
 // Native performs name lookup, then removes the slot only when it is not -1.
@@ -2315,15 +2394,35 @@ void GameTxdRemoveSlotByName(const char* name)
 {
     int index = GameTxdFind(name);
     if (index != -1)
-        ((void(__cdecl*)(int))0x731cd0)(index);
+    {
+        // clang-format off
+        __asm {
+            push index
+            mov edx,0x731cd0
+            call edx
+            pop edx
+        }
+        // clang-format on
+    }
 }
 
 // GTA SA virtual addresses: USA7C7550, fallback7C7590. Exactly one argument.
 // 0x000b20e0
 void* GameRwGetGeometrySkin(void* geometry)
 {
-    DWORD target = g_gameVersion == 1 ? 0x7c7550 : 0x7c7590;
-    return ((void*(__cdecl*)(void*))target)(geometry);
+    DWORD target;
+    void* result = 0;
+    target = g_gameVersion == 1 ? 0x7c7550 : 0x7c7590;
+    // clang-format off
+    __asm {
+        push geometry
+        mov eax,target
+        call eax
+        mov result,eax
+        pop eax
+    }
+    // clang-format on
+    return result;
 }
 
 // GTA SA virtual addresses: backend74BDD0/+50; initialization flag C97B20.
@@ -2331,11 +2430,30 @@ void* GameRwGetGeometrySkin(void* geometry)
 // 0x000b21a0
 int GameRwRegisterClumpPlugin(DWORD pluginId)
 {
-    DWORD target = g_gameVersion == 1 ? 0x74bdd0 : 0x74be20;
-    *(DWORD*)0xc97b20 = 0;
-    int result = ((int(__cdecl*)(DWORD, DWORD, DWORD, DWORD, DWORD))target)(0, pluginId, 0x41b1a0, 0x41b1c0, 0x41b1b0);
+    DWORD target;
+    int result = 0;
+    target = g_gameVersion == 1 ? 0x74bdd0 : 0x74be20;
+    *(DWORD*)0xc97b20 = result;
+    // clang-format off
+    __asm {
+        push 0x41b1b0
+        push 0x41b1c0
+        push 0x41b1a0
+        push pluginId
+        push 0
+        mov edx,target
+        call edx
+        mov result,eax
+        pop edx
+        pop edx
+        pop edx
+        pop edx
+        pop edx
+    }
+    // clang-format on
+    int pluginOffset = result;
     *(DWORD*)0xc97b20 = 1;
-    return result;
+    return pluginOffset;
 }
 
 // GTA SA virtual addresses: backend74BE70/+50, callbacks41B2F0/41B300.
@@ -2343,11 +2461,28 @@ int GameRwRegisterClumpPlugin(DWORD pluginId)
 // 0x000b2200
 int GameRwRegisterClumpPluginStream(DWORD pluginId, DWORD readCallback)
 {
-    DWORD target = g_gameVersion == 1 ? 0x74be70 : 0x74bec0;
-    *(DWORD*)0xc97b20 = 0;
-    int result = ((int(__cdecl*)(DWORD, DWORD, DWORD, DWORD))target)(pluginId, readCallback, 0x41b2f0, 0x41b300);
+    DWORD target;
+    int result = 0;
+    target = g_gameVersion == 1 ? 0x74be70 : 0x74bec0;
+    *(DWORD*)0xc97b20 = result;
+    // clang-format off
+    __asm {
+        push 0x41b300
+        push 0x41b2f0
+        push readCallback
+        push pluginId
+        mov edx,target
+        call edx
+        mov result,eax
+        pop edx
+        pop edx
+        pop edx
+        pop edx
+    }
+    // clang-format on
+    int pluginOffset = result;
     *(DWORD*)0xc97b20 = 1;
-    return result;
+    return pluginOffset;
 }
 
 // GTA SA virtual addresses: USA7F3560, fallback7F35A0; fixed enable argument1.
@@ -2355,29 +2490,69 @@ int GameRwRegisterClumpPluginStream(DWORD pluginId, DWORD readCallback)
 void GameRwEnableAutoMipmapping()
 {
     DWORD target = g_gameVersion == 1 ? 0x7f3560 : 0x7f35a0;
-    ((void(__cdecl*)(DWORD))target)(1);
+    // clang-format off
+    __asm {
+        push 1
+        mov edx,target
+        call edx
+        pop edx
+    }
+    // clang-format on
 }
 
 // GTA SA virtual addresses: USA734820, all other version values734880 (+60).
 // 0x000b20a0
 void* GameRwGetFirstAtomic(void* clump)
 {
-    DWORD target = g_gameVersion == 1 ? 0x734820 : 0x734880;
-    return ((void*(__cdecl*)(void*))target)(clump);
+    DWORD target;
+    void* result = 0;
+    target = g_gameVersion == 1 ? 0x734820 : 0x734880;
+    // clang-format off
+    __asm {
+        push clump
+        mov eax,target
+        call eax
+        mov result,eax
+        pop eax
+    }
+    // clang-format on
+    return result;
 }
 
 // GTA SA virtual address: 0x00734B10, exactly one clump argument.
 // 0x000b2140
 void* GameRwGetClumpAnimHierarchy(void* clump)
 {
-    return ((void*(__cdecl*)(void*))0x734b10)(clump);
+    DWORD target;
+    void* result = 0;
+    target = 0x734b10;
+    // clang-format off
+    __asm {
+        push clump
+        mov eax,target
+        call eax
+        mov result,eax
+        pop eax
+    }
+    // clang-format on
+    return result;
 }
 
 // GTA SA virtual address: 0x004D60E0, exactly one hierarchy argument.
 // 0x000b2170
 void* GameRwCreateHierarchyAnimation(void* hierarchy)
 {
-    return ((void*(__cdecl*)(void*))0x4d60e0)(hierarchy);
+    void* result = 0;
+    // clang-format off
+    __asm {
+        push hierarchy
+        mov edx,0x4d60e0
+        call edx
+        mov result,eax
+        pop edx
+    }
+    // clang-format on
+    return result;
 }
 
 // R5 address to verify

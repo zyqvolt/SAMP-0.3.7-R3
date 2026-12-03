@@ -23,6 +23,7 @@
 #include "net/playerpool.h"
 #include "net/vehiclepool.h"
 
+#include <float.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -624,7 +625,16 @@ void CPed::LoadShoppingDataSubsection(const char* name)
 // 0x000ac750
 void CPed::SetSpawnInfo(const CVector* position, float rotation)
 {
-    Scripting::ProcessCommand(&g_pedSpawnInfoCommand, (double)position->x, (double)position->y, (double)position->z, (double)rotation, 0);
+    // GTA SA spawn state.
+    *(WORD*)0xa4326c = 0;
+    const DWORD* coordinates = (const DWORD*)position;
+    *(DWORD*)0xa43318 = coordinates[0];
+    *(DWORD*)0xa4331c = coordinates[1];
+    *(DWORD*)0xa43320 = coordinates[2];
+    DWORD rotationBits;
+    memcpy(&rotationBits, &rotation, sizeof(rotationBits));
+    *(DWORD*)0xa432e8 = rotationBits;
+    *(DWORD*)0xa432c0 = 0;
 }
 
 // 0x000abe10
@@ -685,14 +695,14 @@ BYTE CPed::GetAim()
 BOOL CPed::PerformingCustomAnimation()
 {
     if (!m_pGamePed)
-    {
-    unavailable:
         return FALSE;
+    else if (!CEntity::DoesExist())
+        return FALSE;
+    else
+    {
+        BYTE* tasks = *(BYTE**)((BYTE*)m_pGamePed + 0x47c);
+        return *(DWORD*)(tasks + 0x10) != 0;
     }
-    if (!CEntity::DoesExist())
-        goto unavailable;
-    BYTE* tasks = *(BYTE**)((BYTE*)m_pGamePed + 0x47c);
-    return *(DWORD*)(tasks + 0x10) != 0;
 }
 
 // 0x000acdc0
@@ -721,11 +731,23 @@ void CPed::StopDancing()
 // 0x000ad8f0
 float CPed::GetAimZ()
 {
+    volatile struct
+    {
+        BYTE* state;
+        union
+        {
+            DWORD bits;
+            float value;
+        } z;
+    } aim;
     BYTE* ped = (BYTE*)m_pGamePed;
-    if (!ped)
-        return g_objectScaleLowerBound;
-    BYTE* state = *(BYTE**)(ped + 0x480);
-    return *(float*)(state + 0x54);
+    if (ped)
+    {
+        aim.state = *(BYTE**)(ped + 0x480);
+        aim.z.bits = *(DWORD*)(aim.state + 0x54);
+        return aim.z.value;
+    }
+    return g_objectScaleLowerBound;
 }
 
 // 0x000ac160
@@ -854,31 +876,12 @@ void CPed::HoldObject(DWORD object)
 }
 
 // 0x000ad930
-void CPed::SetAimZ(float value)
+void CPed::SetAimZ(volatile float value)
 {
-    DWORD accepted;
-    // clang-format off
-    __asm { fld value
-        fcomp dword ptr [g_vehicleTrainSpeedMaximum]
-        fnstsw ax
-        test ah,0x41
-        jz reject
-        fld value
-        fcomp dword ptr [g_vehicleTrainSpeedMinimum]
-        fnstsw ax
-        test ah,5
-        jnp reject
-        mov accepted,1
-        jmp compared
-    reject:
-        mov accepted,0
-    compared:
-    }
-    // clang-format on
-    if (accepted && m_pGamePed)
+    if (!_isnan(value) && !(value > g_vehicleTrainSpeedMaximum) && !(value < g_vehicleTrainSpeedMinimum) && m_pGamePed)
     {
-        BYTE* state = *(BYTE**)((BYTE*)m_pGamePed + 0x480);
-        *(DWORD*)(state + 0x54) = *(DWORD*)&value;
+        BYTE* volatile state = *(BYTE**)((BYTE*)m_pGamePed + 0x480);
+        *(DWORD*)(state + 0x54) = *(volatile DWORD*)&value;
     }
 }
 
@@ -1047,14 +1050,22 @@ void CPed::CreateArrow(DWORD color)
 int CPed::GetVehicleSeatIndex()
 {
     BYTE* ped = (BYTE*)m_pGamePed;
-    if (*(ped + 0x530) != 50)
-        return -1;
-    BYTE* vehicle = *(BYTE**)(ped + 0x58c);
-    if (!vehicle)
-        return -1;
-    for (int seat = 0; seat < 8; ++seat)
-        if (*(void**)(vehicle + 0x460 + seat * 4) == ped)
-            return seat;
+    if (ped[0x530] == 50)
+    {
+        BYTE* vehicle = *(BYTE**)(ped + 0x58c);
+        if (vehicle)
+        {
+            BYTE** seats = (BYTE**)(vehicle + 0x460);
+            if (seats[0] == ped) return 0;
+            if (seats[1] == ped) return 1;
+            if (seats[2] == ped) return 2;
+            if (seats[3] == ped) return 3;
+            if (seats[4] == ped) return 4;
+            if (seats[5] == ped) return 5;
+            if (seats[6] == ped) return 6;
+            if (seats[7] == ped) return 7;
+        }
+    }
     return -1;
 }
 
@@ -2061,17 +2072,38 @@ void CPed::GetBoneMatrixById(CMatrix* out, int bone)
     void* clump = *(void**)(ped + 0x18);
     if (!clump)
         return;
-    typedef BYTE*(__cdecl * GetHierarchy)(void*);
-    typedef int(__cdecl * GetBoneIndex)(void*, int);
     // GTA SA virtual addresses: hierarchy lookup and US/EU bone-index lookup.
-    GetBoneIndex getIndex = (GetBoneIndex)(g_gameVersion == 1 ? 0x7c51a0 : 0x7c51e0);
-    BYTE* hierarchy = ((GetHierarchy)0x734a40)(clump);
-    int index = getIndex(hierarchy, bone);
-    const DWORD* source = (const DWORD*)(*(BYTE**)(hierarchy + 8) + (DWORD)index * 64);
-    // Native REP MOVSD copies forward, including overlapping output.
-    volatile DWORD* destination = (volatile DWORD*)out;
-    for (int i = 0; i < 16; i++)
-        destination[i] = source[i];
+    struct
+    {
+        const BYTE* volatile matrices;
+        volatile int index;
+        void* clump;
+        BYTE* hierarchy;
+        DWORD hierarchyFunction;
+        DWORD indexFunction;
+    } lookup;
+    lookup.clump = clump;
+    lookup.hierarchy = 0;
+    lookup.hierarchyFunction = 0x734a40;
+    lookup.indexFunction = 0x7c51a0;
+    if (g_gameVersion != 1)
+        lookup.indexFunction = 0x7c51e0;
+    _asm push lookup.clump
+    _asm mov edx, lookup.hierarchyFunction
+    _asm call edx
+    _asm pop edx
+    _asm mov lookup.hierarchy, eax
+    _asm push bone
+    _asm push lookup.hierarchy
+    _asm mov edx, lookup.indexFunction
+    _asm call edx
+    _asm pop edx
+    _asm pop edx
+    _asm mov lookup.index, eax
+    lookup.matrices = *(BYTE**)(lookup.hierarchy + 8);
+    const int index = lookup.index;
+    const BYTE* matrices = lookup.matrices;
+    memcpy(out, matrices + (DWORD)index * sizeof(CMatrix), sizeof(CMatrix));
 }
 
 // R5 address to verify
@@ -3093,17 +3125,40 @@ void CPed::SetBoneMatrixById(const CMatrix* matrix, int bone)
     void* clump = *(void**)(ped + 0x18);
     if (!clump)
         return;
-    // GTA SA virtual addresses: US/EU index helper selected before hierarchy call.
-    typedef int(__cdecl * GetIndex)(void*, int);
-    GetIndex getIndex = (GetIndex)(g_gameVersion == 1 ? 0x7c51a0 : 0x7c51e0);
-    BYTE* hierarchy = ((BYTE * (__cdecl*)(void*))0x734a40)(clump);
-    int index = getIndex(hierarchy, bone);
-    volatile DWORD* destination = (volatile DWORD*)(*(BYTE**)(hierarchy + 8) + (DWORD)index * 64);
-    const volatile DWORD* source = (const volatile DWORD*)matrix;
-    // Forward DWORD copy, including overlap, then clear native RW matrix flags.
-    for (int i = 0; i < 16; i++)
-        destination[i] = source[i];
-    destination[3] &= 0xfffdfffc;
+    // GTA SA virtual addresses: hierarchy lookup and US/EU bone-index lookup.
+    struct
+    {
+        volatile int index;
+        void* clump;
+        BYTE* hierarchy;
+        DWORD hierarchyFunction;
+        DWORD indexFunction;
+        BYTE* volatile matrices;
+    } lookup;
+    lookup.clump = clump;
+    lookup.hierarchy = 0;
+    lookup.hierarchyFunction = 0x734a40;
+    lookup.indexFunction = 0x7c51a0;
+    if (g_gameVersion != 1)
+        lookup.indexFunction = 0x7c51e0;
+    _asm push lookup.clump
+    _asm mov edx, lookup.hierarchyFunction
+    _asm call edx
+    _asm pop edx
+    _asm mov lookup.hierarchy, eax
+    _asm push bone
+    _asm push lookup.hierarchy
+    _asm mov edx, lookup.indexFunction
+    _asm call edx
+    _asm pop edx
+    _asm pop edx
+    _asm mov lookup.index, eax
+    lookup.matrices = *(BYTE**)(lookup.hierarchy + 8);
+    const int index = lookup.index;
+    BYTE* destination = lookup.matrices + (DWORD)index * sizeof(CMatrix);
+    lookup.matrices = destination;
+    memcpy(destination, matrix, sizeof(CMatrix));
+    ((CMatrix*)lookup.matrices)->flags &= 0xfffdfffc;
 }
 
 // R5 address to verify
@@ -3720,20 +3775,18 @@ float CPed::GetArmBoneDistance()
 // 0x000af280
 void CPed::SetBulletData(PedBulletData* data)
 {
-    volatile DWORD* destination = (volatile DWORD*)m_bulletData;
+    DWORD& active = *(DWORD*)(m_bulletData + sizeof(PedBulletData));
     if (!data)
     {
-        destination[11] = 0;
-        for (int i = 0; i < 11; i++)
-            destination[i] = 0;
+        active = 0;
+        memset(m_bulletData, 0, sizeof(PedBulletData));
         return;
     }
-    const volatile DWORD* source = (const volatile DWORD*)data;
-    destination[11] = 1;
-    destination[10] = source[10];
-    // Preserve forward word reads/stores and the untouched leading DWORD.
-    for (int i = 1; i < 10; i++)
-        destination[i] = source[i];
+    active = 1;
+    *(void**)(m_bulletData + offsetof(PedBulletData, entity)) = data->entity;
+    *(CVector*)(m_bulletData + offsetof(PedBulletData, origin)) = data->origin;
+    *(CVector*)(m_bulletData + offsetof(PedBulletData, target)) = data->target;
+    *(CVector*)(m_bulletData + offsetof(PedBulletData, offset)) = data->offset;
     if (m_nPlayerNumber || !g_pNetGame)
         return;
     CPlayerPool* players = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4);

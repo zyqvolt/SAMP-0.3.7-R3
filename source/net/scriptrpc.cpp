@@ -534,13 +534,12 @@ void ScrSetPlayerArmedWeapon(RPCParameters* parameters)
     int rpcBits = parameters->numberOfBitsOfData;
     RakNet::BitStream stream((char*)rpcData, rpcBits / 8 + 1, false);
     CPed* ped = g_pGame->GetPlayerPed();
-    if (ped)
-    {
-        int weapon;
-        stream.Read(weapon);
-        if (weapon >= 0 && weapon < 47)
-            ped->SetArmedWeapon(weapon, 0);
-    }
+    if (!ped)
+        return;
+    int weapon;
+    stream.Read(weapon);
+    if (weapon >= 0 && weapon <= 46)
+        ped->SetArmedWeapon(weapon, 0);
 }
 
 // 0x00019ff0

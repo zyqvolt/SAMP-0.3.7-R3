@@ -301,7 +301,7 @@ void GameDebugOpenHeightmap()
 // 0x0009de90
 void GameDebugWriteHeightmap()
 {
-    DWORD firstX;
+    float firstX;
     memcpy(&firstX, &g_debugHeightmapStartX, 4);
     if (!g_debugHeightmapFile)
         return;
@@ -310,12 +310,7 @@ void GameDebugWriteHeightmap()
     start.z = 530.0f;
     for (int row = 0; row < 200; ++row)
     {
-        // clang-format off
-        __asm {
-            fld dword ptr firstX
-            fstp dword ptr start
-        }
-        // clang-format on
+        start.x = firstX;
         for (int column = 0; column < 200; ++column)
         {
             CVector end;

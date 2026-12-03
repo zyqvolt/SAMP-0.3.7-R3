@@ -754,7 +754,7 @@ extern const BYTE g_hookPedRestoreA[6];
 // R5 address to verify
 extern const BYTE g_hookPedRestoreB[6];
 // R5 address to verify
-extern const BYTE g_hookPedRemoteRestore[5];
+extern BYTE g_hookPedRemoteRestore[5];
 // 0x000ecad4
 extern const char g_hookPedExceptionLabel[10];
 // 0x000ecab4

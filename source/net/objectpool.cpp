@@ -100,10 +100,13 @@ CObject* CObjectPool::Find(void* backend)
 WORD CObjectPool::GetId(void* backend)
 {
     int largest = largestId;
-    for (int i = 1; i <= largest; ++i)
+    int i = 1;
+    for (; i <= largest; ++i)
         if (objects[i] && backend == objects[i]->m_pGameEntity)
-            return (WORD)i;
-    return 0xffff;
+            goto found;
+    i = 0xffff;
+found:
+    return (WORD)i;
 }
 
 // 0x00002de0
@@ -214,8 +217,10 @@ void CObjectPool::Draw()
 // 0x00012bd0
 void CObjectPool::DrawLast()
 {
-    float distances[1000] = {0};
-    CObject* ordered[1000] = {0};
+    float distances[1000];
+    CObject* ordered[1000];
+    memset(distances, 0, sizeof(distances));
+    memset(ordered, 0, sizeof(ordered));
     int count = 0;
     for (int i = 0; i <= largestId; ++i)
         if (active[i] && count < 1000)
@@ -229,14 +234,14 @@ void CObjectPool::DrawLast()
             }
         }
     // Stable descending bubble pass; unordered pairs do not exchange places.
-    for (int end = count - 1; end > 0; --end)
-        for (int i = 0; i < end; ++i)
+    for (int pass = 0; pass < count - 1; ++pass)
+        for (int i = 0; i < count - pass - 1; ++i)
             if (distances[i + 1] > distances[i])
             {
                 float distance = distances[i];
+                CObject* object = ordered[i];
                 distances[i] = distances[i + 1];
                 distances[i + 1] = distance;
-                CObject* object = ordered[i];
                 ordered[i] = ordered[i + 1];
                 ordered[i + 1] = object;
             }

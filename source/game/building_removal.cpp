@@ -143,20 +143,22 @@ float __stdcall GameDistanceBetweenPoints(float x, float y, float z, float other
 // 0x0009d050
 BOOL GameShouldSuppressMarker(int model, float x, float y, float z)
 {
-    if (g_buildingRemovalCount)
+    int index = 0;
+    volatile int& count = g_buildingRemovalCount;
+    if (count)
     {
-        int index = 0;
+        const BuildingRemovalRecord* entry = g_buildingRemovalRecords;
         do
         {
-            const BuildingRemovalRecord& entry = g_buildingRemovalRecords[index];
-            if (entry.model == -1 || entry.model == model)
+            if (entry->model == -1 || model == entry->model)
             {
-                if (GameDistanceBetweenPoints(x, y, z, entry.x, entry.y, entry.z) <= entry.radius)
+                if (GameDistanceBetweenPoints(x, y, z, entry->x, entry->y, entry->z) <= entry->radius)
                     return TRUE;
             }
             ++index;
+            ++entry;
         }
-        while (index != g_buildingRemovalCount);
+        while (index != count);
     }
     return FALSE;
 }

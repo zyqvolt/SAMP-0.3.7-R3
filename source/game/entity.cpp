@@ -1119,8 +1119,18 @@ __declspec(naked) bool __stdcall GameEntityCollisionQueryScoped(const GameEntity
 // 0x000b65a0
 BOOL GameTestCollisionSpheres(const GameCollisionSphere* first, const GameCollisionSphere* second)
 {
-    volatile BOOL intersects = FALSE;
-    intersects = ((BOOL(__cdecl*)(const GameCollisionSphere*, const GameCollisionSphere*))0x411e70)(first, second);
+    BOOL intersects = FALSE;
+    // clang-format off
+    __asm {
+        push second
+        push first
+        mov edx,0x411e70
+        call edx
+        mov intersects,eax
+        pop edx
+        pop edx
+    }
+    // clang-format on
     return intersects;
 }
 
@@ -1129,8 +1139,18 @@ BOOL GameTestCollisionSpheres(const GameCollisionSphere* first, const GameCollis
 // 0x000b47f0
 BYTE GameHasCollisionLoaded(const void* data)
 {
-    volatile BYTE loaded = 0;
-    loaded = ((BYTE(__cdecl*)(const void*, DWORD))0x410ce0)(data, 0);
+    BYTE loaded = 0;
+    // clang-format off
+    __asm {
+        push 0
+        push data
+        mov edx,0x410ce0
+        call edx
+        mov loaded,al
+        pop edx
+        pop edx
+    }
+    // clang-format on
     return loaded;
 }
 
@@ -1421,21 +1441,35 @@ void __cdecl GameDetachBackendRwObject(void* entity, void* object)
         return;
     __try
     {
+        void* backend;
         BYTE* vtable = *(BYTE**)entity;
-        WORD model = *(WORD*)((BYTE*)entity + 0x22);
-        if (model >= 400 && model <= 611)
-            ((void(__cdecl*)(void*))0x733160)(object);
+        backend = entity;
+        if (*(WORD*)((BYTE*)backend + 0x22) >= (WORD)400 &&
+            *(WORD*)((BYTE*)backend + 0x22) <= (WORD)611)
+        {
+            // clang-format off
+            __asm {
+                push object
+                mov edx,0x733160
+                call edx
+                pop edx
+            }
+            // clang-format on
+        }
         // clang-format off
         __asm {
-            mov ecx,entity
             mov eax,vtable
+            mov ecx,backend
             call dword ptr [eax+0x44]
-            mov ecx,entity
             mov eax,vtable
+            mov ecx,backend
             call dword ptr [eax+0x48]
+            push backend
+            mov edx,0x553260
+            call edx
+            pop edx
         }
         // clang-format on
-        ((void(__cdecl*)(void*))0x553260)(entity);
     }
     __except (GameExceptionFilter(GetExceptionCode(), GetExceptionInformation(), g_entityDetachExceptionLabel))
     {}

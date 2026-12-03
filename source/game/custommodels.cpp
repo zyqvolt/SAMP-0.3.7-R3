@@ -746,7 +746,12 @@ DWORD GameTxdLoad(int index, const char* path)
 // 0x000b4660
 void __stdcall GameSetModelTxd(int model, int index)
 {
-    *(WORD*)((BYTE*)GameGetModelInfo(model) + 0xa) = (WORD)index;
+    volatile int& modelSlot = model;
+    modelSlot = (int)GameGetModelInfo(model);
+    BYTE* info = (BYTE*)modelSlot;
+    volatile int& indexSlot = index;
+    int textureIndex = indexSlot;
+    *(WORD*)(info + 0xa) = (WORD)textureIndex;
 }
 
 // 0x000b4730
@@ -756,7 +761,11 @@ void __stdcall GameSetModelField8(int model, WORD value)
     volatile int& modelSlot = model;
     modelSlot = (int)info;
     if (info)
-        *(WORD*)((BYTE*)modelSlot + 8) = value;
+    {
+        BYTE* target = (BYTE*)modelSlot;
+        volatile WORD& fieldValue = value;
+        *(WORD*)(target + 8) = fieldValue;
+    }
 }
 
 // 0x000b44e0
@@ -811,24 +820,44 @@ BOOL GameInitializeCustomModelInfo()
 // 0x000b6850
 void* __cdecl GameCreateCollisionModel()
 {
-    // GTA SA virtual addresses: allocator0x0040fc30 and thiscall constructor0x0040fb60.
-    void* collision = ((void*(__cdecl*)(DWORD))0x40fc30)(0x30);
+    void* collision = 0;
     // clang-format off
-    __asm {mov ecx,collision
-        mov eax,0x40fb60
-        call eax}
+    __asm {
+        push 0x30
+        mov edx,0x40fc30
+        call edx
+        mov collision,eax
+        pop edx
+        mov ecx,eax
+        mov edx,0x40fb60
+        call edx
+    }
     // clang-format on
     return collision;
 }
 
 // 0x000b6880
-BOOL __cdecl GameLoadCollisionData(const void* data, DWORD length, void* collision)
+BOOL __cdecl GameLoadCollisionData(const void* data, DWORD byteCount, void* collision)
 {
     DWORD encoded = *((const DWORD*)data + 1);
-    if (encoded > length)
+    if (encoded > byteCount)
         return FALSE;
-    // Native subtraction may underflow; GTA SA cdecl loader0x00537ce0 result ignored.
-    ((void(__cdecl*)(const void*, DWORD, void*, DWORD))0x537ce0)((const BYTE*)data + 0x20, encoded - 0x18, collision, 0);
+    byteCount = encoded - 0x18;
+    data = (const BYTE*)data + 0x20;
+    // clang-format off
+    __asm {
+        push 0
+        push collision
+        push byteCount
+        push data
+        mov edx,0x537ce0
+        call edx
+        pop edx
+        pop edx
+        pop edx
+        pop edx
+    }
+    // clang-format on
     return TRUE;
 }
 
@@ -966,20 +995,23 @@ void CCustomModels::QueueUrl(CustomModelDownload* download, const char* url)
     g_customDownloadManager = this;
     if (!nativeState[0x1344])
         StartWorkers();
-    for (int i = 0; i < 6; ++i)
+    int i = 0;
+    for (; i < 6; ++i)
     {
         CustomModelWorker* worker = (CustomModelWorker*)(nativeState + 0x1345 + i * 0x230);
         if (worker->enabled && !worker->active)
-        {
-            worker->download = *download;
-            strncpy(worker->url, url, 256);
-            worker->active = 1;
-            worker->paused = 0;
-            return;
-        }
+            goto enqueue;
     }
     if (g_pChat)
         g_pChat->AddDebugMessage(g_customNoFreeWorkerError);
+    return;
+
+enqueue:
+    DWORD offset = i * sizeof(CustomModelWorker);
+    *(CustomModelDownload*)(nativeState + offset + 0x1457) = *download;
+    strncpy((char*)nativeState + offset + 0x1351, url, 256);
+    nativeState[offset + 0x1349] = 1;
+    nativeState[offset + 0x134a] = 0;
 }
 
 // 0x0000d650
@@ -1037,10 +1069,11 @@ void CCustomModels::ProcessCompressedChunk(BYTE stage, DWORD unpackedLength, con
             return;
         }
         WriteDownload(0, output, unpackedLength);
-        DWORD packed = compressed;
-        DWORD unpacked = unpackedLength;
-        unpacked += *(DWORD*)(nativeState + 0x2065);
-        packed += *(DWORD*)(nativeState + 0x2069);
+        DWORD unpacked = *(DWORD*)(nativeState + 0x2065);
+        DWORD packedSize = compressed;
+        DWORD packed = *(DWORD*)(nativeState + 0x2069);
+        unpacked += unpackedLength;
+        packed += packedSize;
         compressed = 0;
         *(DWORD*)(nativeState + 0x2065) = unpacked;
         *(DWORD*)(nativeState + 0x2069) = packed;
@@ -1287,11 +1320,12 @@ BOOL CCustomModels::BeginDirectDownload(BYTE type, DWORD hash)
         return FALSE;
     }
     *(DWORD*)(nativeState + 0x1340) = 0;
-    download->file = fopen(download->temporaryPath, g_customDownloadWriteMode);
+    download->file = fopen((char*)(nativeState + 0x23b), g_customDownloadWriteMode);
     if (!download->file)
         return FALSE;
     if (g_renderDownloadWindow)
-        g_renderDownloadWindow->UpdateRecord(download->type, download->hash, 0, 0, download->total, -1, 0);
+        g_renderDownloadWindow->UpdateRecord(nativeState[0x226], *(DWORD*)(nativeState + 0x233),
+                                             0, 0, *(DWORD*)(nativeState + 0x22b), -1, 0);
     *(DWORD*)(nativeState + 0x213) = 1;
     return TRUE;
 }
@@ -1669,47 +1703,106 @@ BOOL CCustomModels::LoadObjectModel(DWORD base, DWORD model, DWORD dffHash, DWOR
 }
 
 // 0x000b1dc0
-void* GameRwStreamOpen(int type, int access, const void* data)
+void* GameRwStreamOpen(int streamType, int access, const void* data)
 {
-    // GTA SA virtual addresses; every version other than 1 uses the EU path.
-    volatile DWORD target = g_gameVersion == 1 ? 0x7ecef0 : 0x7ecf30;
-    void* volatile result = 0;
-    result = ((void*(__cdecl*)(int, int, const void*))target)(type, access, data);
+    DWORD target;
+    void* result = 0;
+    target = g_gameVersion == 1 ? 0x7ecef0 : 0x7ecf30;
+    // clang-format off
+    __asm {
+        push data
+        push access
+        push streamType
+        mov eax,target
+        call eax
+        mov result,eax
+        pop eax
+        pop eax
+        pop eax
+    }
+    // clang-format on
     return result;
 }
 
 // 0x000b1e00
 BOOL GameRwStreamClose(void* stream, void* data)
 {
-    volatile DWORD target = g_gameVersion == 1 ? 0x7ece20 : 0x7ece60;
-    BOOL volatile result = 0;
-    result = ((BOOL(__cdecl*)(void*, void*))target)(stream, data);
+    DWORD target;
+    BOOL result = 0;
+    target = g_gameVersion == 1 ? 0x7ece20 : 0x7ece60;
+    // clang-format off
+    __asm {
+        push data
+        push stream
+        mov eax,target
+        call eax
+        mov result,eax
+        pop eax
+        pop eax
+    }
+    // clang-format on
     return result;
 }
 
 // 0x000b1e80
-BOOL GameRwFindChunk(void* stream, DWORD type, DWORD* length, DWORD* version)
+BOOL GameRwFindChunk(void* stream, DWORD chunkType, DWORD* chunkLength, DWORD* version)
 {
-    volatile DWORD target = g_gameVersion == 1 ? 0x7ed2d0 : 0x7ed310;
-    BOOL volatile result = 0;
-    result = ((BOOL(__cdecl*)(void*, DWORD, DWORD*, DWORD*))target)(stream, type, length, version);
+    DWORD target;
+    BOOL result = 0;
+    target = g_gameVersion == 1 ? 0x7ed2d0 : 0x7ed310;
+    // clang-format off
+    __asm {
+        push version
+        push chunkLength
+        push chunkType
+        push stream
+        mov eax,target
+        call eax
+        mov result,eax
+        pop eax
+        pop eax
+        pop eax
+        pop eax
+    }
+    // clang-format on
     return result;
 }
 
 // 0x000b1ed0
 void* GameRwReadClump(void* stream)
 {
-    volatile DWORD target = g_gameVersion == 1 ? 0x74b420 : 0x74b470;
-    void* volatile result = 0;
-    result = ((void*(__cdecl*)(void*))target)(stream);
+    DWORD target;
+    void* result = 0;
+    target = g_gameVersion == 1 ? 0x74b420 : 0x74b470;
+    // clang-format off
+    __asm {
+        push stream
+        mov eax,target
+        call eax
+        mov result,eax
+        pop eax
+    }
+    // clang-format on
     return result;
 }
 
 // 0x000b1fa0
 DWORD GameLoadAtomicStream(void* stream, int model)
 {
-    // GTA SA virtual address; preserve zero-extension of AL.
-    return ((BYTE(__cdecl*)(void*, int))0x5371f0)(stream, model);
+    DWORD result;
+    // clang-format off
+    __asm {
+        push model
+        push stream
+        mov edx,0x5371f0
+        call edx
+        movzx edx,al
+        mov result,edx
+        pop edx
+        pop edx
+    }
+    // clang-format on
+    return result;
 }
 
 // 0x000b1f10
