@@ -14,6 +14,8 @@
 // multimon.h is a stub module that fakes multiple monitor apis on Win32 OSes without them.
 // Only once source file should #define COMPILE_MULTIMON_STUBS
 //--------------------------------------------------------------------------------------
+// Keep the platform query out of the monitor stub initializer.
+extern "C" __declspec(noinline) BOOL IsPlatformNT();
 #define COMPILE_MULTIMON_STUBS
 #include <multimon.h> 
 
@@ -1361,7 +1363,7 @@ HRESULT DXUTToggleREF()
 // Internal helper function to prepare the enumeration object by creating it if it 
 // didn't already exist and enumerating if desired.
 //--------------------------------------------------------------------------------------
-CD3DEnumeration* DXUTPrepareEnumerationObject( bool bEnumerate )
+__declspec(noinline) CD3DEnumeration* DXUTPrepareEnumerationObject( bool bEnumerate )
 {
     // Create a new CD3DEnumeration object and enumerate all devices unless its already been done
     CD3DEnumeration* pd3dEnum = GetDXUTState().GetD3DEnumeration();
@@ -3135,7 +3137,7 @@ void DXUTSetShortcutKeySettings( bool bAllowWhenFullscreen, bool bAllowWhenWindo
 //--------------------------------------------------------------------------------------
 // The client stores this flag for its keyboard callback.
 //--------------------------------------------------------------------------------------
-void DXUTAllowShortcutKeys( bool bAllowKeys )
+__declspec(noinline) void DXUTAllowShortcutKeys( bool bAllowKeys )
 {
     GetDXUTState().SetAllowShortcutKeys( bAllowKeys );
 }
@@ -4541,25 +4543,25 @@ void DXUTHandleTimers()
 //--------------------------------------------------------------------------------------
 // External state access functions
 //--------------------------------------------------------------------------------------
-IDirect3D9* DXUTGetD3DObject()                      { return GetDXUTState().GetD3D(); }        
-IDirect3DDevice9* DXUTGetD3DDevice()                { return GetDXUTState().GetD3DDevice(); }  
-const D3DSURFACE_DESC* DXUTGetBackBufferSurfaceDesc() { return GetDXUTState().GetBackBufferSurfaceDesc(); }
+__declspec(noinline) IDirect3D9* DXUTGetD3DObject()                      { return GetDXUTState().GetD3D(); }
+__declspec(noinline) IDirect3DDevice9* DXUTGetD3DDevice()                { return GetDXUTState().GetD3DDevice(); }
+__declspec(noinline) const D3DSURFACE_DESC* DXUTGetBackBufferSurfaceDesc() { return GetDXUTState().GetBackBufferSurfaceDesc(); }
 const D3DCAPS9* DXUTGetDeviceCaps()                 { return GetDXUTState().GetCaps(); }
 HINSTANCE DXUTGetHINSTANCE()                        { return GetDXUTState().GetHInstance(); }
-HWND DXUTGetHWND()                                  { return DXUTIsWindowed() ? GetDXUTState().GetHWNDDeviceWindowed() : GetDXUTState().GetHWNDDeviceFullScreen(); }
-HWND DXUTGetHWNDFocus()                             { return GetDXUTState().GetHWNDFocus(); }
-HWND DXUTGetHWNDDeviceFullScreen()                  { return GetDXUTState().GetHWNDDeviceFullScreen(); }
+__declspec(noinline) HWND DXUTGetHWND()                                  { return DXUTIsWindowed() ? GetDXUTState().GetHWNDDeviceWindowed() : GetDXUTState().GetHWNDDeviceFullScreen(); }
+__declspec(noinline) HWND DXUTGetHWNDFocus()                             { return GetDXUTState().GetHWNDFocus(); }
+__declspec(noinline) HWND DXUTGetHWNDDeviceFullScreen()                  { return GetDXUTState().GetHWNDDeviceFullScreen(); }
 HWND DXUTGetHWNDDeviceWindowed()                    { return GetDXUTState().GetHWNDDeviceWindowed(); }
 RECT DXUTGetWindowClientRect()                      { RECT rc; GetClientRect( DXUTGetHWND(), &rc ); return rc; }
 RECT DXUTGetWindowClientRectAtModeChange()          { RECT rc = { 0, 0, GetDXUTState().GetWindowBackBufferWidthAtModeChange(), GetDXUTState().GetWindowBackBufferHeightAtModeChange() }; return rc; }
 RECT DXUTGetFullsceenClientRectAtModeChange()       { RECT rc = { 0, 0, GetDXUTState().GetFullScreenBackBufferWidthAtModeChange(), GetDXUTState().GetFullScreenBackBufferHeightAtModeChange() }; return rc; }
-double DXUTGetTime()                                { return GetDXUTState().GetTime(); }
+__declspec(noinline) double DXUTGetTime()                                { return GetDXUTState().GetTime(); }
 float DXUTGetElapsedTime()                          { return GetDXUTState().GetElapsedTime(); }
 float DXUTGetFPS()                                  { return GetDXUTState().GetFPS(); }
 LPCSTR DXUTGetWindowTitle()                        { return GetDXUTState().GetWindowTitle(); }
 LPCSTR DXUTGetFrameStats()                         { return GetDXUTState().GetFrameStats(); }
 LPCSTR DXUTGetDeviceStats()                        { return GetDXUTState().GetDeviceStats(); }
-bool DXUTIsRenderingPaused()                        { return GetDXUTState().GetPauseRenderingCount() > 0; }
+__declspec(noinline) bool DXUTIsRenderingPaused()                        { return GetDXUTState().GetPauseRenderingCount() > 0; }
 bool DXUTIsTimePaused()                             { return GetDXUTState().GetPauseTimeCount() > 0; }
 int DXUTGetExitCode()                               { return GetDXUTState().GetExitCode(); }
 bool DXUTGetShowMsgBoxOnError()                     { return GetDXUTState().GetShowMsgBoxOnError(); }
@@ -4604,7 +4606,7 @@ void DXUTSetConstantFrameTime( bool bEnabled, float fTimePerFrame )
 //--------------------------------------------------------------------------------------
 // Return if windowed in the current device.  If no device exists yet, then returns false
 //--------------------------------------------------------------------------------------
-bool DXUTIsWindowed()                               
+__declspec(noinline) bool DXUTIsWindowed()
 { 
     DXUTDeviceSettings* pDeviceSettings = GetDXUTState().GetCurrentDeviceSettings(); 
     if(pDeviceSettings) 

@@ -1019,15 +1019,16 @@ void CNetGame::Packet_InvalidPassword(Packet* packet)
 // 0x0000a2c0
 void CNetGame::ResetMapIcons()
 {
-    for (BYTE index = 0; index < 100; index++)
+    BYTE index = 0;
+    do
     {
         DWORD* icon = &mapIcons[index];
-        if (*icon)
+        if (*icon && index < 100)
         {
             Scripting::ProcessCommand(&g_netRemoveMapIconCommand, *icon);
             *icon = 0;
         }
-    }
+    } while (++index < 100);
 }
 
 // 0x0000a300

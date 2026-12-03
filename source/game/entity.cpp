@@ -874,7 +874,7 @@ __declspec(naked) void CEntity::RenderForModelPreview()
         Slot17 = 17 * sizeof(DWORD), FirstVehicle = 400, LastVehicle = 611,
         Backend733160 = 0x733160, Backend553260 = 0x553260
     };
-    // Preserve native signed model tests and captured pointers across GTA calls.
+    // Preserve the native unsigned model range checks and captured pointers across GTA calls.
     __asm {
         push ebp
         mov ebp,esp
@@ -897,9 +897,9 @@ __declspec(naked) void CEntity::RenderForModelPreview()
         mov ax,[eax+Model]
         cmp ax,FirstVehicle
         mov [ebp-RenderLocal],edi
-        jl render_prepare
+        jb render_prepare
         cmp ax,LastVehicle
-        jg render_prepare
+        ja render_prepare
         test edi,edi
         jz render_prepare
         push dword ptr [ebp-RenderLocal]
@@ -913,9 +913,9 @@ __declspec(naked) void CEntity::RenderForModelPreview()
         mov edx,[esi+Backend]
         mov ax,[edx+Model]
         cmp ax,FirstVehicle
-        jl render_other_model
+        jb render_other_model
         cmp ax,LastVehicle
-        jg render_other_model
+        ja render_other_model
         test edi,edi
         jz render_done
         push dword ptr [ebp-EntityLocal]

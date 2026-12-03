@@ -86,9 +86,10 @@ int CDialog::GetTextWidth(const char* value)
 {
     ID3DXFont* font = dialog->GetFont(1)->pFont;
     RECT rect = {0, 0, 0, 0};
-    char buffer[257] = {0};
     if (value && strlen(value) && font)
     {
+        char buffer[257];
+        memset(buffer, 0, sizeof(buffer));
         strncpy(buffer, value, sizeof(buffer) - 1);
         ChatStripColorTags(buffer);
         font->DrawTextA(0, buffer, -1, &rect, 0x540, 0xffffffff);
