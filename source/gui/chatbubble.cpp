@@ -102,58 +102,27 @@ void CChatBubble::Draw()
             entry->active = 0;
             continue;
         }
-        if (!players->IsConnected((WORD)player))
+        if ((WORD)player >= 1004 || !*(DWORD*)((BYTE*)players + 0x2a + (WORD)player * 4))
             continue;
-        CRemotePlayer* remote = players->GetPlayer((WORD)player);
-        // Preserve inconsistent-record/null remote dereference before validation.
-        CPed* ped = *(CPed**)((BYTE*)remote + 0x1dd);
-        if (!ped || !((BYTE*)remote)[0x1a])
+        BYTE* info = *(BYTE**)((BYTE*)players + 0x1f8a + (WORD)player * 4);
+        BYTE* remote = info ? *(BYTE**)(info + 0x10) : 0;
+        if (!*(CPed**)(remote + 0x1dd) || !remote[0x10a])
             continue;
-        remote = players->GetPlayer((WORD)player);
-        ped = *(CPed**)((BYTE*)remote + 0x1dd);
+        CPed* ped = *(CPed**)((BYTE*)players->GetPlayer((WORD)player) + 0x1dd);
         if (!ped)
             continue;
-        BYTE nearby;
-        float* limit = &entry->drawDistance;
-        // clang-format off
-        __asm {
-            mov ecx,ped
-            call CEntity::GetDistanceToLocalPlayer
-            mov edx,limit
-            fcomp dword ptr [edx]
-            fnstsw ax
-            test ah,41h
-            setnp nearby
-        }
-        // clang-format on
-        if (!nearby) continue;
+        if (!(ped->GetDistanceToLocalPlayer() <= entry->drawDistance))
+            continue;
         CVector bone;
-        ped->GetBonePosition(8, &bone);
+        float padding;
         CVector position;
-        memcpy(&position, &bone, 12);
-        int adjustment = (int)((DWORD)entry->rows - 1u);
-        float padding, factor;
-        float* height = &position.z;
-        // clang-format off
-        __asm {
-            fild adjustment
-            fld g_pedDrunkShakeScale
-            fmul st(0),st(1)
-            fstp padding
-            fmul g_chatBubbleLineDistanceScale
-            fstp factor
-            mov ecx,ped
-            call CEntity::GetDistanceToCamera
-            fld factor
-            fadd g_chatBubbleDistanceBase
-            fmulp st(1),st(0)
-            fadd padding
-            mov edx,height
-            fadd dword ptr [edx]
-            fadd g_chatBubbleHeightLift
-            fstp dword ptr [edx]
-        }
-        // clang-format on
+        ped->GetBonePosition(8, &bone);
+        position = bone;
+        int adjustment = (int)(entry->rows - 1);
+        padding = g_pedDrunkShakeScale * adjustment;
+        // R5 stores this product before GetDistanceToCamera and reloads it after the call.
+        volatile float factor = adjustment * g_chatBubbleLineDistanceScale;
+        position.z = (ped->GetDistanceToCamera() * (factor + g_chatBubbleDistanceBase) + padding) + position.z + g_chatBubbleHeightLift;
         // Original per-entry draw is unconditional even if Begin was skipped.
         g_deviceLabel->Draw(&position, entry->text, entry->color, TRUE, FALSE);
     }
