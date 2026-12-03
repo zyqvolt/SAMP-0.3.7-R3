@@ -250,7 +250,7 @@ void CVehiclePool::SendDestroyNotification(WORD id)
     {
         RakNet::BitStream stream;
         stream.Write(id);
-        (*(RakClientInterface**)((BYTE*)g_pNetGame + 0x2c))->RPC(&g_vehiclePoolDestroyRpc, &stream, HIGH_PRIORITY, RELIABLE_SEQUENCED, 0, false);
+        (*(RakClientInterface**)g_pNetGame)->RPC(&g_vehiclePoolDestroyRpc, &stream, HIGH_PRIORITY, RELIABLE_SEQUENCED, 0, false);
         local = ((CNetGame*)g_pNetGame)->pools->players->local;
         local->m_state.lastVehicle = 0xffff;
     }

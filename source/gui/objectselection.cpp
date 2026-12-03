@@ -173,7 +173,7 @@ void CObjectSelection::SendNotification()
     stream.WriteBits((const BYTE*)&value, 32, true);
     memcpy(&value, &matrix.position.z, 4);
     stream.WriteBits((const BYTE*)&value, 32, true);
-    (*(RakClientInterface**)((BYTE*)g_pNetGame + 0x2c))->RPC(&g_objectSelectionRpc, &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
+    (*(RakClientInterface**)g_pNetGame)->RPC(&g_objectSelectionRpc, &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
 }
 
 // 0x0006de40

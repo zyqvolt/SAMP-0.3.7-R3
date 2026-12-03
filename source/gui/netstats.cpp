@@ -58,10 +58,10 @@ void CNetStats::Draw()
 {
     if (!g_pNetGame)
         return;
-    RakClientInterface* client = *(RakClientInterface**)((BYTE*)g_pNetGame + 0x2c);
+    RakClientInterface* client = *(RakClientInterface**)g_pNetGame;
     if (!client || !client->IsConnected())
         return;
-    RakNetStatisticsStruct* stats = (*(RakClientInterface**)((BYTE*)g_pNetGame + 0x2c))->GetStatistics();
+    RakNetStatisticsStruct* stats = (*(RakClientInterface**)g_pNetGame)->GetStatistics();
     if (GetTickCount() - lastUpdateTick > 1000)
     {
         lastUpdateTick = GetTickCount();

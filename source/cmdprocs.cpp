@@ -155,7 +155,7 @@ void Commands::SendRconCommand(char* params)
     DWORD length = (DWORD)strlen(params);
     stream.WriteBits((const unsigned char*)&length, 32, true);
     stream.Write(params, (int)length);
-    (*(RakClientInterface**)((BYTE*)g_pNetGame + 0x2c))->Send(&stream, HIGH_PRIORITY, RELIABLE, 0);
+    (*(RakClientInterface**)g_pNetGame)->Send(&stream, HIGH_PRIORITY, RELIABLE, 0);
 }
 
 // 0x00068a00

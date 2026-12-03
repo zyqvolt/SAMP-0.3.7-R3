@@ -511,7 +511,7 @@ void CDialog::Close(char response)
         stream.WriteBits(&length, 8, true);
         if (length)
             stream.Write(reply, length);
-        (*(RakClientInterface**)((BYTE*)g_pNetGame + 0x2c))->RPC(&g_dialogResponseRpcId, &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
+        (*(RakClientInterface**)g_pNetGame)->RPC(&g_dialogResponseRpcId, &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
     }
     Hide();
 }

@@ -926,7 +926,7 @@ void CObjectEdit::SendEditEndNotification(int status)
     stream.WriteBits((const BYTE*)&value, 32, true);
     value = rotation[2];
     stream.WriteBits((const BYTE*)&value, 32, true);
-    (*(RakClientInterface**)((BYTE*)g_pNetGame + 0x2c))->RPC(&g_objectEditRpc, &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
+    (*(RakClientInterface**)g_pNetGame)->RPC(&g_objectEditRpc, &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
 }
 
 // 0x00072ac0
@@ -942,7 +942,7 @@ void CObjectEdit::SendAttachedEditEndNotification(int status)
     value = (DWORD)attachedObjectSlot;
     stream.WriteBits((const BYTE*)&value, 32, true);
     stream.Write((const char*)info, 52);
-    (*(RakClientInterface**)((BYTE*)g_pNetGame + 0x2c))->RPC(&g_objectEditAttachedRpc, &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
+    (*(RakClientInterface**)g_pNetGame)->RPC(&g_objectEditAttachedRpc, &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
 }
 
 // 0x00072bc0

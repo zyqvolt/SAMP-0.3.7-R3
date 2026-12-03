@@ -878,7 +878,7 @@ HRESULT __stdcall IDirect3DDevice9Hook::Present(CONST RECT* source, CONST RECT* 
             stream.Write(y);
             float z = g_renderGroundHeight(x, y) + 2.0f;
             stream.Write(z);
-            (*(RakClientInterface**)((BYTE*)g_pNetGame + 0x2c))->RPC(&g_renderMapClickRpc, &stream, HIGH_PRIORITY, RELIABLE, 0, false);
+            (*(RakClientInterface**)g_pNetGame)->RPC(&g_renderMapClickRpc, &stream, HIGH_PRIORITY, RELIABLE, 0, false);
         }
         goto present;
     }
