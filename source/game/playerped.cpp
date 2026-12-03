@@ -3342,12 +3342,7 @@ __forceinline void CPed::UpdateBoneMatrices()
 
 // 0x000ae330
 // SA-MP inlined validity check: wrapper present and still in GTA's ped pool.
-static inline DWORD IsPedValid(CPed* ped)
-{
-    if (!ped->m_pGamePed)
-        return 0;
-    return (DWORD)GamePoolPedGetAt(ped->m_nHandle);
-}
+#define IsPedValid(ped) ((ped)->m_pGamePed ? (DWORD)GamePoolPedGetAt((ped)->m_nHandle) : 0)
 
 const char* CPed::GetBackendShoppingName()
 {
