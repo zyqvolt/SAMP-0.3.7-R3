@@ -14,14 +14,14 @@ on every push to `0.3.7-R5`).
 ## What "matching" means
 
 A rebuilt function matches when its bytes appear in the original `.text`. Absolute addresses (base relocations)
-and `call`/`jmp` targets are ignored on both sides, because they change whenever code moves.
+and `call`/`jmp` targets (decoded with capstone; near `jcc` only when it leaves the function) are ignored on both sides, because they change whenever code moves.
 Functions under 48 bytes only count at a 16-byte aligned original start (import thunks excepted), so short
 byte patterns can't match by chance. Everything else rebuilt counts as "partially matching".
 
 ## Local run (Linux)
 
 ```sh
-sudo apt install wine32 wine aria2 p7zip-full cabextract msitools
+sudo apt install wine32 wine aria2 p7zip-full cabextract msitools && pip install capstone
 tools/progress/setup-toolchain.sh ~/r5-tools
 tools/progress/get-original.sh ~/r5-original
 python3 tools/progress/build.py . ~/r5-tools

@@ -10,6 +10,10 @@ start not already taken. Output: JSON for decompilati.onl (+ per-area breakdown)
 Usage: compare.py <original.dll> <rebuilt.dll> <rebuilt.map> [--json out.json] [--list out.tsv] [--ida sampR5.dll.asm]
 """
 import collections, json, re, struct, sys, hashlib
+try:
+    import capstone  # pip install capstone; without it the older byte scan is used
+except ImportError:
+    capstone = None
 
 ORIG, BUILT, MAP = sys.argv[1:4]
 opts = dict(zip(sys.argv[4::2], sys.argv[5::2]))
@@ -56,18 +60,38 @@ def load(path):
     return dict(base=base, tva=tva, code=code, mask=mask)
 
 
+if capstone:
+    _cs = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    _cs.skipdata = True  # keep decoding past jump tables and other data inside .text
+
+
 def masked(img, start, size):
-    """Bytes with relocations and E8/E9 rel32 targets replaced by 0."""
+    """Bytes with relocations and branch targets replaced by 0.
+
+    Instructions are decoded, so an 0xE8/0xE9 byte inside another instruction (e.g. the disp8 of
+    'mov esp, [ebp-0x18]' = 8b 65 e8) is not mistaken for a call. Masked: the rel32 of call/jmp (E8/E9)
+    and of near jcc (0F 8x) whose target lies outside [start, start+size).
+    """
     code, mask = img["code"], img["mask"]
     out = bytearray(code[start:start + size])
     for i in range(size):
         if mask[start + i]: out[i] = 0
-    i = 0
-    while i < size:
-        if not mask[start + i] and out[i] in (0xE8, 0xE9) and i + 5 <= size:
-            out[i + 1:i + 5] = b"\0\0\0\0"; i += 5
-        else:
-            i += 1
+    if not capstone:  # byte scan: may mistake an 0xE8/0xE9 operand byte for a call
+        i = 0
+        while i < size:
+            if not mask[start + i] and out[i] in (0xE8, 0xE9) and i + 5 <= size:
+                out[i + 1:i + 5] = b"\0\0\0\0"; i += 5
+            else:
+                i += 1
+        return bytes(out)
+    for ins in _cs.disasm(bytes(code[start:start + size]), 0):
+        i, b = ins.address, ins.bytes
+        if len(b) == 5 and b[0] in (0xE8, 0xE9) and not any(mask[start + i + 1:start + i + 5]):
+            out[i + 1:i + 5] = b"\0\0\0\0"
+        elif len(b) == 6 and b[0] == 0x0F and 0x80 <= b[1] <= 0x8F:
+            target = i + 6 + struct.unpack_from("<i", b, 2)[0]
+            if not 0 <= target < size:
+                out[i + 2:i + 6] = b"\0\0\0\0"
     return bytes(out)
 
 
