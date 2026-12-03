@@ -915,12 +915,7 @@ void CGame::DisplayGameText(const char* text, int time, int style)
 }
 
 // 0x000a11f0
-static inline DWORD IsModelLoaded(int model)
-{
-    if (model > 20000)
-        return TRUE;
-    return Scripting::ProcessCommand(&g_gameModelAvailableCommand, model);
-}
+#define IsModelLoaded(model) ((model) > 20000 ? TRUE : Scripting::ProcessCommand(&g_gameModelAvailableCommand, (model)))
 
 DWORD CGame::CreatePickup(int model, int type, float x, float y, float z, DWORD* index)
 {
@@ -1548,7 +1543,7 @@ BOOL __stdcall GameHasModelInfoForObject(int model)
 
 // Vtable slot semantics remain unknown; do not relabel this as model type.
 // Both successful lookup checks are native, including the second null guard.
-static inline bool IsValidModel(int model)
+inline bool IsValidModel(int model)
 {
     if (g_pGame && GameGetModelInfo(model))
         return true;
@@ -1578,7 +1573,7 @@ DWORD __cdecl GameQueryModelVirtual2c(int model)
     return result;
 }
 
-static inline bool IsPedModelInfo(int model)
+inline bool IsPedModelInfo(int model)
 {
     if (model < 0 || model > 30000)
         return false;
@@ -1615,7 +1610,7 @@ DWORD __cdecl GameReadPedModelTable24(int model)
 
 // Publish one raw DWORD at a time, preserving alias order and NaN payload bits.
 // CColModel* of a model (CBaseModelInfo +0x14); no null check, as in the native.
-static inline DWORD GetModelColModel(int model)
+inline DWORD GetModelColModel(int model)
 {
     DWORD info = (DWORD)GameGetModelInfo(model);
     DWORD result = 0;
@@ -1973,12 +1968,7 @@ void CGame::EnableHUD(BOOL enabled)
 }
 
 // 0x000a12d0
-static inline DWORD IsModelValidAndLoaded(int model)
-{
-    if (model > 20000 || model < 0)
-        return TRUE;
-    return Scripting::ProcessCommand(&g_gameModelAvailableCommand, model);
-}
+#define IsModelValidAndLoaded(model) ((model) > 20000 || (model) < 0 ? TRUE : Scripting::ProcessCommand(&g_gameModelAvailableCommand, (model)))
 
 DWORD CGame::CreateWeaponPickup(int model, int ammo, float x, float y, float z)
 {
