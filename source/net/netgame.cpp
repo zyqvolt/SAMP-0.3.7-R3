@@ -147,7 +147,7 @@ CNetGame::CNetGame(const char* host, int port, const char* nickname, const char*
     InitializePools();
     pools->players->localName.assign(nickname, strlen(nickname));
     // Native helper RVA 0x0001f1d0 sets the datagram port key to port XOR 0xCCCC.
-    SocketLayer::Instance()->SetDatagramPort((unsigned short)port);
+    SocketLayer::SetDatagramPort((unsigned short)port);
     RegisterRPCs(rakClient);
     RegisterScriptRPCs(rakClient);
     rakClient->SetPassword(password);
