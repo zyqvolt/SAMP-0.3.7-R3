@@ -209,8 +209,8 @@ public:
         BYTE nativeState[0x3e2];
         struct
         {
-            BYTE unknown00[0x2c];
-            RakClientInterface* rakClient;
+            RakClientInterface* rakClient; // 0x00 (R5; R3 kept it at 0x2c)
+            BYTE unknown04[0x2c];
             char hostOrIp[257];
             char hostName[257];
             BYTE disableVehicleCollisions;
@@ -244,7 +244,7 @@ public:
 #pragma pack(pop)
 STATIC_ASSERT(sizeof(CNetGamePools) == 0x24);
 STATIC_ASSERT(offsetof(CNetGame, pools) == 0x3de);
-STATIC_ASSERT(offsetof(CNetGame, rakClient) == 0x2c);
+STATIC_ASSERT(offsetof(CNetGame, rakClient) == 0x00);
 STATIC_ASSERT(offsetof(CNetGame, hostOrIp) == 0x30);
 STATIC_ASSERT(offsetof(CNetGame, hostName) == 0x131);
 STATIC_ASSERT(offsetof(CNetGame, disableVehicleCollisions) == 0x232);

@@ -98,8 +98,8 @@ struct ScmPoolsView
 };
 struct ScmNetGameView
 {
-    BYTE unknown00[0x2c];
     RakClientInterface* client;
+    BYTE unknown04[0x2c];
     BYTE unknown30[0x3ae];
     ScmPoolsView* pools;
 };
