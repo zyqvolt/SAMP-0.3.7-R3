@@ -307,15 +307,19 @@ extern BYTE g_gameMouseCallUS[5];
 
 // Physical native bank ends at the following enable flag. The enabled lookup
 // does not check indices; adjacency outside this bank is not proven equivalent.
+// Native storage: an opaque 32767-DWORD prefix immediately followed by the model bank; the
+// original clears both with one 0xffff-DWORD rep stosd.
+struct GameCustomModelStorage
+{
+    DWORD prefix[32767];
+    void* info[32768];
+};
 // R5 address to verify
-extern void* g_gameCustomModelInfo[32768];
+extern GameCustomModelStorage g_gameCustomModelStorage;
 // 0x001a25ac
 extern DWORD g_gameUseCustomModelInfo;
 // 0x00114b08
 extern void** g_gameModelInfoTable;
-// Opaque native storage cleared immediately before the established model bank.
-// R5 address to verify
-extern DWORD g_gameCustomModelPrefix[32767];
 #pragma pack(push, 1)
 struct GameModelReferencePatch
 {

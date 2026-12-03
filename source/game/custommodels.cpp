@@ -798,8 +798,7 @@ BOOL GamePatchModelInfoReferences()
 BOOL GameInitializeCustomModelInfo()
 {
     // Native clears65535 DWORDs starting at1A0448, ending before enable1E0444.
-    memset(g_gameCustomModelPrefix, 0, sizeof(g_gameCustomModelPrefix));
-    memset(g_gameCustomModelInfo, 0, sizeof(g_gameCustomModelInfo));
+    memset(&g_gameCustomModelStorage, 0, sizeof(g_gameCustomModelStorage));
     // GTA SA virtual address: original model-info array0x00a9b0c8, exactly20000 entries.
     memcpy(g_gameModelInfoTable, (const void*)0xa9b0c8, 20000 * 4);
     GamePatchModelInfoReferences();

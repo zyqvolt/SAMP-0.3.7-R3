@@ -52,14 +52,12 @@ char g_gameFrameNodeError[256];
 bool g_gameCustomStreamRead;
 // R5 address to verify
 void* g_gameStreamBuffer;
-// R5 address to verify
-void* g_gameCustomModelInfo[32768];
+// R5 address to verify (prefix at 0x001a0448, model bank right after it)
+GameCustomModelStorage g_gameCustomModelStorage;
 // 0x001a25ac
 DWORD g_gameUseCustomModelInfo;
 // 0x00114b08
-void** g_gameModelInfoTable = g_gameCustomModelInfo;
-// R5 address to verify
-DWORD g_gameCustomModelPrefix[32767];
+void** g_gameModelInfoTable = g_gameCustomModelStorage.info;
 // 0x000ec56c
 const Scripting::OpcodeInfo g_gameRequestModelCommand = {0x247, "i"};
 // 0x000ec580
