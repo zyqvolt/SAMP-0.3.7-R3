@@ -690,16 +690,18 @@ void CNetGame::Packet_IncarSync(Packet* packet)
 STATIC_ASSERT(offsetof(Packet, length) == 8);
 STATIC_ASSERT(offsetof(Packet, data) == 16);
 
-static __forceinline CRemotePlayer* GetSyncPlayer(CPlayerPool* pool, WORD player)
-{
-    if (player <= 1004)
-    {
-        CPlayerInfo* info = *(CPlayerInfo**)((BYTE*)pool + offsetof(CPlayerPool, players) + player * sizeof(CPlayerInfo*));
-        if (info)
-            return info->remote;
+// Inlined at every caller in R5 (no standalone body): assigns the remote player or 0.
+#define GET_SYNC_PLAYER(remote, pool, player)                                                                                                          \
+    {                                                                                                                                                  \
+        CPlayerPool* syncPool = (pool);                                                                                                                \
+        remote = 0;                                                                                                                                    \
+        if ((player) <= 1004)                                                                                                                          \
+        {                                                                                                                                              \
+            CPlayerInfo* info = *(CPlayerInfo**)((BYTE*)syncPool + offsetof(CPlayerPool, players) + (player) * sizeof(CPlayerInfo*));                 \
+            if (info)                                                                                                                                  \
+                remote = info->remote;                                                                                                                 \
+        }                                                                                                                                              \
     }
-    return 0;
-}
 
 // 0x00009a40
 void CNetGame::Packet_UnoccupiedSync(Packet* packet)
@@ -714,7 +716,8 @@ void CNetGame::Packet_UnoccupiedSync(Packet* packet)
     stream.ReadBits(&packetId, 8, true);
     stream.ReadBits((BYTE*)&player, 16, true);
     stream.Read((char*)&data, 67);
-    CRemotePlayer* remote = GetSyncPlayer(*(CPlayerPool* volatile*)&pools->players, player);
+    CRemotePlayer* remote;
+    GET_SYNC_PLAYER(remote, *(CPlayerPool* volatile*)&pools->players, player)
     if (remote)
         remote->UpdateUnoccupied(&data);
 }
@@ -731,7 +734,8 @@ void CNetGame::Packet_TrailerSync(Packet* packet)
     stream.ReadBits(&packetId, 8, true);
     stream.ReadBits((BYTE*)&player, 16, true);
     stream.Read((char*)&data, 54);
-    CRemotePlayer* remote = GetSyncPlayer(*(CPlayerPool* volatile*)&pools->players, player);
+    CRemotePlayer* remote;
+    GET_SYNC_PLAYER(remote, *(CPlayerPool* volatile*)&pools->players, player)
     if (remote)
         remote->UpdateTrailer(&data);
 }
@@ -773,7 +777,8 @@ void CNetGame::Packet_AimSync(Packet* packet)
     stream.ReadBits(&packetId, 8, true);
     stream.ReadBits((BYTE*)&player, 16, true);
     stream.Read((char*)&data, 31);
-    CRemotePlayer* remote = GetSyncPlayer(*(CPlayerPool* volatile*)&pools->players, player);
+    CRemotePlayer* remote;
+    GET_SYNC_PLAYER(remote, *(CPlayerPool* volatile*)&pools->players, player)
     if (remote)
         remote->UpdateAim(&data);
 }
@@ -790,7 +795,8 @@ void CNetGame::Packet_PassengerSync(Packet* packet)
     stream.ReadBits(&packetId, 8, true);
     stream.ReadBits((BYTE*)&player, 16, true);
     stream.Read((char*)&data, 24);
-    CRemotePlayer* remote = GetSyncPlayer(*(CPlayerPool* volatile*)&pools->players, player);
+    CRemotePlayer* remote;
+    GET_SYNC_PLAYER(remote, *(CPlayerPool* volatile*)&pools->players, player)
     if (remote)
         remote->UpdatePassenger(&data);
 }
@@ -843,7 +849,8 @@ void CNetGame::ShutdownForRestart()
     do
     {
         CPlayerPool* players = *(CPlayerPool* volatile*)&pools->players;
-        CRemotePlayer* remote = GetSyncPlayer(players, id);
+        CRemotePlayer* remote;
+    GET_SYNC_PLAYER(remote, players, id)
         if (remote)
         {
             remote->m_state.team = 0xff;
