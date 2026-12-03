@@ -44,7 +44,7 @@ public:
     // 0x0009d780
     void Set(CVector position, CVector rotation);
     // 0x0009d7e0
-    void PointAt(CVector point, int switchStyle);
+    void PointAt(float x, float y, float z, int switchStyle);
     // 0x0009d830
     void Detach();
 };

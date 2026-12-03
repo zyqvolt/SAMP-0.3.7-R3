@@ -147,11 +147,11 @@ void CCamera::Set(CVector position, CVector rotation)
 }
 
 // 0x0009d7e0
-void CCamera::PointAt(CVector point, int switchStyle)
+void CCamera::PointAt(float x, float y, float z, int switchStyle)
 {
     Scripting::ProcessCommand(&g_cameraStop);
     m_pAttachedTo = 0;
-    Scripting::ProcessCommand(&g_cameraPointAt, (double)point.x, (double)point.y, (double)point.z, switchStyle);
+    Scripting::ProcessCommand(&g_cameraPointAt, (double)x, (double)y, (double)z, switchStyle);
 }
 
 // 0x0009d830

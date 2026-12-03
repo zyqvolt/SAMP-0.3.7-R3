@@ -1837,8 +1837,7 @@ void CLocalPlayer::ProcessSpectating()
         m_state.ped->WarpFromVehicle(0.0f, 0.0f, 10.0f);
         CVector cameraPosition = {50.0f, 50.0f, 50.0f}, rotation = {0, 0, 0};
         g_pGame->m_pCamera->Set(cameraPosition, rotation);
-        CVector target = {60.0f, 60.0f, 50.0f};
-        g_pGame->m_pCamera->PointAt(target, 2);
+        g_pGame->m_pCamera->PointAt(60.0f, 60.0f, 50.0f, 2);
         m_state.spectateProcessed = 1;
     }
     else if (m_state.spectateType == 1)

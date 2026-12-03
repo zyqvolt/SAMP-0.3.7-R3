@@ -1212,7 +1212,7 @@ void ScrSetPlayerMapIcon(RPCParameters* parameters)
     stream.Read(icon);
     stream.Read(color);
     stream.Read(type);
-    ((CNetGame*)g_pNetGame)->CreateMapIcon(id, position, icon, color, type);
+    ((CNetGame*)g_pNetGame)->CreateMapIcon(id, position.x, position.y, position.z, icon, color, type);
 }
 
 // 0x0001a8b0
@@ -1910,7 +1910,7 @@ void ScrSetPlayerCameraLookAt(RPCParameters* parameters)
     stream.Read(style);
     if (style < 1 || style > 2)
         style = 2;
-    g_pGame->m_pCamera->PointAt(position, style);
+    g_pGame->m_pCamera->PointAt(position.x, position.y, position.z, style);
 }
 
 // 0x00018080

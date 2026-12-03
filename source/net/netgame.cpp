@@ -269,9 +269,9 @@ void __cdecl NetGenerateAuthKey(char* output, const char* challenge)
     ArchiveNameSha1 sha;
     if (!g_pGame || !GameFindLocalPed())
         return;
-    CVector position = {1093.0f, -2036.0f, 90.0f}, rotation = {0, 0, 0}, target = {384.0f, -1557.0f, 20.0f};
+    CVector position = {1093.0f, -2036.0f, 90.0f}, rotation = {0, 0, 0};
     g_pGame->GetCamera()->Set(position, rotation);
-    g_pGame->GetCamera()->PointAt(target, 2);
+    g_pGame->GetCamera()->PointAt(384.0f, -1557.0f, 20.0f, 2);
     DWORD digest[5] = {0};
     sha.Input((const BYTE*)challenge, (DWORD)strlen(challenge));
     sha.Result(digest);
@@ -1065,7 +1065,7 @@ void CNetGame::ResetMapIcons()
 }
 
 // 0x0000a300
-void CNetGame::CreateMapIcon(BYTE index, CVector position, BYTE icon, DWORD color, int type)
+void CNetGame::CreateMapIcon(BYTE index, float x, float y, float z, BYTE icon, DWORD color, int type)
 {
     if (index < 100)
     {
@@ -1075,7 +1075,7 @@ void CNetGame::CreateMapIcon(BYTE index, CVector position, BYTE icon, DWORD colo
             Scripting::ProcessCommand(&g_netRemoveMapIconCommand, *slot);
             *slot = 0;
         }
-        *slot = g_pGame->CreateMarker(icon, position.x, position.y, position.z, color, type);
+        *slot = g_pGame->CreateMarker(icon, x, y, z, color, type);
     }
 }
 
@@ -1192,8 +1192,7 @@ void CNetGame::SpawnScreen()
     }
     CVector position = {1093.0f, -2036.0f, 90.0f}, rotation = {0, 0, 0};
     g_pGame->m_pCamera->Set(position, rotation);
-    CVector point = {384.0f, -1557.0f, 20.0f};
-    g_pGame->m_pCamera->PointAt(point, 2);
+    g_pGame->m_pCamera->PointAt(384.0f, -1557.0f, 20.0f, 2);
     g_pGame->SetWorldWeather(1);
     g_pGame->EnableHUD(FALSE);
 }
