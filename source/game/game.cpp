@@ -1370,13 +1370,14 @@ BOOL GameInitializeVersionPatches()
 }
 
 // 0x000a5eb0
-DWORD __cdecl GameFrameNodeNameHook(void* arg0, DWORD length, void* arg2)
+DWORD __cdecl GameFrameNodeNameHook(void* arg0, DWORD nameLength, void* arg2)
 {
-    if (length > 23)
+    DWORD result = 0;
+    if (nameLength >= 24)
     {
         if (g_pGame)
         {
-            _snprintf(g_gameFrameNodeError, 256, "SA-MP: FrameNode name was too long (%u). SA-MP must exit.", length);
+            _snprintf(g_gameFrameNodeError, 256, "SA-MP: FrameNode name was too long (%u). SA-MP must exit.", nameLength);
             ShowWindow((*(HWND*)0x00c97c1c), SW_MINIMIZE);
             MessageBoxA(0, g_gameFrameNodeError, "SA-MP", MB_ICONWARNING);
         }
@@ -1385,17 +1386,29 @@ DWORD __cdecl GameFrameNodeNameHook(void* arg0, DWORD length, void* arg2)
         __asm int 3
         // clang-format on
     }
-    return ((DWORD(__cdecl*)(void*, DWORD, void*))0x72fa50)(arg0, length, arg2);
+    // clang-format off
+    _asm push arg2
+    _asm push nameLength
+    _asm push arg0
+    _asm mov edx, 0x72fa50
+    _asm call edx
+    _asm mov result, eax
+    _asm pop edx
+    _asm pop edx
+    _asm pop edx
+    // clang-format on
+    return result;
 }
 
 // 0x000a5f30
-DWORD __cdecl GameDataReadHook(void* arg0, DWORD length, void* arg2)
+DWORD __cdecl GameDataReadHook(void* arg0, DWORD byteCount, void* arg2)
 {
+    DWORD result = 0;
     if (g_gameCustomStreamRead)
     {
-        g_gameStreamBuffer = calloc(1, length);
-        GameReadStream(arg0, g_gameStreamBuffer, length);
-        GameParseStreamData(g_gameStreamBuffer, length, arg2);
+        g_gameStreamBuffer = calloc(1, byteCount);
+        GameReadStream(arg0, g_gameStreamBuffer, byteCount);
+        GameParseStreamData(g_gameStreamBuffer, byteCount, arg2);
         if (g_gameStreamBuffer)
         {
             free(g_gameStreamBuffer);
@@ -1403,7 +1416,18 @@ DWORD __cdecl GameDataReadHook(void* arg0, DWORD length, void* arg2)
         }
         return (DWORD)arg0;
     }
-    return ((DWORD(__cdecl*)(void*, DWORD, void*))0x6f9fd0)(arg0, length, arg2);
+    // clang-format off
+    _asm push arg2
+    _asm push byteCount
+    _asm push arg0
+    _asm mov eax, 0x6f9fd0
+    _asm call eax
+    _asm mov result, eax
+    _asm pop eax
+    _asm pop eax
+    _asm pop eax
+    // clang-format on
+    return result;
 }
 
 // 0x000b1e40
