@@ -4680,21 +4680,36 @@ void CDXUTEditBox::Render( IDirect3DDevice9* pd3dDevice, float fElapsedTime )
         IntersectRect( &selection, &m_rcText, &selection );
         m_pDialog->DrawRect( &selection, m_SelBkColor );
     }
-    m_Elements.GetAt( 0 )->FontColor.Current = D3DXCOLOR(m_TextColor);
-    const WCHAR* text = m_Buffer.GetBuffer() + m_nFirstVisible;
-    if (m_nativeFlag126)
-        text = InputMaskWideText(text);
-    m_pDialog->DrawTextW(text, m_Elements.GetAt( 0 ), &m_rcText, false, -1 );
-    if( m_nCaret != m_nSelStart )
+    if( !m_nativeFlag126 )
     {
-        int first = __max( m_nFirstVisible, __min( m_nSelStart, m_nCaret ) );
-        int count = __max( m_nSelStart, m_nCaret ) - first;
-        m_Elements.GetAt( 0 )->FontColor.Current = D3DXCOLOR(m_SelTextColor);
-        text = m_Buffer.GetBuffer() + first;
-        if (m_nativeFlag126)
-            text = InputMaskWideText(text);
-        m_pDialog->DrawTextW(text,
-                             m_Elements.GetAt( 0 ), &selection, false, count );
+        // Render the text
+        m_Elements.GetAt( 0 )->FontColor.Current = D3DXCOLOR( m_TextColor );
+        m_pDialog->DrawTextW( m_Buffer.GetBuffer() + m_nFirstVisible, m_Elements.GetAt( 0 ), &m_rcText, false, -1 );
+
+        // Render the selected text
+        if( m_nCaret != m_nSelStart )
+        {
+            int nFirstToRender = __max( m_nFirstVisible, __min( m_nSelStart, m_nCaret ) );
+            int nNumChatToRender = __max( m_nSelStart, m_nCaret ) - nFirstToRender;
+            m_Elements.GetAt( 0 )->FontColor.Current = D3DXCOLOR( m_SelTextColor );
+            m_pDialog->DrawTextW( m_Buffer.GetBuffer() + nFirstToRender,
+                                  m_Elements.GetAt( 0 ), &selection, false, nNumChatToRender );
+        }
+    }
+    else
+    {
+        // SA-MP: password mode renders the masked text
+        m_Elements.GetAt( 0 )->FontColor.Current = D3DXCOLOR( m_TextColor );
+        m_pDialog->DrawTextW( InputMaskWideText( m_Buffer.GetBuffer() + m_nFirstVisible ), m_Elements.GetAt( 0 ), &m_rcText, false, -1 );
+
+        if( m_nCaret != m_nSelStart )
+        {
+            int nFirstToRender = __max( m_nFirstVisible, __min( m_nSelStart, m_nCaret ) );
+            int nNumChatToRender = __max( m_nSelStart, m_nCaret ) - nFirstToRender;
+            m_Elements.GetAt( 0 )->FontColor.Current = D3DXCOLOR( m_SelTextColor );
+            m_pDialog->DrawTextW( InputMaskWideText( m_Buffer.GetBuffer() + nFirstToRender ),
+                                  m_Elements.GetAt( 0 ), &selection, false, nNumChatToRender );
+        }
     }
     // Original gates on visible/enabled, without the SDK focus/blink/hide-caret gate.
     if(m_bVisible && m_bEnabled )
