@@ -115,5 +115,7 @@ The first line of the full compare is the total. **It must never go down** in yo
    across a call, the callee was in the same file; if it saves it in `ebx/esi/edi`, the callee was elsewhere.
    R5's address order shows the original file boundaries: move helpers to the file whose functions surround them
    in R5 (`GameGetModelInfo` 0x100a7a40 sits among the custom-model functions).
+   The same holds for exception handling: `new T` gets no SEH cleanup state when `T::T()` is in the same file
+   and cannot throw (`CPickupPool::CPickupPool` 0x100084a0 lives in netgame.cpp).
 9. **Structs** were carried over from R3/DL in several places; R5 layouts are documented by `STATIC_ASSERT`s in
    the headers. If an offset disagrees with R5 in many functions, report it instead of working around it.
