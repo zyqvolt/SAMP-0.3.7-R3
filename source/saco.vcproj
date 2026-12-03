@@ -1096,7 +1096,7 @@
 						<Tool
 							Name="VCCLCompilerTool"
 							BufferSecurityCheck="FALSE"
-							InlineFunctionExpansion="1"
+							InlineFunctionExpansion="2"
 							ForcedIncludeFiles="windows.h;$(NoInherit)"/>
 					</FileConfiguration>
 					<FileConfiguration
