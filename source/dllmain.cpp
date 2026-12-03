@@ -68,12 +68,6 @@ BOOL WINAPI ClientDllMainForward(HINSTANCE module, DWORD reason, LPVOID reserved
 }
 
 // R5 address to verify
-void GameMarkStartupStage()
-{
-    g_clientStartupMarker = 1;
-}
-
-// R5 address to verify
 void __cdecl ClientStartupThread(void* argument)
 {
     (void)argument;

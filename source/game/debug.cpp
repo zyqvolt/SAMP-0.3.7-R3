@@ -13,6 +13,12 @@
 
 #include <stdio.h>
 #include <string.h>
+// 0x0009cd50
+void GameMarkStartupStage()
+{
+    g_clientStartupMarker = 1;
+}
+
 // R5 address to verify
 const char g_taskNoneName[5] = "None";
 // 0x001138ec
