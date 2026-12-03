@@ -29,12 +29,12 @@ struct RemotePlayerState
     LocalOnfootSyncData onfoot;
     BYTE team, playerState, seat;
     DWORD isNpc, passengerDriveby;
-    CVector onfootTargetPosition, onfootTargetSpeed;
-    BYTE unknown150[0x40];
-    GameQuaternion incarTargetRotation;
-    CVector incarTargetPosition, incarTargetSpeed;
     CVector positionInaccuracy;
     BYTE unknown1b4[12];
+    BYTE unknown150[0x40];
+    GameQuaternion incarTargetRotation;
+    CVector onfootTargetPosition, onfootTargetSpeed; // 0x17c, 0x188 (R5)
+    CVector incarTargetPosition, incarTargetSpeed;   // 0x194, 0x1a0 (R5)
     float reportedArmour, reportedHealth;
     DWORD appliedAnimation;
     BYTE updateType;
@@ -200,7 +200,9 @@ STATIC_ASSERT(offsetof(RemotePlayerState, reportedHealth) == 0x1b0);
 STATIC_ASSERT(offsetof(RemotePlayerState, team) == 0x109);
 STATIC_ASSERT(offsetof(RemotePlayerState, playerState) == 0x10a);
 STATIC_ASSERT(offsetof(RemotePlayerState, isNpc) == 0x10c);
-STATIC_ASSERT(offsetof(RemotePlayerState, onfootTargetPosition) == 0x114);
+STATIC_ASSERT(offsetof(RemotePlayerState, positionInaccuracy) == 0x114);
+STATIC_ASSERT(offsetof(RemotePlayerState, onfootTargetPosition) == 0x17c);
+STATIC_ASSERT(offsetof(RemotePlayerState, incarTargetPosition) == 0x194);
 STATIC_ASSERT(offsetof(RemotePlayerState, updateType) == 0x1b8);
 STATIC_ASSERT(offsetof(RemotePlayerState, lastUpdateTick) == 0x1b9);
 STATIC_ASSERT(offsetof(RemotePlayerState, scriptedAnimation) == 0x1c1);
