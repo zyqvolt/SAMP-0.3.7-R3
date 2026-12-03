@@ -1208,7 +1208,7 @@ void CLocalPlayer::NextClass()
     else
         selection++;
     *(DWORD*)&m_state.selectedClass = selection;
-    g_pGame->m_pAudio->Play(1052, matrix.position);
+    g_pGame->m_pAudio->Play(1052, matrix.position.x, matrix.position.y, matrix.position.z);
     RequestClass(m_state.selectedClass);
 }
 
@@ -1224,7 +1224,7 @@ void CLocalPlayer::PrevClass()
     if (!selection)
         selection = ((CNetGame*)g_pNetGame)->settings->spawnsAvailable;
     *(DWORD*)&m_state.selectedClass = selection - 1;
-    g_pGame->m_pAudio->Play(1053, matrix.position);
+    g_pGame->m_pAudio->Play(1053, matrix.position.x, matrix.position.y, matrix.position.z);
     RequestClass(m_state.selectedClass);
 }
 

@@ -1847,9 +1847,7 @@ void ScrPlaySound(RPCParameters* parameters)
     stream.Read(x);
     stream.Read(y);
     stream.Read(z);
-    CAudio* audio = g_pGame->m_pAudio;
-    const CVector point = {x, y, z};
-    audio->Play(sound, point);
+    g_pGame->m_pAudio->Play(sound, x, y, z);
 }
 
 // 0x0001d3c0

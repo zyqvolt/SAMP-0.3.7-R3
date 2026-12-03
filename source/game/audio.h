@@ -29,7 +29,7 @@ public:
     // 0x000a23a0
     bool IsOutdoorAmbienceTrackDisabled();
     // 0x000a22c0
-    void Play(int sound, CVector position);
+    void Play(int sound, float x, float y, float z);
     // 0x000a21d0
     void Process();
 };
