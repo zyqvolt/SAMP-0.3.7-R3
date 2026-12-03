@@ -989,7 +989,7 @@
 						Name="Release|Win32">
 						<Tool
 							Name="VCCLCompilerTool"
-							BufferSecurityCheck="TRUE"
+							BufferSecurityCheck="FALSE"
 							ForcedIncludeFiles="windows.h;$(NoInherit)"/>
 					</FileConfiguration>
 					<FileConfiguration
@@ -1008,7 +1008,7 @@
 						Name="Release|Win32">
 						<Tool
 							Name="VCCLCompilerTool"
-							BufferSecurityCheck="TRUE"
+							BufferSecurityCheck="FALSE"
 							ForcedIncludeFiles="windows.h;$(NoInherit)"/>
 					</FileConfiguration>
 					<FileConfiguration
@@ -1074,7 +1074,7 @@
 						Name="Release|Win32">
 						<Tool
 							Name="VCCLCompilerTool"
-							BufferSecurityCheck="TRUE"/>
+							BufferSecurityCheck="FALSE"/>
 					</FileConfiguration>
 				</File>
 				<File
@@ -1086,7 +1086,7 @@
 						Name="Release|Win32">
 						<Tool
 							Name="VCCLCompilerTool"
-							BufferSecurityCheck="TRUE"/>
+							BufferSecurityCheck="FALSE"/>
 					</FileConfiguration>
 				</File>
 				<File
@@ -1098,7 +1098,7 @@
 						Name="Release|Win32">
 						<Tool
 							Name="VCCLCompilerTool"
-							BufferSecurityCheck="TRUE"/>
+							BufferSecurityCheck="FALSE"/>
 					</FileConfiguration>
 				</File>
 				<File
@@ -1110,7 +1110,7 @@
 						Name="Release|Win32">
 						<Tool
 							Name="VCCLCompilerTool"
-							BufferSecurityCheck="TRUE"/>
+							BufferSecurityCheck="FALSE"/>
 					</FileConfiguration>
 				</File>
 				<File
@@ -1122,7 +1122,7 @@
 						Name="Release|Win32">
 						<Tool
 							Name="VCCLCompilerTool"
-							BufferSecurityCheck="TRUE"/>
+							BufferSecurityCheck="FALSE"/>
 					</FileConfiguration>
 				</File>
 				<File
@@ -1134,7 +1134,7 @@
 						Name="Release|Win32">
 						<Tool
 							Name="VCCLCompilerTool"
-							BufferSecurityCheck="TRUE"/>
+							BufferSecurityCheck="FALSE"/>
 					</FileConfiguration>
 				</File>
 				<File
@@ -1146,7 +1146,7 @@
 						Name="Release|Win32">
 						<Tool
 							Name="VCCLCompilerTool"
-							BufferSecurityCheck="TRUE"/>
+							BufferSecurityCheck="FALSE"/>
 					</FileConfiguration>
 				</File>
 				<File
@@ -1158,7 +1158,7 @@
 						Name="Release|Win32">
 						<Tool
 							Name="VCCLCompilerTool"
-							BufferSecurityCheck="TRUE"/>
+							BufferSecurityCheck="FALSE"/>
 					</FileConfiguration>
 				</File>
 				<File
