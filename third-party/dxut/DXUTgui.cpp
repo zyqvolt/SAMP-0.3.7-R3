@@ -459,7 +459,7 @@ HRESULT CDXUTDialog::OnRender( float fElapsedTime )
 
 
 //--------------------------------------------------------------------------------------
-VOID CDXUTDialog::SendEvent( UINT nEvent, bool bTriggeredByUser, CDXUTControl* pControl )
+__declspec(noinline) VOID CDXUTDialog::SendEvent( UINT nEvent, bool bTriggeredByUser, CDXUTControl* pControl )
 {
     // If no callback has been registered there's nowhere to send the event to
     if( m_pCallbackEvent == NULL )
@@ -475,7 +475,7 @@ VOID CDXUTDialog::SendEvent( UINT nEvent, bool bTriggeredByUser, CDXUTControl* p
 
 
 //--------------------------------------------------------------------------------------
-DXUTFontNode* CDXUTDialog::GetFont( UINT index )
+__declspec(noinline) DXUTFontNode* CDXUTDialog::GetFont( UINT index )
 {
     if( NULL == m_pManager )
         return NULL;
@@ -484,7 +484,7 @@ DXUTFontNode* CDXUTDialog::GetFont( UINT index )
 
 
 //--------------------------------------------------------------------------------------
-DXUTTextureNode* CDXUTDialog::GetTexture( UINT index )
+__declspec(noinline) DXUTTextureNode* CDXUTDialog::GetTexture( UINT index )
 {
     if( NULL == m_pManager )
         return NULL;
@@ -1652,7 +1652,7 @@ void CDXUTControl::Refresh()
 
 
 //--------------------------------------------------------------------------------------
-void CDXUTControl::UpdateRects()
+__declspec(noinline) void CDXUTControl::UpdateRects()
 {
     SetRect( &m_rcBoundingBox, m_x, m_y, m_x + m_width, m_y + m_height );
 }
@@ -1733,7 +1733,7 @@ HRESULT CDXUTStatic::SetText( LPCSTR strText )
 //--------------------------------------------------------------------------------------
 
 //--------------------------------------------------------------------------------------
-CDXUTButton::CDXUTButton( CDXUTDialog *pDialog )
+__declspec(noinline) CDXUTButton::CDXUTButton( CDXUTDialog *pDialog )
 {
     m_Type = DXUT_CONTROL_BUTTON;
     m_pDialog = pDialog;
@@ -4922,23 +4922,24 @@ HRESULT CDXUTIMEEditBox::StaticOnCreateDevice()
 //--------------------------------------------------------------------------------------
 void CDXUTIMEEditBox::UpdateRects()
 {
-    if (!s_bEnableImeSystem)
+    if( s_bEnableImeSystem )
+    {
+        // Temporary adjust m_width so that CDXUTEditBox can compute
+        // the correct rects for its rendering since we need to make space
+        // for the indicator button
+        int nWidth = m_width;
+        m_width -= m_nIndicatorWidth + m_nBorder * 2; // Make room for the indicator button
+        CDXUTEditBox::UpdateRects();
+        m_width = nWidth;  // Restore
+
+        // Compute the indicator button rectangle
+        SetRect( &m_rcIndicator, m_rcBoundingBox.right, m_rcBoundingBox.top, m_x + m_width, m_rcBoundingBox.bottom );
+        m_rcBoundingBox.right = m_rcBoundingBox.left + m_width;
+    }
+    else
     {
         CDXUTEditBox::UpdateRects();
-        return;
     }
-    // Temporary adjust m_width so that CDXUTEditBox can compute
-    // the correct rects for its rendering since we need to make space
-    // for the indicator button
-    int nWidth = m_width;
-    m_width -= m_nIndicatorWidth + m_nBorder * 2; // Make room for the indicator button
-    CDXUTEditBox::UpdateRects();
-    m_width = nWidth;  // Restore
-
-    // Compute the indicator button rectangle
-    SetRect( &m_rcIndicator, m_rcBoundingBox.right, m_rcBoundingBox.top, m_x + m_width, m_rcBoundingBox.bottom );
-//    InflateRect( &m_rcIndicator, -m_nBorder, -m_nBorder );
-    m_rcBoundingBox.right = m_rcBoundingBox.left + m_width;
 }
 
 
@@ -7813,7 +7814,7 @@ public:
         _ImmReleaseContext(window, s_hImcDef);
     }
 };
-void InputResetIme()
+__declspec(noinline) void InputResetIme()
 {
     InputImeAccess::ResetDefaultContext((*(HWND*)0x00c97c1c));
 }
