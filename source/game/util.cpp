@@ -1305,13 +1305,36 @@ void GameCreateSceneRasters()
 {
     if (SCENE_COLOR_RASTER || SCENE_DEPTH_RASTER)
         return;
-    SCENE_SOURCE_RASTER = *(void**)0xc402d8;
-    BYTE* source = (BYTE*)SCENE_SOURCE_RASTER;
-    g_sceneRasterDepthAndWidth[0] = *(int*)(source + 0x14);
-    g_rwImageHeight = *(int*)(source + 0x10);
-    g_sceneRasterDepthAndWidth[1] = *(int*)(source + 0xc);
-    SCENE_COLOR_RASTER = ((void*(__cdecl*)(int, int, int, int))0x7fb230)(2048, 1024, g_sceneRasterDepthAndWidth[0], 5);
-    SCENE_DEPTH_RASTER = ((void*(__cdecl*)(int, int, int, int))0x7fb230)(2048, 1024, g_sceneRasterDepthAndWidth[0], 1);
+    // clang-format off
+    __asm {
+        mov eax,0xc402d8
+        mov ebx,[eax]
+        mov dword ptr [g_entityCollisionScratch+0x1028],ebx
+        mov esi,dword ptr [g_entityCollisionScratch+0x1028]
+        mov eax,[esi+0x14]
+        mov g_sceneRasterDepthAndWidth,eax
+        mov eax,[esi+0x10]
+        mov g_rwImageHeight,eax
+        mov eax,[esi+0xc]
+        mov g_sceneRasterDepthAndWidth+4,eax
+        push 5
+        push g_sceneRasterDepthAndWidth
+        push 0x400
+        push 0x800
+        mov edx,0x7fb230
+        call edx
+        mov dword ptr [g_entityCollisionScratch+0x1030],eax
+        add esp,0x10
+        push 1
+        push g_sceneRasterDepthAndWidth
+        push 0x400
+        push 0x800
+        mov edx,0x7fb230
+        call edx
+        mov dword ptr [g_entityCollisionScratch+0x1034],eax
+        add esp,0x10
+    }
+    // clang-format on
 }
 
 // Preserve all PUSHAD registers, camera publication, call order and saved-slot
@@ -1360,12 +1383,23 @@ DWORD __stdcall GameTestCameraSphere(const CVector* centre, float radius)
     DWORD sphere[4];
     memcpy(sphere, centre, 12);
     memcpy(sphere + 3, &radius, 4);
+    DWORD* spherePtr = sphere;
+    DWORD result = 0;
     // GTA SA virtual address: current RenderWare camera pointer.
-    void* camera = *(void**)0xc1703c;
+    DWORD camera = *(DWORD*)0xc1703c;
     if (!camera)
         return 0;
     DWORD target = g_gameVersion == 1 ? 0x7ee2d0 : 0x7ee310;
-    return ((DWORD(__cdecl*)(void*, const void*))target)(camera, sphere);
+    // clang-format off
+    _asm push spherePtr
+    _asm push camera
+    _asm mov edx, target
+    _asm call edx
+    _asm pop edx
+    _asm pop edx
+    _asm mov result, eax
+    // clang-format on
+    return result;
 }
 
 // R5 address to verify
@@ -1508,20 +1542,19 @@ __declspec(naked) float GameApproximateSqrt(float value)
 // 0x000b67b0
 BOOL GameCopyBackendBoneMatrix(void* entity, CMatrix* out, int bone)
 {
-    // Frame slots do not follow declaration order (tested); R5 keeps getHierarchy nearest ebp.
-    DWORD getHierarchy;
-    DWORD hierarchy;
-    DWORD clump;
+    DWORD clump = 0;
+    if (entity && *(DWORD*)entity != 0x863c40)
+        clump = *(DWORD*)((BYTE*)entity + 0x18);
+    if (!clump)
+        return FALSE;
+    DWORD hierarchy = 0;
+    // GTA SA virtual addresses.
+    DWORD getHierarchy = 0x734a40;
+    DWORD getIndex = 0x7c51a0;
+    if (g_gameVersion != 1)
+        getIndex = 0x7c51e0;
     DWORD index;
     DWORD matrices;
-    if (!entity || *(DWORD*)entity == 0x863c40 || !(clump = *(DWORD*)((BYTE*)entity + 0x18)))
-        return FALSE;
-    // GTA SA virtual addresses. The native keeps the index backend in the dead entity slot.
-    getHierarchy = 0x734a40;
-    hierarchy = 0;
-    entity = (void*)0x7c51a0;
-    if (g_gameVersion != 1)
-        entity = (void*)0x7c51e0;
     // clang-format off
     _asm push clump
     _asm mov edx, getHierarchy
@@ -1530,7 +1563,7 @@ BOOL GameCopyBackendBoneMatrix(void* entity, CMatrix* out, int bone)
     _asm mov hierarchy, eax
     _asm push bone
     _asm push hierarchy
-    _asm mov edx, entity
+    _asm mov edx, getIndex
     _asm call edx
     _asm pop edx
     _asm pop edx
