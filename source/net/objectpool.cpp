@@ -27,7 +27,7 @@ const char g_objectPoolRayEndText[8] = "Sphere2";
 // 0x00012800
 CObjectPool::CObjectPool()
 {
-    for (int i = 0; i < 2100; ++i)
+    for (int i = 0; i < 1000; ++i)
     {
         active[i] = 0;
         objects[i] = 0;
@@ -39,7 +39,7 @@ CObjectPool::CObjectPool()
 void CObjectPool::UpdateLargestId()
 {
     int largest = 0;
-    for (int i = 0; i < 2100; ++i)
+    for (int i = 0; i < 1000; ++i)
         if (active[i])
             largest = i;
     largestId = largest;
@@ -50,7 +50,7 @@ int CObjectPool::GetCount()
 {
     int count = 0;
     const DWORD* slot = active;
-    int remaining = 2100;
+    int remaining = 1000;
     do
     {
         if (*slot)
@@ -65,16 +65,16 @@ int CObjectPool::GetCount()
 BOOL CObjectPool::Delete(WORD id)
 {
     BYTE* state = (BYTE*)this;
-    if (id > 2100 || !*(DWORD*)(state + 4 + id * 4) || !*(CObject**)(state + 0x20d4 + id * 4))
+    if (id > 1000 || !*(DWORD*)(state + 4 + id * 4) || !*(CObject**)(state + 0xfa4 + id * 4))
         return FALSE;
-    CObject* object = *(CObject**)(state + 0x20d4 + id * 4);
+    CObject* object = *(CObject**)(state + 0xfa4 + id * 4);
     CCamera* camera = g_pGame->m_pCamera;
     if (camera->m_pAttachedTo == object)
         camera->Attach(0);
-    object = *(CObject**)(state + 0x20d4 + id * 4);
+    object = *(CObject**)(state + 0xfa4 + id * 4);
     *(DWORD*)(state + 4 + id * 4) = 0;
     delete object;
-    *(CObject**)(state + 0x20d4 + id * 4) = 0;
+    *(CObject**)(state + 0xfa4 + id * 4) = 0;
     UpdateLargestId();
     return TRUE;
 }
@@ -82,7 +82,7 @@ BOOL CObjectPool::Delete(WORD id)
 // 0x00013160
 CObjectPool::~CObjectPool()
 {
-    for (int i = 0; i < 2100; ++i)
+    for (int i = 0; i < 1000; ++i)
         Delete((WORD)i);
 }
 
@@ -110,8 +110,8 @@ WORD CObjectPool::GetId(void* backend)
 CEntity* CObjectPool::Get(WORD id)
 {
     BYTE* state = (BYTE*)this;
-    if (id <= 2100 && *(DWORD*)(state + 4 + id * 4))
-        return *(CEntity**)(state + 0x20d4 + id * 4);
+    if (id <= 1000 && *(DWORD*)(state + 4 + id * 4))
+        return *(CEntity**)(state + 0xfa4 + id * 4);
     return 0;
 }
 
@@ -178,7 +178,7 @@ void CObjectPool::ShutdownMaterials()
 BOOL CObjectPool::Create(WORD id, int model, CVector position, CVector rotation, float drawDistance)
 {
     BYTE* state = (BYTE*)this;
-    if (*(CObject**)(state + 0x20d4 + id * 4))
+    if (*(CObject**)(state + 0xfa4 + id * 4))
         Delete(id);
     BYTE firstHour = 0, lastHour = 0;
     if (model < 0 && g_customModels && g_customModels->IsObjectEntry(model))
@@ -189,7 +189,7 @@ BOOL CObjectPool::Create(WORD id, int model, CVector position, CVector rotation,
             model = 18631;
     }
     CObject* object = g_pGame->NewObject(model, position.x, position.y, position.z, rotation, drawDistance, firstHour, lastHour);
-    *(CObject**)(state + 0x20d4 + id * 4) = object;
+    *(CObject**)(state + 0xfa4 + id * 4) = object;
     if (object)
     {
         *(DWORD*)(state + 4 + id * 4) = 1;
@@ -367,7 +367,7 @@ int CObjectPool::GetLargestId()
 // R5 address to verify
 DWORD CObjectPool::IsActive(WORD id)
 {
-    if (id > 2100)
+    if (id > 1000)
         return 0;
     return *(DWORD*)((BYTE*)this + 4 + id * 4);
 }

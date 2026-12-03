@@ -520,7 +520,7 @@ void ScrAttachCameraToObject(RPCParameters* parameters)
     WORD id;
     stream.Read(id);
     CObjectPool* pool = ((CNetGame*)g_pNetGame)->pools->objects;
-    if (id <= 2100 && pool->active[id])
+    if (id <= 1000 && pool->active[id])
     {
         CLocalPlayer* local = ((CNetGame*)g_pNetGame)->pools->players->local;
         local->m_state.spectateProcessed = 1;

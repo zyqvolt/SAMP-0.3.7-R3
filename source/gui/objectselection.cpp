@@ -46,10 +46,10 @@ void CObjectSelection::DrawLabels()
         return;
     BYTE* pool = *(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
     WORD id = objectId;
-    // The original also accepts object ID 2100.
-    if (id > 2100 || !*(DWORD*)(pool + 4 + id * 4))
+    // The original also accepts object ID 1000.
+    if (id > 1000 || !*(DWORD*)(pool + 4 + id * 4))
         return;
-    CObject* object = *(DWORD*)(pool + 4 + id * 4) ? *(CObject**)(pool + 0x20d4 + id * 4) : 0;
+    CObject* object = *(DWORD*)(pool + 4 + id * 4) ? *(CObject**)(pool + 0xfa4 + id * 4) : 0;
     if (!object)
         return;
     BYTE visible;
@@ -136,7 +136,7 @@ void CObjectSelection::Draw()
     if (id == 0xffff)
         return;
     CObjectPool* pool = *(CObjectPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
-    if (id > 2100 || !*(DWORD*)((BYTE*)pool + 4 + id * 4))
+    if (id > 1000 || !*(DWORD*)((BYTE*)pool + 4 + id * 4))
         return;
     CEntity* object = pool->Get(id);
     if (!object)
@@ -153,9 +153,9 @@ void CObjectSelection::SendNotification()
 {
     BYTE* pool = *(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
     WORD id = objectId;
-    if (id > 2100 || !*(DWORD*)(pool + 4 + id * 4))
+    if (id > 1000 || !*(DWORD*)(pool + 4 + id * 4))
         return;
-    CObject* object = *(CObject**)(pool + 0x20d4 + id * 4);
+    CObject* object = *(CObject**)(pool + 0xfa4 + id * 4);
     if (!object)
         return;
     CMatrix matrix;

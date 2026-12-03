@@ -599,10 +599,10 @@ void CObjectEdit::EnterEditObject(WORD id, BOOL playerObject)
     if (!g_pNetGame)
         return;
     BYTE* pool = *(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
-    // The original also accepts object ID 2100.
-    if (id > 2100 || !*(DWORD*)(pool + 4 + id * 4))
+    // The original also accepts object ID 1000.
+    if (id > 1000 || !*(DWORD*)(pool + 4 + id * 4))
         return;
-    BYTE* object = *(BYTE**)(pool + 0x20d4 + id * 4);
+    BYTE* object = *(BYTE**)(pool + 0xfa4 + id * 4);
     if (!object)
         return;
     *(DWORD*)(objectRotation) = *(DWORD*)(object + 0xad);
@@ -824,9 +824,9 @@ void CObjectEdit::Render()
     {
         WORD id = objectId;
         BYTE* pool = *(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
-        if (id <= 2100 && *(DWORD*)(pool + 4 + id * 4))
+        if (id <= 1000 && *(DWORD*)(pool + 4 + id * 4))
         {
-            CEntity* object = *(CEntity**)(pool + 0x20d4 + id * 4);
+            CEntity* object = *(CEntity**)(pool + 0xfa4 + id * 4);
             if (object)
             {
                 CMatrix matrix;
@@ -890,9 +890,9 @@ void CObjectEdit::SendEditEndNotification(int status)
 {
     BYTE* pool = *(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
     WORD id = objectId;
-    if (id > 2100 || !*(DWORD*)(pool + 4 + id * 4))
+    if (id > 1000 || !*(DWORD*)(pool + 4 + id * 4))
         return;
-    CEntity* object = *(CEntity**)(pool + 0x20d4 + id * 4);
+    CEntity* object = *(CEntity**)(pool + 0xfa4 + id * 4);
     if (!object)
         return;
     if (status == 2 && (LONG)(GetTickCount() - lastTick) < 250)

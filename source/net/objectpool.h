@@ -49,8 +49,8 @@ class CObjectPool
     // 0x00019ff0
     friend void ScrAttachCameraToObject(RPCParameters* parameters);
     int largestId;
-    DWORD active[2100];
-    CObject* objects[2100];
+    DWORD active[1000];
+    CObject* objects[1000];
 
 public:
     // R5 address to verify
@@ -79,7 +79,7 @@ public:
     void UpdateLargestId();
     // 0x00012830
     int GetCount();
-    // The original also accepts object ID 2100.
+    // The original also accepts object ID 1000.
     // 0x00012850
     BOOL Delete(WORD id);
     // Starts at slot1, snapshots largest ID and ignores active flags.
@@ -97,7 +97,7 @@ public:
     void ShutdownMaterials();
 };
 #pragma pack(pop)
-STATIC_ASSERT(sizeof(CObjectPool) == 0x41a4);
+STATIC_ASSERT(sizeof(CObjectPool) == 0x1f44); // R5: 1000 objects
 // Native copies all five words; the fifth is intentionally uninitialized stack data.
 // R5 address to verify
 extern GameEntityCollisionShape g_objectPoolRayOrigin;
