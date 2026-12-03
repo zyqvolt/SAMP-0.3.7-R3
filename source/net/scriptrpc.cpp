@@ -1887,11 +1887,11 @@ void ScrSetPlayerCameraPosition(RPCParameters* parameters)
     unsigned char* rpcData = parameters->input;
     int rpcBits = parameters->numberOfBitsOfData;
     RakNet::BitStream stream((char*)rpcData, rpcBits / 8 + 1, false);
-    CVector position, rotation = {0, 0, 0};
+    CVector position;
     stream.Read(position.x);
     stream.Read(position.y);
     stream.Read(position.z);
-    g_pGame->m_pCamera->Set(position, rotation);
+    g_pGame->m_pCamera->Set(position.x, position.y, position.z, 0.0f, 0.0f, 0.0f);
 }
 
 // 0x00019b70

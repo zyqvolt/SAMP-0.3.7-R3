@@ -269,8 +269,7 @@ void __cdecl NetGenerateAuthKey(char* output, const char* challenge)
     ArchiveNameSha1 sha;
     if (!g_pGame || !GameFindLocalPed())
         return;
-    CVector position = {1093.0f, -2036.0f, 90.0f}, rotation = {0, 0, 0};
-    g_pGame->GetCamera()->Set(position, rotation);
+    g_pGame->GetCamera()->Set(1093.0f, -2036.0f, 90.0f, 0.0f, 0.0f, 0.0f);
     g_pGame->GetCamera()->PointAt(384.0f, -1557.0f, 20.0f, 2);
     DWORD digest[5] = {0};
     sha.Input((const BYTE*)challenge, (DWORD)strlen(challenge));
@@ -1190,8 +1189,7 @@ void CNetGame::SpawnScreen()
         CVector position = {1133.0504150390625f, -2038.4034423828125f, 69.09999847412109375f};
         g_pGame->GetPlayerPed()->Teleport(position);
     }
-    CVector position = {1093.0f, -2036.0f, 90.0f}, rotation = {0, 0, 0};
-    g_pGame->m_pCamera->Set(position, rotation);
+    g_pGame->m_pCamera->Set(1093.0f, -2036.0f, 90.0f, 0.0f, 0.0f, 0.0f);
     g_pGame->m_pCamera->PointAt(384.0f, -1557.0f, 20.0f, 2);
     g_pGame->SetWorldWeather(1);
     g_pGame->EnableHUD(FALSE);

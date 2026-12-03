@@ -139,11 +139,11 @@ void CCamera::Restore()
 }
 
 // 0x0009d780
-void CCamera::Set(CVector position, CVector rotation)
+void CCamera::Set(float x, float y, float z, float rotationX, float rotationY, float rotationZ)
 {
     Scripting::ProcessCommand(&g_cameraStop);
     m_pAttachedTo = 0;
-    Scripting::ProcessCommand(&g_cameraSet, (double)position.x, (double)position.y, (double)position.z, (double)rotation.x, (double)rotation.y, (double)rotation.z);
+    Scripting::ProcessCommand(&g_cameraSet, (double)x, (double)y, (double)z, (double)rotationX, (double)rotationY, (double)rotationZ);
 }
 
 // 0x0009d7e0

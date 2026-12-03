@@ -42,7 +42,7 @@ public:
     // 0x0009d740
     void Restore();
     // 0x0009d780
-    void Set(CVector position, CVector rotation);
+    void Set(float x, float y, float z, float rotationX, float rotationY, float rotationZ);
     // 0x0009d7e0
     void PointAt(float x, float y, float z, int switchStyle);
     // 0x0009d830
