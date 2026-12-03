@@ -2020,20 +2020,20 @@ void CPed::SetArmedWeapon(DWORD weapon, BYTE direct)
         if ((!ped || !(*(DWORD*)((BYTE*)ped + 0x46c) & 0x100)) && !direct)
         {
             Scripting::ProcessCommand(&g_pedSetArmedWeaponCommand, m_nHandle, weapon);
-            AimStuff::ApplyLocalSkills();
-            *g_clientCrashPedContext = 0;
-            return;
         }
-        DWORD dwPed = (DWORD)ped;
-        if (dwPed)
+        else
         {
-            // GTA SA virtual address: CPed::SetCurrentWeapon 0x005e6280, thiscall.
-            // clang-format off
-            _asm mov ecx, dwPed
-            _asm push weapon
-            _asm mov edx, 0x5e6280
-            _asm call edx
-            // clang-format on
+            DWORD dwPed = (DWORD)ped;
+            if (dwPed)
+            {
+                // GTA SA virtual address: CPed::SetCurrentWeapon 0x005e6280, thiscall.
+                // clang-format off
+                _asm mov ecx, dwPed
+                _asm push weapon
+                _asm mov edx, 0x5e6280
+                _asm call edx
+                // clang-format on
+            }
         }
         AimStuff::ApplyLocalSkills();
         *g_clientCrashPedContext = 0;
@@ -3169,11 +3169,14 @@ void CPed::SetBoneMatrixById(const CMatrix* matrix, int bone)
     _asm mov eax, lookup.hierarchy
     _asm mov edx, [eax + 8]
     _asm mov lookup.matrices, edx
-    DWORD offset = (DWORD)lookup.index * sizeof(CMatrix);
-    BYTE* destination = lookup.matrices;
-    destination += offset;
-    lookup.matrices = (BYTE*)destination;
-    *(CMatrix*)destination = *matrix;
+    _asm mov eax, lookup.index
+    _asm mov edi, lookup.matrices
+    _asm mov esi, matrix
+    _asm shl eax, 6
+    _asm add edi, eax
+    _asm mov ecx, 0x10
+    _asm mov lookup.matrices, edi
+    _asm rep movsd
     ((CMatrix*)lookup.matrices)->flags &= 0xfffdfffc;
 }
 
