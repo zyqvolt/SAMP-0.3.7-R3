@@ -78,6 +78,27 @@ struct CModelFileStream
     // R5 address to verify
     BYTE HasEnded();
 };
+
+inline CModelFileStream::CModelFileStream()
+{
+    data = 0;
+    length = 0;
+    position = 0;
+    ended = 0;
+    owned = 0;
+    compressed = 0;
+    scratchLength = 0;
+    scratch = 0;
+}
+
+inline CModelFileStream::~CModelFileStream()
+{
+    if (owned && data)
+    {
+        free(data);
+        data = 0;
+    }
+}
 struct CModelFileChunk
 {
     // 0x000b9570
@@ -96,6 +117,11 @@ struct CModelFileChunk
     // R5 address to verify
     DWORD GetLength();
 };
+
+inline CModelFileChunk::~CModelFileChunk()
+{
+    // The stream member performs the native owned-buffer cleanup.
+}
 struct CTxdFile
 {
     DWORD error;
@@ -122,6 +148,30 @@ struct CTxdFile
     // 0x000bc740
     DWORD LoadFile(const char* filename);
 };
+
+inline CTxdFile::CTxdFile()
+{
+    error = 0;
+    fileLength = 0;
+    root = 0;
+    structure = 0;
+    textureCount = 0;
+    parsedCount = 0;
+}
+
+inline CTxdFile::~CTxdFile()
+{
+    if (structure)
+    {
+        delete structure;
+        structure = 0;
+    }
+    if (root)
+    {
+        delete root;
+        root = 0;
+    }
+}
 struct CModelGeometry;
 struct CModelGeometryArray
 {

@@ -127,29 +127,6 @@ int __stdcall ModelLzmaEncode(BYTE* destination, DWORD* destinationLength, const
     return LzmaEncode(destination, (SizeT*)destinationLength, source, sourceLength, &options, properties, (SizeT*)propertySize, 0, 0, &g_Alloc, &g_Alloc);
 }
 
-// R5 address to verify
-CModelFileStream::CModelFileStream()
-{
-    data = 0;
-    length = 0;
-    position = 0;
-    ended = 0;
-    owned = 0;
-    compressed = 0;
-    scratchLength = 0;
-    scratch = 0;
-}
-
-// 0x0000bb40
-CModelFileStream::~CModelFileStream()
-{
-    if (owned && data)
-    {
-        free(data);
-        data = 0;
-    }
-}
-
 // 0x000ba850
 int CModelFileStream::Compress()
 {
@@ -356,12 +333,6 @@ DWORD CModelFileStream::Remaining()
     return length - position;
 }
 
-// 0x0000bb70
-CModelFileChunk::~CModelFileChunk()
-{
-    // The stream member performs the native owned-buffer cleanup.
-}
-
 // R5 address to verify
 DWORD CModelFileChunk::GetType()
 {
@@ -372,32 +343,6 @@ DWORD CModelFileChunk::GetType()
 DWORD CModelFileChunk::GetLength()
 {
     return length;
-}
-
-// R5 address to verify
-CTxdFile::CTxdFile()
-{
-    error = 0;
-    fileLength = 0;
-    root = 0;
-    structure = 0;
-    textureCount = 0;
-    parsedCount = 0;
-}
-
-// 0x0000bc10
-CTxdFile::~CTxdFile()
-{
-    if (structure)
-    {
-        delete structure;
-        structure = 0;
-    }
-    if (root)
-    {
-        delete root;
-        root = 0;
-    }
 }
 
 // R5 address to verify
