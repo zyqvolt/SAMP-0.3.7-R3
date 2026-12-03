@@ -49,23 +49,26 @@ void GameInstallVehicleDamageFilter()
     protect(site, 5, restoreProtection, &ignoredProtection);
 }
 
+static void InstallCallHook(DWORD dwInstallAddress, DWORD dwHookFunction)
+{
+    DWORD dwOldProtect, dwIgnoredProtect;
+    VirtualProtect((LPVOID)dwInstallAddress, 5, PAGE_EXECUTE_READWRITE, &dwOldProtect);
+    *(BYTE*)dwInstallAddress = 0xE8;
+    *(DWORD*)(dwInstallAddress + 1) = dwHookFunction - (dwInstallAddress + 5);
+    VirtualProtect((LPVOID)dwInstallAddress, 5, dwOldProtect, &dwIgnoredProtect);
+}
+
 // 0x000a7010
 void GameInstallShotHooks()
 {
-    BOOL(WINAPI * protect)(LPVOID, SIZE_T, DWORD, PDWORD) = VirtualProtect;
-    DWORD oldProtection, ignoredProtection;
-    // GTA SA virtual addresses; each original call has its own protection pair.
-    const DWORD sites[] = {0x742495, 0x7424ec, 0x742548, 0x740721, 0x740b69, 0x736247, 0x7424cb, 0x73ac4b};
-    const DWORD targets[] = {(DWORD)GameHookProcessShotLineOfSight,          (DWORD)GameHookProcessShotLineOfSight,          (DWORD)GameHookProcessShotLineOfSight, (DWORD)GameProcessShotLineOfSight,
-                             (DWORD)GameProcessShotLineOfSight, (DWORD)GameProcessShotLineOfSight, (DWORD)GameHookProcessShotLineOfSightSimple, (DWORD)GameHookAdjustShotRayPoint};
-    for (int i = 0; i < 8; ++i)
-    {
-        BYTE* site = (BYTE*)sites[i];
-        protect(site, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
-        site[0] = 0xe8;
-        *(DWORD*)(site + 1) = targets[i] - sites[i] - 5;
-        protect(site, 5, oldProtection, &ignoredProtection);
-    }
+    InstallCallHook(0x742495, (DWORD)GameHookProcessShotLineOfSight);
+    InstallCallHook(0x7424ec, (DWORD)GameHookProcessShotLineOfSight);
+    InstallCallHook(0x742548, (DWORD)GameHookProcessShotLineOfSight);
+    InstallCallHook(0x740721, (DWORD)GameProcessShotLineOfSight);
+    InstallCallHook(0x740b69, (DWORD)GameProcessShotLineOfSight);
+    InstallCallHook(0x736247, (DWORD)GameProcessShotLineOfSight);
+    InstallCallHook(0x7424cb, (DWORD)GameHookProcessShotLineOfSightSimple);
+    InstallCallHook(0x73ac4b, (DWORD)GameHookAdjustShotRayPoint);
 }
 
 // 0x000aabe0
