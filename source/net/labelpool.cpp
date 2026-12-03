@@ -110,48 +110,21 @@ void CLabelPool::Draw()
         if (entry->attachedPlayer != 0xffff)
         {
             WORD player = entry->attachedPlayer;
-            if (player >= 1004 || !players->IsConnected(player))
+            if (player >= 1004 || !*(DWORD*)((BYTE*)players + 0x2a + player * 4))
                 continue;
-            CRemotePlayer* remote = players->GetPlayer(player);
-            // Native calls the predicate before a separate live lookup.
-            if (!remote->IsActive())
+            if (!players->GetPlayer(player)->IsActive())
                 continue;
-            remote = players->GetPlayer(player);
-            CPed* ped = *(CPed**)((BYTE*)remote + 0x1dd);
+            CPed* ped = *(CPed**)((BYTE*)players->GetPlayer(player) + 0x1dd);
             if (!ped)
                 continue;
-            BYTE nearby;
-            float* limit = &entry->drawDistance;
-            // clang-format off
-            __asm {
-                mov ecx,ped
-                call CEntity::GetDistanceToLocalPlayer
-                mov edx,limit
-                fcomp dword ptr [edx]
-                fnstsw ax
-                test ah,41h
-                setnp nearby
-            }
-            // clang-format on
-            if (!nearby) continue;
+            if (!(ped->GetDistanceToLocalPlayer() <= entry->drawDistance))
+                continue;
             CVector bone;
             ped->GetBonePosition(8, &bone);
             position.x = bone.x + entry->position.x;
             position.y = bone.y + entry->position.y;
-            memcpy(&position.z, &bone.z, 4);
-            float *zOffset = &entry->position.z, *height = &position.z;
-            // clang-format off
-            __asm {
-                mov ecx,ped
-                call CEntity::GetDistanceToCamera
-                fmul g_pedDrunkSpeedThreshold
-                mov edx,zOffset
-                fadd dword ptr [edx]
-                mov edx,height
-                fadd dword ptr [edx]
-                fstp dword ptr [edx]
-            }
-            // clang-format on
+            position.z = bone.z;
+            position.z = ped->GetDistanceToCamera() * g_pedDrunkSpeedThreshold + entry->position.z + position.z;
         }
         else if (entry->attachedVehicle != 0xffff)
         {
@@ -161,47 +134,20 @@ void CLabelPool::Draw()
             CVehicle* object = vehicles->Get(vehicle);
             if (!object)
                 continue;
-            BYTE nearby;
-            float* limit = &entry->drawDistance;
-            // clang-format off
-            __asm {
-                mov ecx,object
-                call CEntity::GetDistanceToLocalPlayer
-                mov edx,limit
-                fcomp dword ptr [edx]
-                fnstsw ax
-                test ah,41h
-                setnp nearby
-            }
-            // clang-format on
-            if (!nearby) continue;
+            if (!(object->GetDistanceToLocalPlayer() <= entry->drawDistance))
+                continue;
             CMatrix matrix;
             object->GetMatrix(&matrix);
-            CVector offset;
-            memcpy(&offset, &entry->position, 12);
-            GameTransformPoint(&position, &matrix, &offset);
+            CVector offset = entry->position;
+            CVector transformed;
+            GameTransformPoint(&transformed, &matrix, &offset);
+            position = transformed;
         }
         else
         {
-            BYTE nearby;
-            float *point = &entry->position.x, *limit = &entry->drawDistance;
-            // clang-format off
-            __asm {
-                mov edx,point
-                push dword ptr [edx+8]
-                push dword ptr [edx+4]
-                push dword ptr [edx]
-                mov ecx,local
-                call CEntity::GetDistanceToPoint
-                mov edx,limit
-                fcomp dword ptr [edx]
-                fnstsw ax
-                test ah,41h
-                setnp nearby
-            }
-            // clang-format on
-            if (!nearby) continue;
-            memcpy(&position, &entry->position, 12);
+            if (!(local->GetDistanceToPoint(entry->position.x, entry->position.y, entry->position.z) <= entry->drawDistance))
+                continue;
+            position = entry->position;
         }
         // Per-label Draw remains unconditional even when Begin was skipped.
         g_deviceLabel->Draw(&position, entry->text, entry->color, shadow, entry->behindWalls);
