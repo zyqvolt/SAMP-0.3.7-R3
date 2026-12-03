@@ -1,4 +1,5 @@
 #include "game/util.h"
+#include "config.h"
 
 #include "game/custommodels.h"
 #include "game/debug.h"
@@ -2172,7 +2173,7 @@ BOOL GameLoadTextureDictionary(const char* name, const char* filename, BYTE from
         return TRUE;
     index = GameTxdAdd(name);
     sprintf(path, "%s\\%s.txd", directory, filename);
-    if (GameFileExists(path))
+    if (ClientPathExists(path))
     {
         GameTxdLoad(index, path);
         GameTxdAddRef(index);

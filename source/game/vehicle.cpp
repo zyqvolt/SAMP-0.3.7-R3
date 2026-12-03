@@ -598,9 +598,12 @@ BYTE CVehicle::GetBackendLightsDisabledFlag()
         BYTE low : 3;
         BYTE lightsDisabled : 1;
     };
-    if (!m_pGameVehicle || !GamePoolVehicleGetAt(m_nHandle))
+    if (!m_pGameVehicle)
         return 1;
-    return ((VehicleFlags4a8*)((BYTE*)m_pGameVehicle + 0x4a8))->lightsDisabled;
+    else if (!GamePoolVehicleGetAt(m_nHandle))
+        return 1;
+    else
+        return ((VehicleFlags4a8*)((BYTE*)m_pGameVehicle + 0x4a8))->lightsDisabled;
 }
 
 // 0x000b80b0

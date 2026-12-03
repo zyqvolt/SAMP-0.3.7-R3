@@ -270,7 +270,6 @@ extern const char g_customUrlInfoError[];
 // 0x000e5d00
 extern const char g_customUrlOpenError[];
 // 0x000b5dc0
-BOOL GameFileExists(const char* path);
 // 0x000a7bd0
 BOOL GameRegisterCustomPed(int base, int model, const char* name, const char* dff, const char* txd);
 // 0x000a7c30

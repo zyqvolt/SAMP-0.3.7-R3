@@ -649,7 +649,7 @@ bool GameAttachModelTxd(int model, const char* name, const char* path)
     else
     {
         index = GameTxdAdd(name);
-        if (GameFileExists(path))
+        if (ClientPathExists(path))
         {
             GameTxdLoad(index, path);
             GameSetModelTxd(model, index);
@@ -901,7 +901,7 @@ void CCustomModels::Initialize()
     memset(host, 0, sizeof(host));
     SanitizeCacheHost(host, 25, (const char*)((CNetGame*)g_pNetGame)->nativeState + 0x30);
     _snprintf((char*)nativeState + 9, 260, g_customServerCachePattern, ClientGetCacheDirectory(), host, *(int*)(((CNetGame*)g_pNetGame)->nativeState + 0x235));
-    if (!GameFileExists((char*)nativeState + 9))
+    if (!ClientPathExists((char*)nativeState + 9))
         CreateDirectoryA((char*)nativeState + 9, 0);
     nativeState[8] = 1;
     *(DWORD*)(nativeState + 0x213) = 2;
@@ -1465,10 +1465,10 @@ bool CCustomModels::IsDffCached(DWORD hash)
 {
     char path[264];
     _snprintf(path, 260, g_customDffCachePattern, (char*)this + 9, hash);
-    if (GameFileExists(path))
+    if (ClientPathExists(path))
         return true;
     _snprintf(path, 260, g_customDffCachePattern, (char*)this + 0x10e, hash);
-    return GameFileExists(path) ? true : false;
+    return ClientPathExists(path) ? true : false;
 }
 
 // 0x0000bec0
@@ -1476,10 +1476,10 @@ bool CCustomModels::IsTxdCached(DWORD hash)
 {
     char path[264];
     _snprintf(path, 260, g_customTxdCachePattern, (char*)this + 9, hash);
-    if (GameFileExists(path))
+    if (ClientPathExists(path))
         return true;
     _snprintf(path, 260, g_customTxdCachePattern, (char*)this + 0x10e, hash);
-    return GameFileExists(path) ? true : false;
+    return ClientPathExists(path) ? true : false;
 }
 
 // 0x0000c0f0
@@ -1619,12 +1619,6 @@ void CCustomModels::Process()
     }
 }
 
-// 0x000b5dc0
-BOOL GameFileExists(const char* path)
-{
-    struct _stat state;
-    return _stat(path, &state) == 0;
-}
 
 // 0x0000c650
 BOOL CCustomModels::LoadPedModel(DWORD base, DWORD model, DWORD dffHash, DWORD txdHash)
@@ -1632,20 +1626,22 @@ BOOL CCustomModels::LoadPedModel(DWORD base, DWORD model, DWORD dffHash, DWORD t
     char name[28], txd[264], dff[264];
     sprintf(name, "%X", txdHash);
     sprintf(dff, "%s\\0x%X.dff", (const char*)this + 9, dffHash);
-    if (!GameFileExists(dff))
+    if (!ClientPathExists(dff))
     {
         sprintf(dff, "%s\\0x%X.dff", (const char*)this + 0x10e, dffHash);
-        if (!GameFileExists(dff))
+        if (!ClientPathExists(dff))
             return FALSE;
     }
     sprintf(txd, "%s\\0x%X.txd", (const char*)this + 9, txdHash);
-    if (!GameFileExists(txd))
+    if (!ClientPathExists(txd))
     {
         sprintf(txd, "%s\\0x%X.txd", (const char*)this + 0x10e, txdHash);
-        if (!GameFileExists(txd))
+        if (!ClientPathExists(txd))
             return FALSE;
     }
-    return GameRegisterCustomPed(base, model, name, dff, txd) != 0;
+    if (GameRegisterCustomPed(base, model, name, dff, txd))
+        return TRUE;
+    return FALSE;
 }
 
 // 0x0000c770
@@ -1654,20 +1650,22 @@ BOOL CCustomModels::LoadObjectModel(DWORD base, DWORD model, DWORD dffHash, DWOR
     char name[28], txd[264], dff[264];
     sprintf(name, "%X", txdHash);
     sprintf(dff, "%s\\0x%X.dff", (const char*)this + 9, dffHash);
-    if (!GameFileExists(dff))
+    if (!ClientPathExists(dff))
     {
         sprintf(dff, "%s\\0x%X.dff", (const char*)this + 0x10e, dffHash);
-        if (!GameFileExists(dff))
+        if (!ClientPathExists(dff))
             return FALSE;
     }
     sprintf(txd, "%s\\0x%X.txd", (const char*)this + 9, txdHash);
-    if (!GameFileExists(txd))
+    if (!ClientPathExists(txd))
     {
         sprintf(txd, "%s\\0x%X.txd", (const char*)this + 0x10e, txdHash);
-        if (!GameFileExists(txd))
+        if (!ClientPathExists(txd))
             return FALSE;
     }
-    return GameRegisterCustomObject(base, model, name, dff, txd) != 0;
+    if (GameRegisterCustomObject(base, model, name, dff, txd))
+        return TRUE;
+    return FALSE;
 }
 
 // 0x000b1dc0
