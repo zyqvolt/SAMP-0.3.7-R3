@@ -469,48 +469,49 @@ __declspec(noinline) void GameInstallEventOpcodes()
 // 0x000aaa80
 void GameRelocateScanList()
 {
+    DWORD oldProtection;
     memset(g_gameScanList, 0, sizeof(g_gameScanList));
-    for (int i = 0; i < 14; i++)
+    for (int i = 0; i != 14; i++)
     {
         if (g_gameVersion == 1)
         {
-            UnFuck((void*)g_gameScanDirectUSA[i], 4);
+            VirtualProtect((void*)g_gameScanDirectUSA[i], 4, PAGE_EXECUTE_READWRITE, &oldProtection);
             *(DWORD*)g_gameScanDirectUSA[i] = (DWORD)g_gameScanList;
         }
         else if (g_gameVersion == 2)
         {
-            UnFuck((void*)g_gameScanDirectEU[i], 4);
+            VirtualProtect((void*)g_gameScanDirectEU[i], 4, PAGE_EXECUTE_READWRITE, &oldProtection);
             *(DWORD*)g_gameScanDirectEU[i] = (DWORD)g_gameScanList;
         }
     }
-    for (int j = 0; j < 56; j++)
+    for (int j = 0; j != 56; j++)
     {
         if (g_gameVersion == 1)
         {
-            UnFuck((void*)g_gameScanOperandUSA[j], 8);
+            VirtualProtect((void*)g_gameScanOperandUSA[j], 8, PAGE_EXECUTE_READWRITE, &oldProtection);
             *(DWORD*)(g_gameScanOperandUSA[j] + 3) = (DWORD)g_gameScanList;
         }
         else if (g_gameVersion == 2)
         {
-            UnFuck((void*)g_gameScanOperandEU[j], 8);
+            VirtualProtect((void*)g_gameScanOperandEU[j], 8, PAGE_EXECUTE_READWRITE, &oldProtection);
             *(DWORD*)(g_gameScanOperandEU[j] + 3) = (DWORD)g_gameScanList;
         }
     }
-    for (int k = 0; k < 11; k++)
+    for (int k = 0; k != 11; k++)
     {
-        UnFuck((void*)g_gameScanSecondSites[k], 8);
+        VirtualProtect((void*)g_gameScanSecondSites[k], 8, PAGE_EXECUTE_READWRITE, &oldProtection);
         *(DWORD*)(g_gameScanSecondSites[k] + 3) = (DWORD)(g_gameScanList + 1);
     }
     // In the native DLL the ped store begins exactly one-past the 40000-DWORD scan list.
     // These four operands terminate scan traversal; they do not reference ped records.
-    for (int p = 0; p < 4; p++)
+    for (int p = 0; p != 4; p++)
     {
-        UnFuck((void*)g_gamePedReferenceSites[p], 4);
+        VirtualProtect((void*)g_gamePedReferenceSites[p], 4, PAGE_EXECUTE_READWRITE, &oldProtection);
         *(DWORD*)g_gamePedReferenceSites[p] = (DWORD)(g_gameScanList + 40000);
     }
-    UnFuck((void*)0x564dc7, 4);
+    VirtualProtect((void*)0x564dc7, 4, PAGE_EXECUTE_READWRITE, &oldProtection);
     *(DWORD*)0x564dc7 = (DWORD)((BYTE*)g_gameScanList + 0x1c200);
-    UnFuck((void*)0x40936a, 4);
+    VirtualProtect((void*)0x40936a, 4, PAGE_EXECUTE_READWRITE, &oldProtection);
     *(DWORD*)0x40936a = (DWORD)(g_gameScanList + 1);
     memset((void*)0xb7d0b8, 0, 0x1c200);
 }
