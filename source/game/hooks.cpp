@@ -5413,9 +5413,15 @@ void GameRunPedControlBackend()
 }
 
 // extracted readable body
-// inline
-void GameProcessPedControlBody()
+// Raw entry: ECX=GTA ped; original preserves all PUSHAD registers and returns.
+// R5 address to verify
+__declspec(naked) void GameHookProcessPedControl()
 {
+    // clang-format off
+    __asm mov g_hookCameraPed, ecx
+    __asm pushad
+    // clang-format on
+
     g_hookCollisionPed = g_hookCameraPed;
     g_hookSavedPlayer = *g_clientCrashPedContext;
     g_hookPlayerIndex = GameFindPlayerPedIndex((void*)g_hookCameraPed);
@@ -5455,9 +5461,8 @@ void GameProcessPedControlBody()
         if (g_pNetGame && *(DWORD*)(*(BYTE**)(*(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4) + 0x26) + 0xf0))
         {
             BYTE* settings = *(BYTE**)((BYTE*)g_pNetGame + 0x3d5);
-            float positiveX = *(float*)(settings + 5), negativeX = *(float*)(settings + 9);
-            float positiveY = *(float*)(settings + 0xd), negativeY = *(float*)(settings + 0x11);
-            if (g_pGame->GetPlayerPed()->HasExceededWorldBoundries(positiveX, negativeX, positiveY, negativeY) && !g_pGame->GetCurrentInterior() &&
+            if (g_pGame->GetPlayerPed()->HasExceededWorldBoundries(*(float*)(settings + 5), *(float*)(settings + 9),
+                    *(float*)(settings + 0xd), *(float*)(settings + 0x11)) && !g_pGame->GetCurrentInterior() &&
                 !(*(DWORD*)(g_hookCollisionPed + 0x46c) & 0x100) && (*(DWORD*)(g_hookCollisionPed + 0x46c) & 3))
             {
                 g_hookVehicleKeys = (DWORD)KeyStuff::GetInternalKeys();
@@ -5492,18 +5497,8 @@ void GameProcessPedControlBody()
         memset((void*)0x6884c4, 0x90, 6);
         memset((void*)0x688200, 0x90, 6);
     }
-}
-// Raw entry: ECX=GTA ped; original preserves all PUSHAD registers and returns.
-// R5 address to verify
-__declspec(naked) void GameHookProcessPedControl()
-{
     // clang-format off
-    __asm {
-        mov g_hookCameraPed,ecx
-        pushad
-        call GameProcessPedControlBody
-        popad
-        ret
-    }
+    __asm popad
+    __asm ret
     // clang-format on
 }

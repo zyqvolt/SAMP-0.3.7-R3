@@ -762,7 +762,6 @@ extern const char g_hookPedRemovedMessage[32];
 // 0x000a27c0
 void GameRunPedControlBackend();
 // inline
-void GameProcessPedControlBody();
 // Native policy helpers; their protocol send methods remain separate dependencies.
 // R5 address to verify
 BOOL GameNotifyEnterVehicle();
