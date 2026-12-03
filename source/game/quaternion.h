@@ -51,8 +51,6 @@ extern const float g_quaternionOppositeThreshold;
 // 0x000e8898
 extern const double g_pedParachuteOne;
 // Native double scalar helper; saturation intentionally uses FSIN, not copysign.
-// R5 address to verify
-void GameQuaternionDoubleToEuler(double x, double y, double z, double w, double* roll, double* pitch, double* yaw);
 
 // No near-opposite fallback; input snapshot precedes output and normalization.
 // 0x000b69f0

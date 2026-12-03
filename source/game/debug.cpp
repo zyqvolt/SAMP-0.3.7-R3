@@ -53,20 +53,8 @@ DWORD g_debugHeightmapFlagCopy = 0;
 FILE* g_debugHeightmapFile = 0;
 // 0x000ec414
 const char g_debugHeightmapFilename[] = "c:\\blocks\\SA2_bos.hmap";
-// R5 address to verify
-FILE* g_debugPlacementFile = 0;
-// R5 address to verify
-const char g_debugPlacementFilename[] = "c:\\0\\lc2sa_LoadObjectInstance_1_noipllods_Zonly_Q2E.txt";
-// R5 address to verify
-const char g_debugPlacementFormat[] = "%d,%.7f,%.7f,%.7f,%.5f,%.5f,%.5f,%.2f,%u,%X\n";
-// R5 address to verify
-const char g_debugEntityPlacementFormat[] = "%u,%.5f,%.5f,%.5f,0.0,0.0,%.5f,%.5f\n";
 // 0x000eb798
 const double g_debugEulerNegativeOne = -1.0;
-// R5 address to verify
-const float g_debugPlacementMaxDrawDistance = 299.0f;
-// R5 address to verify
-const float g_debugPlacementMaxZ = 500.0f;
 // R5 address to verify
 DWORD g_debugHeightmapTileEnd = 900;
 // R5 address to verify
@@ -80,8 +68,6 @@ const char g_debugHeightmapBlockFormat[] = "HM Setup Block: %d Row/Col: %d,%d XY
 // 0x000ec42c
 const char g_debugHeightmapFinishedText[] = "Finished HM";
 
-// R5 address to verify
-const char g_debugAllBuildingsFilename[] = "c:\\0\\AllBuildingsLC2SA_1_raw_nolod_noint.txt";
 // 0x000ed484
 const char g_debugRasterMissingText[] = "No texture!";
 // 0x000ed4bc
@@ -332,115 +318,6 @@ void GameDebugWriteHeightmap()
 }
 
 // R5 address to verify
-void GameDebugWriteEntityPlacement(void* entity, FILE* file)
-{
-    if (!entity)
-        return;
-    BYTE* backend = (BYTE*)entity;
-    float heading;
-    CVector position;
-    void* matrix = *(void**)(backend + 0x14);
-    if (matrix)
-    {
-        // clang-format off
-        __asm {
-            mov ecx,matrix
-            fld dword ptr [ecx+0x10]
-            fchs
-            fld dword ptr [ecx+0x14]
-            fpatan
-            fmul g_entityRadiansToDegrees
-            fst heading
-            fcomp g_objectScaleLowerBound
-            fld heading
-            fnstsw ax
-            test ah,5
-            jp nonnegative_heading
-            fadd g_anglePeriod
-            fstp heading
-            jmp heading_done
-        nonnegative_heading:
-            fcomp g_anglePeriod
-            fnstsw ax
-            test ah,1
-            jne heading_done
-            fld heading
-            fsub g_anglePeriod
-            fstp heading
-        heading_done:
-        }
-        // clang-format on
-        matrix = *(void**)(backend + 0x14);
-        memcpy(&position, (BYTE*)matrix + 0x30, 12);
-    }
-    else
-    {
-        // clang-format off
-        __asm {
-            mov eax,backend
-            fld dword ptr [eax+0x10]
-            fmul g_entityRadiansToDegrees
-            fstp heading
-        }
-        // clang-format on
-        memcpy(&position, backend + 4, 12);
-    }
-    void* info = GameGetModelInfo(*(WORD*)(backend + 0x22));
-    float distance;
-    BYTE withinDistance;
-    // clang-format off
-    // Native compares ST0 before the stored float distance is reloaded for output.
-    __asm {
-        push info
-        call GameGetModelDrawDistance
-        fst distance
-        fcomp g_debugPlacementMaxDrawDistance
-        fnstsw ax
-        test ah,0x41
-        setnp withinDistance
-    }
-    // clang-format on
-    if (withinDistance && position.z < g_debugPlacementMaxZ) fprintf(file, g_debugEntityPlacementFormat, (DWORD)(int)*(WORD*)(backend + 0x22), (double)position.x,
-                                                                     (double)position.y, (double)position.z, (double)heading, (double)distance);
-}
-
-// R5 address to verify
-int GameDebugWritePlacementRecord(const GameDebugPlacementRecord* record)
-{
-    if (!g_debugPlacementFile)
-    {
-        // Native mode address11BBD4 shares its bytes with RPC integer119 ("w").
-        g_debugPlacementFile = fopen(g_debugPlacementFilename, (const char*)&g_renderMapClickRpc);
-        if (!g_debugPlacementFile)
-            return 0;
-    }
-    double roll, pitch, yaw;
-    GameQuaternionDoubleToEuler(record->qx, record->qy, record->qz, record->qw, &roll, &pitch, &yaw);
-    float heading;
-    // clang-format off
-    __asm {
-        fld yaw
-        fmul g_debugEulerNegativeOne
-        fstp heading
-    }
-    // clang-format on
-    float distance = GameGetModelDrawDistance(GameGetModelInfo(record->model));
-    WORD flags = GameGetModelFlagsWord(record->model);
-    DWORD nonnegative = record->raw24 >= 0 ? 1 : 0;
-    double angle;
-    // clang-format off
-    __asm {
-        fld heading
-        fmul g_entityRadiansToDegrees
-        fstp angle
-    }
-    // clang-format on
-    fprintf(g_debugPlacementFile, g_debugPlacementFormat, record->model, (double)record->x, (double)record->y, (double)record->z, g_pedParachuteZero, g_pedParachuteZero, angle,
-            (double)distance, nonnegative, (DWORD)flags);
-    return 0;
-}
-
-// R5 address to verify
 void GameDebugSelectHeightmapBlock(int index)
 {
     int row = index > 29 ? index / 30 : 0;
@@ -517,27 +394,6 @@ void GameDebugProcessHeightmap()
 #define g_debugRasterResult (*(void**)(g_entityCollisionScratch + 0x102c))
 // 0x0026dfb0
 #define g_debugRasterAlternate (*(void**)(g_entityCollisionScratch + 0x1030))
-// R5 address to verify
-void GameDebugExportWorldPlacements()
-{
-    FILE* file = fopen(g_debugAllBuildingsFilename, (const char*)&g_renderMapClickRpc);
-    if (!file)
-        return;
-    BYTE* cursor = (BYTE*)GamePoolBuildingGetArray();
-    for (int count = 20000; count; --count, cursor += 56)
-        if (*(DWORD*)cursor && *(DWORD*)cursor != 0x863c40)
-            GameDebugWriteEntityPlacement(cursor, file);
-    cursor = (BYTE*)GamePoolDummyGetArray();
-    for (int count = 16000; count; --count, cursor += 56)
-        if (*(DWORD*)cursor && *(DWORD*)cursor != 0x863c40)
-            GameDebugWriteEntityPlacement(cursor, file);
-    cursor = (BYTE*)GamePoolObjectGetArray();
-    for (int count = 3100; count; --count, cursor += 412)
-        if (*(DWORD*)cursor && *(DWORD*)cursor != 0x863c40)
-            GameDebugWriteEntityPlacement(cursor, file);
-    fclose(file);
-}
-
 // R5 address to verify
 void GameDebugBindRasterResult()
 {

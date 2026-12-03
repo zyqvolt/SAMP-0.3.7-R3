@@ -78,33 +78,10 @@ void __stdcall GameSetNativeDebugFlag18DC20(BYTE value);
 #ifndef SAMP_GAME_DEBUG_PLACEMENT_H
 #define SAMP_GAME_DEBUG_PLACEMENT_H
 #pragma pack(push, 1)
-struct GameDebugPlacementRecord
-{
-    float x, y, z, qx, qy, qz, qw;
-    int model;
-    DWORD unknown20;
-    int raw24;
-};
 #pragma pack(pop)
-// R5 address to verify
-extern FILE* g_debugPlacementFile;
-// R5 address to verify
-extern const char g_debugPlacementFilename[];
-// R5 address to verify
-extern const char g_debugPlacementFormat[];
-// R5 address to verify
-extern const char g_debugEntityPlacementFormat[];
 // 0x000eb798
 extern const double g_debugEulerNegativeOne;
-// R5 address to verify
-extern const float g_debugPlacementMaxDrawDistance;
-// R5 address to verify
-extern const float g_debugPlacementMaxZ;
 // Raw GTA backend entity; not a SA-MP CEntity wrapper pointer.
-// R5 address to verify
-void GameDebugWriteEntityPlacement(void* entity, FILE* file);
-// R5 address to verify
-int GameDebugWritePlacementRecord(const GameDebugPlacementRecord* record);
 
 #endif
 
@@ -127,8 +104,6 @@ void GameDebugMoveToHeightmapBlock();
 // R5 address to verify
 void GameDebugProcessHeightmap();
 
-// R5 address to verify
-extern const char g_debugAllBuildingsFilename[];
 // 0x000ed484
 extern const char g_debugRasterMissingText[];
 // 0x000ed4bc
@@ -137,8 +112,6 @@ extern const char g_debugRasterFirstFilename[];
 extern const char g_debugRasterSecondFilename[];
 // 0x000ed49c
 extern const char g_debugRasterDimensionsFormat[];
-// R5 address to verify
-void GameDebugExportWorldPlacements();
 // R5 address to verify
 void GameDebugBindRasterResult();
 // 0x000b5b50
