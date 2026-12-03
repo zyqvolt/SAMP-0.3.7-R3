@@ -957,7 +957,7 @@ void CGame::DrawGangZone(const float* position, DWORD color)
 }
 
 // 0x000a09a0
-void CGame::ReleaseModel(int model, BYTE force)
+inline void CGame::ReleaseModel(int model, BYTE force)
 {
     if (model >= 0)
     {
@@ -992,19 +992,11 @@ void CGame::ReleaseModel(int model, BYTE force)
 }
 
 // 0x000a1610
-void CGame::SetRequiredVehicleModels(BYTE* volatile priorities)
+void CGame::SetRequiredVehicleModels(BYTE* priorities)
 {
     memset(m_aKeepLoadedVehicleModels, 0, sizeof(m_aKeepLoadedVehicleModels));
-    int model = 400;
-    do
-    {
-        if (model >= 0)
-        {
-            if (model < 20000 && Scripting::ProcessCommand(&g_gameModelAvailableCommand, model))
-                Scripting::ProcessCommand(&g_gameReleaseModelCommand, model);
-        }
-    }
-    while (++model != 612);
+    for (int model = 400; model != 612; model++)
+        ReleaseModel(model, 0);
     int models[212];
     int i = 0;
     do
@@ -1012,29 +1004,20 @@ void CGame::SetRequiredVehicleModels(BYTE* volatile priorities)
         models[i] = 400 + i;
     }
     while (++i != 212);
-    int count = 211;
-    while (count > 0)
+    for (int pass = 0; pass < 211; pass++)
     {
-        int* entry = models + 1;
-        BYTE* priority = priorities + 1;
-        int remaining = count;
-        do
+        for (int j = 0; j < 211 - pass; j++)
         {
-            BYTE right = *priority;
-            BYTE left = priority[-1];
-            if (right > left)
+            if (priorities[j + 1] > priorities[j])
             {
-                int model = entry[-1];
-                priority[-1] = right;
-                entry[-1] = *entry;
-                *priority = left;
-                *entry = model;
+                BYTE priority = priorities[j];
+                int model = models[j];
+                priorities[j] = priorities[j + 1];
+                models[j] = models[j + 1];
+                priorities[j + 1] = priority;
+                models[j + 1] = model;
             }
-            ++priority;
-            ++entry;
         }
-        while (--remaining);
-        --count;
     }
     i = 0;
     do
