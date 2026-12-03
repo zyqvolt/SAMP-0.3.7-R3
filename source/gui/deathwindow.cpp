@@ -176,66 +176,54 @@ void CDeathWindow::AddMessage(const char* killer, const char* victim, DWORD kill
 // 0x0006a2e0
 void CDeathWindow::Draw()
 {
-    int y, x;
-    // clang-format off
-    // GTA SA virtual addresses: screen height 0x00c17048, width 0x00c17044.
-    __asm {
-        fild dword ptr ds:[0c17048h]
-        fmul g_deathWindowVerticalFactor
-        call _ftol2
-        mov y,eax
-        fild dword ptr ds:[0c17044h]
-        fmul g_deathWindowHorizontalFactor
-        call _ftol2
-        mov x,eax
-    }
-    // clang-format on
+    // GTA SA screen height 0x00c17048, width 0x00c17044.
+    int x, y;
+    y = (int)(*(int*)0xc17048 * g_deathWindowVerticalFactor);
+    x = (int)(*(int*)0xc17044 * g_deathWindowHorizontalFactor);
     int totalWidth = weaponWidth + longestNickWidth * 2;
     if (x + totalWidth > *(int*)0xc17044)
         x = *(int*)0xc17044 - totalWidth;
-    int base = x, right = x + 60, bottom = y + 30;
+    RECT rect;
+    rect.bottom = y + 30;
+    rect.right = x + 60;
+    rect.left = x;
     if (!font || !weaponFont || !enabled)
         return;
     sprite->Begin(0x10);
     RECT measured; // Native leaves this metric scratch untouched before DrawTextA.
     for (int i = 0; i < 5; i++)
     {
-        DeathWindowEntry* entry = entries + i;
-        if (strlen(entry->killer) && strlen(entry->victim))
+        if (strlen(entries[i].killer) && strlen(entries[i].victim))
         {
-            font->DrawTextA(0, entry->killer, -1, &measured, 0x400, 0xffffffff);
-            RECT rect = {x + longestNickWidth - (measured.right - measured.left), y, right, bottom};
-            DrawText(entry->killer, rect, entry->killerColor, 0);
-            x += longestNickWidth + 3;
-            right = x + 35;
-            RECT icon = {x, y, right, bottom};
-            const char* glyph = GetWeaponSpriteId(entry->weapon);
-            DrawWeaponSprite(glyph, icon, 0xffffffff);
-            right += weaponWidth;
-            x += weaponWidth;
-            RECT victim = {x, y, right, bottom};
-            DrawText(entry->victim, victim, entry->victimColor, 0);
-            x = base;
-        }
-        else if (!strlen(entry->killer) && strlen(entry->victim))
-        {
-            font->DrawTextA(0, entry->victim, -1, &measured, 0x400, 0xff000000);
-            RECT rect = {x + longestNickWidth - (measured.right - measured.left), y, right, bottom};
-            DrawText(entry->victim, rect, entry->victimColor, 0);
+            font->DrawTextA(0, entries[i].killer, -1, &measured, 0x400, 0xffffffff);
+            RECT killer = {x + longestNickWidth - (measured.right - measured.left), y, rect.right, rect.bottom};
+            DrawText(entries[i].killer, killer, entries[i].killerColor, 0);
             int left = x + longestNickWidth + 3;
-            right = left + 35;
+            rect.right = left + 35;
+            RECT icon = {left, y, rect.right, rect.bottom};
+            DrawWeaponSprite(GetWeaponSpriteId(entries[i].weapon), icon, 0xffffffff);
+            RECT victim = {left + weaponWidth, y, rect.right + weaponWidth, rect.bottom};
+            DrawText(entries[i].victim, victim, entries[i].victimColor, 0);
+        }
+        else if (!strlen(entries[i].killer) && strlen(entries[i].victim))
+        {
             DWORD color = 0xffffffff;
-            if (entry->weapon == 200)
+            font->DrawTextA(0, entries[i].victim, -1, &measured, 0x400, 0xff000000);
+            RECT victim = {x + longestNickWidth - (measured.right - measured.left), y, rect.right, rect.bottom};
+            DrawText(entries[i].victim, victim, entries[i].victimColor, 0);
+            int left = x + longestNickWidth + 3;
+            rect.right = left + 35;
+            if (entries[i].weapon == 200)
                 color = 0xff1111aa;
-            else if (entry->weapon == 201)
+            else if (entries[i].weapon == 201)
                 color = 0xffaa1111;
-            RECT icon = {left, y, right, bottom};
-            const char* glyph = GetWeaponSpriteId(entry->weapon);
-            DrawWeaponSprite(glyph, icon, color);
+            RECT icon = {left, y, rect.right, rect.bottom};
+            DrawWeaponSprite(GetWeaponSpriteId(entries[i].weapon), icon, color);
         }
         y += weaponHeight + 5;
-        bottom += weaponHeight + 5;
-        right = x + 60;
+        rect.bottom += weaponHeight + 5;
+        rect.right = x + 60;
+        rect.left = x;
     }
     sprite->End();
 }
