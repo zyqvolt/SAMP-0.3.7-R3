@@ -1367,15 +1367,6 @@ int CCustomModels::FindWorkerByFile(void* file)
 }
 
 // R5 address to verify
-DWORD __cdecl CustomModelDownloadWrite(void* data, DWORD size, DWORD count, void* download)
-{
-    CCustomModels* manager = g_customDownloadManager;
-    if (manager && download)
-        manager->WriteDownload((CustomModelDownload*)download, data, size * count);
-    return size * count;
-}
-
-// R5 address to verify
 int CCustomModels::CountMissingResources()
 {
     if (!nativeState[0x21f])

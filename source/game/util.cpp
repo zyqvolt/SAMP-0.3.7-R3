@@ -2593,3 +2593,12 @@ void __stdcall GameAssignPlayerPed(BYTE player, void* ped)
     g_gamePlayerPeds[player] = ped;
     memset(g_gamePlayerControllerState[player], 0, 16);
 }
+
+// 0x000b4360
+BYTE __stdcall GameFindPlayerPedIndex(void* ped)
+{
+    for (BYTE player = 0; player != 210; ++player)
+        if (g_gamePlayerPeds[player] == ped)
+            return player;
+    return 0;
+}

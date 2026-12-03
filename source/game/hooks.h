@@ -634,7 +634,6 @@ extern DWORD g_gameVehicleMatrix;
 // 0x000ed4d8
 extern const float g_gameStreamingDistanceSquared;
 // 0x000b4360
-BYTE __stdcall GameFindPlayerPedIndex(void* ped);
 // R5 address to verify
 BOOL __stdcall GameIsTrainVehicle(void* vehicle);
 // 0x000b4860

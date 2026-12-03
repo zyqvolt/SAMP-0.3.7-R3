@@ -1922,15 +1922,6 @@ using KeyStuff::UpdateKeys;
 // Raw entry ABI: weapon ECX=ped; ped control ECX=this, [ESP+4]=ped;
 // vehicle ECX=vehicle. Vehicle control preserves PUSHAD registers.
 
-// 0x000b4360
-BYTE __stdcall GameFindPlayerPedIndex(void* ped)
-{
-    for (BYTE player = 0; player != 210; ++player)
-        if (g_gamePlayerPeds[player] == ped)
-            return player;
-    return 0;
-}
-
 // R5 address to verify
 BOOL __stdcall GameIsTrainVehicle(void* vehicle)
 {

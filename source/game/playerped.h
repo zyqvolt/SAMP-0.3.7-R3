@@ -442,6 +442,7 @@ extern BYTE g_gamePlayerControllerState[210][16];
 void* __stdcall GameFindLocalPed();
 // 0x000b4320
 void __stdcall GameAssignPlayerPed(BYTE player, void* ped);
+BYTE __stdcall GameFindPlayerPedIndex(void* ped);
 // 0x000b3b70
 void* __stdcall GamePoolPedGetAt(int handle);
 // R5 address to verify

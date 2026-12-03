@@ -232,8 +232,6 @@ DWORD __cdecl CustomModelCrc(DWORD seed, const void* data, DWORD length);
 DWORD __cdecl CustomModelFileCrc(const char* filename);
 // R5 address to verify
 extern CCustomModels* g_customDownloadManager;
-// R5 address to verify
-DWORD __cdecl CustomModelDownloadWrite(void* data, DWORD size, DWORD count, void* download);
 // 0x000e5ccc
 extern const char g_customTemporaryPathPattern[];
 // 0x000e5d34
