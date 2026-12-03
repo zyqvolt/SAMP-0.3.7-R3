@@ -571,31 +571,32 @@ void GameRelocateModelFlags()
 // 0x000aa590
 void GameIncreasePoolLimits()
 {
+    DWORD oldProtection;
     GameWaitUnprotect((BYTE*)0x551024, 7, 0x68);
     memcpy((void*)0x551024, g_gamePoolPatchOne, 7);
-    UnFuck((void*)0x55105f, 4);
+    VirtualProtect((void*)0x55105f, 4, PAGE_EXECUTE_READWRITE, &oldProtection);
     *(DWORD*)0x55105f = 20000;
-    UnFuck((void*)0x5510cf, 4);
-    *(DWORD*)0x5510cf = 16000;
-    UnFuck((void*)0x550f46, 4);
-    *(DWORD*)0x550f46 = 300000;
-    UnFuck((void*)0x550f82, 4);
-    *(DWORD*)0x550f82 = 210000;
-    UnFuck((void*)0x550fba, 4);
-    *(DWORD*)0x550fba = 50000;
-    UnFuck((void*)0x551097, 4);
-    *(DWORD*)0x551097 = 0xc1c;
-    UnFuck((void*)0x550ff2, 1);
+    VirtualProtect((void*)0x5510cf, 4, PAGE_EXECUTE_READWRITE, &oldProtection);
+    *(DWORD*)0x5510cf = 4000;
+    VirtualProtect((void*)0x550f46, 4, PAGE_EXECUTE_READWRITE, &oldProtection);
+    *(DWORD*)0x550f46 = 100000;
+    VirtualProtect((void*)0x550f82, 4, PAGE_EXECUTE_READWRITE, &oldProtection);
+    *(DWORD*)0x550f82 = 8000;
+    VirtualProtect((void*)0x550fba, 4, PAGE_EXECUTE_READWRITE, &oldProtection);
+    *(DWORD*)0x550fba = 5000;
+    VirtualProtect((void*)0x551097, 4, PAGE_EXECUTE_READWRITE, &oldProtection);
+    *(DWORD*)0x551097 = 3000;
+    VirtualProtect((void*)0x550ff2, 1, PAGE_EXECUTE_READWRITE, &oldProtection);
     *(BYTE*)0x550ff2 = 0xf0;
-    UnFuck((void*)0x551283, 1);
+    VirtualProtect((void*)0x551283, 1, PAGE_EXECUTE_READWRITE, &oldProtection);
     *(BYTE*)0x551283 = 0xf0;
-    UnFuck((void*)0x551140, 1);
+    VirtualProtect((void*)0x551140, 1, PAGE_EXECUTE_READWRITE, &oldProtection);
     *(BYTE*)0x551140 = 5;
-    UnFuck((void*)0x551178, 1);
+    VirtualProtect((void*)0x551178, 1, PAGE_EXECUTE_READWRITE, &oldProtection);
     *(BYTE*)0x551178 = 1;
-    UnFuck((void*)0x54f3a1, 4);
-    *(DWORD*)0x54f3a1 = 20000;
-    UnFuck((void*)0x551106, 5);
+    VirtualProtect((void*)0x54f3a1, 4, PAGE_EXECUTE_READWRITE, &oldProtection);
+    *(DWORD*)0x54f3a1 = 6000;
+    VirtualProtect((void*)0x551106, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
     memcpy((void*)0x551106, g_gamePoolPatchTwo, 5);
 }
 
