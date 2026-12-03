@@ -1566,7 +1566,9 @@ float GameVectorLengthSquared(const CVector* vector)
 // R5 address to verify
 bool GameIsVectorWithinUnitBounds(const CVector* vector)
 {
-    return vector->x <= 1.0f && vector->x >= -1.0f && vector->y <= 1.0f && vector->y >= -1.0f && vector->z <= 1.0f && vector->z >= -1.0f;
+    if (vector->x <= 1.0f && vector->x >= -1.0f && vector->y <= 1.0f && vector->y >= -1.0f && vector->z <= 1.0f && vector->z >= -1.0f)
+        return true;
+    return false;
 }
 
 // Sequential stores and input reloads preserve native alias behavior.
