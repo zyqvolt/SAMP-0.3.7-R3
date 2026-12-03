@@ -59,9 +59,9 @@ public:
     void ShowNameTag(BYTE show);
     // Synchronization caches, not queries to the GTA ped backend.
     // R5 address to verify
-    float GetReportedHealth();
+    float GetReportedHealth() { return m_state.reportedHealth; }
     // R5 address to verify
-    float GetReportedArmour();
+    float GetReportedArmour() { return m_state.reportedArmour; }
     // R5 address to verify
     void SetTeam(BYTE team);
     // R5 address to verify

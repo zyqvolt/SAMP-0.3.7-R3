@@ -12,6 +12,12 @@
 #include "gui/gui.h"
 #include "main.h"
 #include "net/vehiclepool.h"
+#include "game/aimstuff.h"
+#include "game/util.h"
+#include "gui/playertags.h"
+#include "net/netgame.h"
+#include "net/playerpool.h"
+#include "net/remoteplayer.h"
 
 #include <BitStream.h>
 #include <DXUT.h>
@@ -998,4 +1004,117 @@ present:
     HRESULT result = g_gameD3DDevice->Present(source, dest, window, dirty);
     GameDeviceIntegrityCycle();
     return result;
+}
+
+// R5 keeps the name tag/label drawing loops in this object (0x10074210, 0x10075330), apart from
+// the CPlayerTags methods, so EndHealthBar/EndLabel stay calls.
+// 0x00075330
+void ClientDrawLabels()
+{
+    if (!g_pNetGame || !((CNetGame*)g_pNetGame)->settings->showNameTags)
+        return;
+    g_devicePlayerTags->BeginLabel();
+    BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
+    CPlayerPool* players = *(CPlayerPool**)(pools + 4);
+    g_pGame->GetPlayerPed()->GetMatrix(&g_nametagLocalMatrix);
+    int highest = *(int*)((BYTE*)players + 0x2f3a);
+    for (DWORD counter = 0; (int)counter <= highest; counter++)
+    {
+        WORD id = (WORD)counter;
+        if (id >= 1004 || *(DWORD*)((BYTE*)players + 0x2a + id * 4) != 1)
+            continue;
+        BYTE* entry = *(BYTE**)((BYTE*)players + 0x1f8a + id * 4);
+        if (!entry)
+            continue;
+        CRemotePlayer* remote = *(CRemotePlayer**)(entry + 0x10);
+        if (!remote)
+            continue;
+        BYTE* remoteState = (BYTE*)remote;
+        CPed* ped = *(CPed**)(remoteState + 0x1dd);
+        if (!ped || !remoteState[0x10a] || !*(DWORD*)(remoteState + 4))
+            continue;
+        if (!(ped->GetDistanceToCamera() <= ((CNetGame*)g_pNetGame)->settings->nameTagDrawDistance))
+            continue;
+        if (remoteState[0x10a] == 0x13 && *(CVehicle**)(remoteState + 0x1e1) && (*(CVehicle**)(remoteState + 0x1e1))->IsRC())
+        {
+            (*(CVehicle**)(remoteState + 0x1e1))->GetMatrix(&g_nametagVehicleMatrix);
+            memcpy(&g_nametagBone, &g_nametagVehicleMatrix.position, 12);
+        }
+        else
+        {
+            if (!ped->DoesExist())
+                continue;
+            memset(&g_nametagBone, 0, 12);
+            ped->GetBonePosition(8, &g_nametagBone);
+        }
+        memcpy(&g_nametagDrawPosition, &g_nametagBone, 12);
+        CameraAim* aim = AimStuff::GetInternalAim();
+        DWORD visible = 0;
+        if (((CNetGame*)g_pNetGame)->settings->nameTagLineOfSight)
+            visible = Scripting::ProcessCommand(&g_nametagLineOfSightCommand, g_nametagDrawPosition.x, g_nametagDrawPosition.y, g_nametagDrawPosition.z, aim->source.x,
+                                                aim->source.y, aim->source.z, 1, 0, 0, 1, 0);
+        if (((CNetGame*)g_pNetGame)->settings->nameTagLineOfSight && !visible)
+            continue;
+        sprintf(g_nametagName, g_nametagNameFormat, players->GetName(id), (int)counter);
+        if (*(DWORD*)(remoteState + 0x10c))
+            continue;
+        g_devicePlayerTags->DrawLabel(&g_nametagDrawPosition, g_nametagName, remote->GetColorAsARGB(), ped->GetDistanceToCamera(),
+                                      ((CNetGame*)g_pNetGame)->showNameTagStatus, remote->GetStatus());
+    }
+    g_devicePlayerTags->EndLabel();
+}
+
+// 0x00074210
+void ClientDrawPlayerTags()
+{
+    if (!g_pNetGame || !((CNetGame*)g_pNetGame)->settings->showNameTags)
+        return;
+    BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
+    CPlayerPool* players = *(CPlayerPool**)(pools + 4);
+    g_pGame->GetPlayerPed()->GetMatrix(&g_nametagLocalMatrix);
+    g_devicePlayerTags->BeginHealthBar();
+    int highest = *(int*)((BYTE*)players + 0x2f3a);
+    for (DWORD counter = 0; (int)counter <= highest; counter++)
+    {
+        WORD id = (WORD)counter;
+        if (id >= 1004 || *(DWORD*)((BYTE*)players + 0x2a + id * 4) != 1)
+            continue;
+        BYTE* entry = *(BYTE**)((BYTE*)players + 0x1f8a + id * 4);
+        if (!entry)
+            continue;
+        BYTE* remote = *(BYTE**)(entry + 0x10);
+        if (!remote)
+            continue;
+        CPed* ped = *(CPed**)(remote + 0x1dd);
+        if (!ped || !remote[0x10a] || !*(DWORD*)(remote + 4))
+            continue;
+        if (!(ped->GetDistanceToCamera() <= ((CNetGame*)g_pNetGame)->settings->nameTagDrawDistance))
+            continue;
+        if (remote[0x10a] == 0x13 && *(CVehicle**)(remote + 0x1e1) && (*(CVehicle**)(remote + 0x1e1))->IsRC())
+        {
+            (*(CVehicle**)(remote + 0x1e1))->GetMatrix(&g_nametagVehicleMatrix);
+            memcpy(&g_nametagBone, &g_nametagVehicleMatrix.position, 12);
+        }
+        else
+        {
+            if (!ped->DoesExist())
+                continue;
+            memset(&g_nametagBone, 0, 12);
+            ped->GetBonePosition(8, &g_nametagBone);
+        }
+        memcpy(&g_nametagDrawPosition, &g_nametagBone, 12);
+        CameraAim* aim = AimStuff::GetInternalAim();
+        DWORD visible = 0;
+        if (((CNetGame*)g_pNetGame)->settings->nameTagLineOfSight)
+            visible = Scripting::ProcessCommand(&g_nametagLineOfSightCommand, g_nametagDrawPosition.x, g_nametagDrawPosition.y, g_nametagDrawPosition.z, aim->source.x,
+                                                aim->source.y, aim->source.z, 1, 0, 0, 1, 0);
+        if (((CNetGame*)g_pNetGame)->settings->nameTagLineOfSight && !visible)
+            continue;
+        if (*(DWORD*)(remote + 0x10c))
+            continue;
+        // Reported network values are captured before the distance call.
+        g_devicePlayerTags->DrawHealthBar(&g_nametagDrawPosition, ((CRemotePlayer*)remote)->GetReportedHealth(),
+                                          ((CRemotePlayer*)remote)->GetReportedArmour(), ped->GetDistanceToCamera());
+    }
+    g_devicePlayerTags->EndHealthBar();
 }

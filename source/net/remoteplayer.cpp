@@ -65,18 +65,6 @@ void CRemotePlayer::ShowNameTag(BYTE show)
 }
 
 // R5 address to verify
-float CRemotePlayer::GetReportedHealth()
-{
-    return m_state.reportedHealth;
-}
-
-// R5 address to verify
-float CRemotePlayer::GetReportedArmour()
-{
-    return m_state.reportedArmour;
-}
-
-// R5 address to verify
 void CRemotePlayer::SetTeam(BYTE team)
 {
     m_state.team = team;
