@@ -1586,12 +1586,19 @@ void GameReplaceBuildingPoolModels(int model, int replacement)
     CEntity temporary;
     // GTA SA virtual address: pool global0x00B74498; native starts at pool+4.
     // Preserve this observed slot instead of substituting the pool array getter.
-    DWORD cursor = *(DWORD*)(*(DWORD*)0xb74498 + 4);
-    for (int remaining = 0x36b0; remaining; --remaining, cursor += 0x38)
+    DWORD cursor;
+    // clang-format off
+    _asm mov ebx, 0xb74498
+    _asm mov eax, [ebx]
+    _asm mov ebx, [eax+4]
+    _asm mov cursor, ebx
+    // clang-format on
+    DWORD entity = cursor;
+    for (int remaining = 0x36b0; remaining; --remaining, entity += 0x38)
     {
-        if (cursor && *(WORD*)(cursor + 0x22) == model)
+        if (entity && model == *(WORD*)(entity + 0x22))
         {
-            temporary.m_pGameEntity = (void*)cursor;
+            temporary.m_pGameEntity = (void*)entity;
             temporary.Remove();
             temporary.SetModelIndex(replacement);
         }
