@@ -493,7 +493,7 @@ void GameIncreasePoolLimits()
 
 // Legacy helper name retained from the 0.2x source; API failures are ignored.
 // 0x000aa120
-void _patch(DWORD address, BYTE* data, int byteCount)
+inline void _patch(DWORD address, BYTE* data, int byteCount)
 {
     DWORD oldProtection, ignoredProtection;
     VirtualProtect((void*)address, byteCount, PAGE_EXECUTE_READWRITE, &oldProtection);
