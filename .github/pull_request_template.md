@@ -1,6 +1,8 @@
 <!-- Read CONTRIBUTING.md first. One object (or one root cause) per PR. -->
 
-**Object(s):** `xxx.obj` (claimed in `tools/progress/claims.tsv`: yes/no)
+**Issue:** Part of #N  /  Closes #N   (title: `#N: <what>`)
+
+**Object(s):** `xxx.obj`
 
 **Functions matched:**
 - `?Name@Class@@...` — what changed

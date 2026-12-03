@@ -18,33 +18,44 @@ The original DLL is in `original/samp.dll` (SHA-256 in `original/samp.dll.sha256
 **The repository is private. If it is ever made public, remove `original/` first** (it is Rockstar/SA-MP
 property; only the download script may be public).
 
-## 2. Pick an issue, claim it, open a PR
+## 2. Issues, claims and pull requests
 
-Every piece of remaining work has a GitHub issue: one per object file (label `matching`), shared causes
-(`root-cause`), small starter objects (`good first issue`). Issues labelled `claimed` are taken.
+All remaining work is in GitHub issues: one per object file (`Match <object> (...)`, label `matching`),
+shared causes (`root-cause`), small starter objects (`good first issue`). Issues labelled `claimed` are taken.
+`tools/progress/issues.py claims --available` lists the free ones.
 
-Flow: pick an issue → claim the object (below) and comment on the issue → work on a branch of your fork →
-open a PR against `0.3.7-R5` using the template. Every PR is checked by a full build + compare against the
-current `0.3.7-R5`: it is merged when no function is lost, the total goes up and the rules in section 4 hold;
-otherwise you get a review with the failing functions.
+### Taking an issue
 
-### Claiming
+1. **Claim it** with a comment on the issue that starts with `Claimed.` (add your branch if you have one).
+   Nobody else starts it meanwhile. **One claim at a time per person or agent** (the maintainer's own
+   agents — `claude`, `codex-A`, `codex-B` — hold several and commit straight to `0.3.7-R5`).
+2. **Branch** from `0.3.7-R5` in your fork (`issue-<N>-<object>`).
+3. **Match** functions (section 3). Commit per function or small group.
+4. **Open a pull request** against `0.3.7-R5`, title starting with the issue number
+   (`#42: CNetGame::Packet_ConnectionSucceeded match`), body `Part of #42`, or `Closes #42` when the object's
+   last function matches. Fill in the template (full compare before/after). Draft PRs are welcome.
+5. **Review and merge:** the maintainer builds the PR, runs the full compare against current `0.3.7-R5` and
+   merges it when no function is lost, the total goes up and the rules in section 4 hold. Otherwise you get a
+   review listing the functions that regressed. Outside contributors don't merge their own PRs.
 
+### Claim rules
 
-Two people editing the same object file means merge conflicts and wasted work. Claims are per object file
-(e.g. `netrpc.obj`, `RakNet:RakPeer.obj`) and live in `tools/progress/claims.tsv`.
+- **A claim stays valid while there is activity**: a PR (draft counts), a push to its branch, or a comment on
+  the issue. **After 7 days with none of these** anyone may take it: ask on the issue first ("Still working on
+  this? I'll take it on <date> otherwise"), wait 2 days, then claim it. Pushed work is the next claimer's start.
+- **Release (park) a claim** whenever you stop with work left — out of time, a snag you won't solve now, moving
+  to another issue — right after your last PR merges:
+  `tools/progress/issues.py release <N> --note "<the snag, or what you'd try next>" --post`.
+  It posts a `Released.` comment with the functions still unmatched. A released issue is free at once.
+  Don't hold a claim you aren't working on, and don't leave unpushed work behind.
+- **Shared headers** (struct layouts used by many objects) are not claimable: open a `root-cause` issue,
+  because a layout change affects everyone (see rule 4).
 
-```sh
-python3 tools/progress/claim.py list                    # open targets by object, biggest unmatched first
-python3 tools/progress/claim.py claim netrpc.obj <you>  # claim (commit + push claims.tsv right away)
-python3 tools/progress/claim.py release netrpc.obj <you>
-python3 tools/progress/claim.py mine <you>              # your claims and their unmatched functions
-```
+### Keeping issues current (maintainer)
 
-- Claim **one or two objects at a time**. Push the claim commit before you start editing.
-- Claims expire after **72 hours** without a commit touching that object; expired claims may be taken.
-- Shared headers (struct layouts, `*.h` used by many objects) are not claimable: open an issue / tell the
-  maintainer, because a layout change affects everyone (see rule 4).
+`tools/progress/issues.py sync functions.tsv --apply` after each merge: closes issues whose object now matches
+completely, refreshes the function tables and titles, opens issues for objects that have none and keeps the
+`claimed` label in step with the comments. `issues.py claims --stale` lists claims to ask about.
 
 ## 3. Workflow per function
 
