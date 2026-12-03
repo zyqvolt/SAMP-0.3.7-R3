@@ -1508,17 +1508,44 @@ __declspec(naked) float GameApproximateSqrt(float value)
 // 0x000b67b0
 BOOL GameCopyBackendBoneMatrix(void* entity, CMatrix* out, int bone)
 {
-    if (!entity || *(DWORD*)entity == 0x863c40)
+    // Frame slots do not follow declaration order (tested); R5 keeps getHierarchy nearest ebp.
+    DWORD getHierarchy;
+    DWORD hierarchy;
+    DWORD clump;
+    DWORD index;
+    DWORD matrices;
+    if (!entity || *(DWORD*)entity == 0x863c40 || !(clump = *(DWORD*)((BYTE*)entity + 0x18)))
         return FALSE;
-    void* clump = *(void**)((BYTE*)entity + 0x18);
-    if (!clump)
-        return FALSE;
-    // GTA SA virtual addresses; select index backend before the first callback.
-    DWORD indexTarget = g_gameVersion == 1 ? 0x7c51a0 : 0x7c51e0;
-    void* hierarchy = ((void*(__cdecl*)(void*))0x734a40)(clump);
-    DWORD index = ((DWORD(__cdecl*)(void*, int))indexTarget)(hierarchy, bone);
-    DWORD matrices = *(DWORD*)((BYTE*)hierarchy + 8);
-    memcpy(out, (void*)(matrices + (index << 6)), 64);
+    // GTA SA virtual addresses. The native keeps the index backend in the dead entity slot.
+    getHierarchy = 0x734a40;
+    hierarchy = 0;
+    entity = (void*)0x7c51a0;
+    if (g_gameVersion != 1)
+        entity = (void*)0x7c51e0;
+    // clang-format off
+    _asm push clump
+    _asm mov edx, getHierarchy
+    _asm call edx
+    _asm pop edx
+    _asm mov hierarchy, eax
+    _asm push bone
+    _asm push hierarchy
+    _asm mov edx, entity
+    _asm call edx
+    _asm pop edx
+    _asm pop edx
+    _asm mov index, eax
+    _asm mov eax, hierarchy
+    _asm mov edx, [eax+8]
+    _asm mov matrices, edx
+    _asm mov eax, index
+    _asm mov esi, matrices
+    _asm mov edi, out
+    _asm shl eax, 6
+    _asm add esi, eax
+    _asm mov ecx, 0x10
+    _asm rep movsd
+    // clang-format on
     return TRUE;
 }
 
