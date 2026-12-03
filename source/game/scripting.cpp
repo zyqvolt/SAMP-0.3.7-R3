@@ -36,7 +36,7 @@ int __stdcall GameExceptionFilter(DWORD code, EXCEPTION_POINTERS* pointers, cons
     {
         if (!strcmp(warning, "opcode"))
         {
-            if (g_scriptLastOpcode == g_vehicleAddComponentCommand.opcode)
+            if (g_scriptLastOpcode == 0x6e7) // add_car_component
             {
                 g_pChat->AddDebugMessage("Warning(add_car_component %u): Exception 0x%X at 0x%X",
                                          (unsigned)g_scriptVehicleComponent, code, pointers->ContextRecord->Eip);

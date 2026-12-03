@@ -123,7 +123,7 @@ void ClientConstructCrashText(BOOL includeModules)
     ClientDumpMemory((const BYTE*)c->Esp, 640, g_clientCrashText, TRUE);
     sprintf(text, "\r\nSCM Op: 0x%X, lDbg: %d LastRendObj: %u\r\n", g_scriptLastOpcode, g_scriptLocalDebug, (unsigned)g_clientCrashLastRenderedObject);
     strcat(g_clientCrashText, text);
-    if (g_scriptLocalDebug && g_scriptLastOpcode == g_vehicleAddComponentCommand.opcode)
+    if (g_scriptLocalDebug && g_scriptLastOpcode == 0x6e7)
     {
         sprintf(text, "Vehicle component: %u\r\n", (unsigned)g_scriptVehicleComponent);
         strcat(g_clientCrashText, text);
