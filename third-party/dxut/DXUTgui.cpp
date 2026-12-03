@@ -8255,82 +8255,112 @@ bool CDXUTListBoxDL::HandleMouse( UINT uMsg, POINT pt, WPARAM wParam, LPARAM lPa
     return false;
 }
 
-void CDXUTListBoxDL::Render(IDirect3DDevice9* device, float elapsed)
+void CDXUTListBoxDL::Render( IDirect3DDevice9* pd3dDevice, float fElapsedTime )
 {
-    if (!m_bVisible)
+    if( m_bVisible == false )
         return;
-    CDXUTElement* normal = m_Elements.GetAt(0);
-    normal->TextureColor.Blend(DXUT_STATE_NORMAL, elapsed, 0.7f);
-    normal->FontColor.Blend(DXUT_STATE_NORMAL, elapsed, 0.7f);
-    CDXUTElement* selection = m_Elements.GetAt(1);
-    selection->TextureColor.Blend(DXUT_STATE_NORMAL, elapsed, 0.7f);
-    selection->FontColor.Blend(DXUT_STATE_NORMAL, elapsed, 0.7f);
-    m_pDialog->DrawSprite(normal, &m_rcBoundingBox);
-    if (items.GetSize() > 0)
+
+    CDXUTElement* pElement = m_Elements.GetAt( 0 );
+    pElement->TextureColor.Blend( DXUT_STATE_NORMAL, fElapsedTime );
+    pElement->FontColor.Blend( DXUT_STATE_NORMAL, fElapsedTime );
+
+    int left;
+    CDXUTElement* pSelElement = m_Elements.GetAt( 1 );
+    pSelElement->TextureColor.Blend( DXUT_STATE_NORMAL, fElapsedTime );
+    pSelElement->FontColor.Blend( DXUT_STATE_NORMAL, fElapsedTime );
+
+    m_pDialog->DrawSprite( pElement, &m_rcBoundingBox );
+
+    // Render the text
+    if( items.GetSize() > 0 )
     {
-        RECT text = textRect, highlight = selectionRect;
-        text.bottom = text.top + m_pDialog->GetFont(normal->iFont)->nHeight;
-        textHeight = text.bottom - text.top;
-        if (scrollBar.m_nPosition < 0)
+        // Find out the height of a single line of text
+        RECT rc = textRect;
+        RECT rcSel = selectionRect;
+        rc.bottom = rc.top + m_pDialog->GetFont( pElement->iFont )->nHeight;
+
+        // Update the line height formation
+        textHeight = rc.bottom - rc.top;
+
+        // SA-MP: recover from a negative track position
+        if( scrollBar.GetTrackPos() < 0 )
+            scrollBar.SetTrackPos( 0 );
+
+        if( !g_dxutListScrollInitialized )
         {
-            scrollBar.m_nPosition = 0;
-            scrollBar.Cap();
-            scrollBar.UpdateThumbRect();
-        }
-        if (!g_dxutListScrollInitialized)
-        {
-            scrollBar.m_nPageSize = textHeight ? (textRect.bottom - textRect.top) / textHeight : textRect.bottom - textRect.top;
-            scrollBar.Cap();
-            scrollBar.UpdateThumbRect();
+            // Update the page size of the scroll bar
+            if( textHeight )
+                scrollBar.SetPageSize( RectHeight( textRect ) / textHeight );
+            else
+                scrollBar.SetPageSize( RectHeight( textRect ) );
             g_dxutListScrollInitialized = true;
         }
-        text.right = textRect.right;
-        for (int i = scrollBar.m_nPosition; i < items.GetSize(); ++i)
+
+        rc.right = textRect.right;
+        for( int i = scrollBar.GetTrackPos(); i < (int)items.GetSize(); ++i )
         {
-            if (text.bottom > textRect.bottom)
+            if( rc.bottom > textRect.bottom )
                 break;
-            DXUTListBoxItemDL* item = items[i];
-            bool selectedStyle = false;
-            if (!(style & 1) && i == selected)
-                selectedStyle = true;
-            else if (style & 1)
+
+            DXUTListBoxItemDL *pItem = items.GetAt( i );
+
+            // Determine if we need to render this item with the
+            // selected element.
+            bool bSelectedStyle = false;
+
+            if( !( style & CDXUTListBox::MULTISELECTION ) && i == selected )
+                bSelectedStyle = true;
+            else
+            if( style & CDXUTListBox::MULTISELECTION )
             {
-                if (drag && ((i >= selected && i < selectionStart) || (i <= selected && i > selectionStart)))
-                    selectedStyle = items[selectionStart]->selected;
-                else if (item->selected)
-                    selectedStyle = true;
+                if( drag &&
+                    ( ( i >= selected && i < selectionStart ) ||
+                      ( i <= selected && i > selectionStart ) ) )
+                    bSelectedStyle = items[selectionStart]->selected;
+                else
+                if( pItem->selected )
+                    bSelectedStyle = true;
             }
-            CDXUTElement* element = normal;
-            if (!item->flag && selectedStyle)
+
+            if( !pItem->flag && bSelectedStyle )
             {
-                highlight.top = text.top;
-                highlight.bottom = text.bottom;
-                m_pDialog->DrawSprite(selection, &highlight);
-                element = selection;
-            }
-            else if (item->color)
-            {
-                const float scale = 1.0f / 255.0f;
-                normal->FontColor.Current.r = (float)((item->color >> 16) & 255) * scale;
-                normal->FontColor.Current.g = (float)((item->color >> 8) & 255) * scale;
-                normal->FontColor.Current.b = (float)(item->color & 255) * scale;
-                normal->FontColor.Current.a = (float)(item->color >> 24) * scale;
-            }
-            m_pDialog->DrawTextA(item->text, element, &text, false, -1);
-            if (columnCount > 0)
-            {
-                int left = text.left;
-                for (int column = 0; column < columnCount; ++column)
+                rcSel.top = rc.top; rcSel.bottom = rc.bottom;
+                m_pDialog->DrawSprite( pSelElement, &rcSel );
+                m_pDialog->DrawText( pItem->text, pSelElement, &rc );
+                if( columnCount > 0 )
                 {
-                    text.left += columnWidths[column];
-                    m_pDialog->DrawTextA(item->subitems[column], element, &text, false, -1);
+                    left = rc.left;
+                    for( int c = 0; c < columnCount; ++c )
+                    {
+                        rc.left += columnWidths[c];
+                        m_pDialog->DrawText( pItem->subitems[c], pSelElement, &rc );
+                    }
+                    rc.left = left;
                 }
-                text.left = left;
             }
-            OffsetRect(&text, 0, textHeight);
+            else
+            {
+                if( pItem->color )
+                    pElement->FontColor.Current = D3DXCOLOR( pItem->color );
+                m_pDialog->DrawText( pItem->text, pElement, &rc );
+                if( columnCount > 0 )
+                {
+                    left = rc.left;
+                    for( int c = 0; c < columnCount; ++c )
+                    {
+                        rc.left += columnWidths[c];
+                        m_pDialog->DrawText( pItem->subitems[c], pElement, &rc );
+                    }
+                    rc.left = left;
+                }
+            }
+
+            OffsetRect( &rc, 0, textHeight );
         }
     }
-    scrollBar.Render(device, elapsed);
+
+    // Render the scroll bar
+    scrollBar.Render( pd3dDevice, fElapsedTime );
 }
 
 HRESULT CDXUTListBoxDL::OnInit()
