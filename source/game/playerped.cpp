@@ -2068,15 +2068,16 @@ void CPed::GetBoneMatrixById(CMatrix* out, int bone)
 // R5 address to verify
 void CPed::GetBoneMatrix(CMatrix* out, int bone)
 {
-    volatile struct
-    {
-        BYTE* ped;
-        int id;
-    } lookup;
-    lookup.ped = (BYTE*)m_pGamePed;
-    BYTE* entry = *(BYTE**)(lookup.ped + 0x488 + (DWORD)bone * 4);
-    lookup.id = *(int*)(entry + 0x14);
-    GetBoneMatrixById(out, lookup.id);
+    DWORD dwPed = (DWORD)m_pGamePed;
+    int id;
+    // clang-format off
+    _asm mov edi, dwPed
+    _asm mov eax, bone
+    _asm mov edx, [edi + eax * 4 + 0x488]
+    _asm mov eax, [edx + 0x14]
+    _asm mov id, eax
+    // clang-format on
+    GetBoneMatrixById(out, id);
 }
 
 // 0x000abc20
@@ -3099,15 +3100,16 @@ void CPed::SetBoneMatrixById(const CMatrix* matrix, int bone)
 // R5 address to verify
 void CPed::SetBoneMatrix(const CMatrix* matrix, int bone)
 {
-    volatile struct
-    {
-        BYTE* ped;
-        int id;
-    } lookup;
-    lookup.ped = (BYTE*)m_pGamePed;
-    BYTE* entry = *(BYTE**)(lookup.ped + 0x488 + (DWORD)bone * 4);
-    lookup.id = *(int*)(entry + 0x14);
-    SetBoneMatrixById(matrix, lookup.id);
+    DWORD dwPed = (DWORD)m_pGamePed;
+    int id;
+    // clang-format off
+    _asm mov edi, dwPed
+    _asm mov eax, bone
+    _asm mov edx, [edi + eax * 4 + 0x488]
+    _asm mov eax, [edx + 0x14]
+    _asm mov id, eax
+    // clang-format on
+    SetBoneMatrixById(matrix, id);
 }
 
 // 0x000af220
