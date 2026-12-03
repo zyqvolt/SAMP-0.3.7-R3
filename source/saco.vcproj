@@ -174,6 +174,18 @@
 			</File>
 			<File
 				RelativePath="config.cpp">
+				<FileConfiguration
+					Name="Release|Win32">
+					<Tool
+						Name="VCCLCompilerTool"
+						InlineFunctionExpansion="1"/>
+				</FileConfiguration>
+				<FileConfiguration
+					Name="Debug|Win32">
+					<Tool
+						Name="VCCLCompilerTool"
+						InlineFunctionExpansion="1"/>
+				</FileConfiguration>
 			</File>
 			<File
 				RelativePath="config.h">
@@ -195,12 +207,36 @@
 			</File>
 			<File
 				RelativePath="filechecks.cpp">
+				<FileConfiguration
+					Name="Release|Win32">
+					<Tool
+						Name="VCCLCompilerTool"
+						InlineFunctionExpansion="1"/>
+				</FileConfiguration>
+				<FileConfiguration
+					Name="Debug|Win32">
+					<Tool
+						Name="VCCLCompilerTool"
+						InlineFunctionExpansion="1"/>
+				</FileConfiguration>
 			</File>
 			<File
 				RelativePath="filechecks.h">
 			</File>
 			<File
 				RelativePath="filehooks.cpp">
+				<FileConfiguration
+					Name="Release|Win32">
+					<Tool
+						Name="VCCLCompilerTool"
+						InlineFunctionExpansion="1"/>
+				</FileConfiguration>
+				<FileConfiguration
+					Name="Debug|Win32">
+					<Tool
+						Name="VCCLCompilerTool"
+						InlineFunctionExpansion="1"/>
+				</FileConfiguration>
 			</File>
 			<File
 				RelativePath="filehooks.h">
@@ -286,6 +322,18 @@
 			</File>
 			<File
 				RelativePath="gui\downloadwindow.cpp">
+				<FileConfiguration
+					Name="Release|Win32">
+					<Tool
+						Name="VCCLCompilerTool"
+						InlineFunctionExpansion="1"/>
+				</FileConfiguration>
+				<FileConfiguration
+					Name="Debug|Win32">
+					<Tool
+						Name="VCCLCompilerTool"
+						InlineFunctionExpansion="1"/>
+				</FileConfiguration>
 			</File>
 			<File
 				RelativePath="gui\downloadwindow.h">
@@ -681,6 +729,18 @@
 			</File>
 			<File
 				RelativePath="game\task.cpp">
+				<FileConfiguration
+					Name="Release|Win32">
+					<Tool
+						Name="VCCLCompilerTool"
+						InlineFunctionExpansion="1"/>
+				</FileConfiguration>
+				<FileConfiguration
+					Name="Debug|Win32">
+					<Tool
+						Name="VCCLCompilerTool"
+						InlineFunctionExpansion="1"/>
+				</FileConfiguration>
 			</File>
 			<File
 				RelativePath="game\task.h">
@@ -723,6 +783,18 @@
 			</File>
 			<File
 				RelativePath="game\vehicle.cpp">
+				<FileConfiguration
+					Name="Release|Win32">
+					<Tool
+						Name="VCCLCompilerTool"
+						InlineFunctionExpansion="1"/>
+				</FileConfiguration>
+				<FileConfiguration
+					Name="Debug|Win32">
+					<Tool
+						Name="VCCLCompilerTool"
+						InlineFunctionExpansion="1"/>
+				</FileConfiguration>
 			</File>
 			<File
 				RelativePath="game\vehicle.h">
@@ -779,12 +851,14 @@
 					Name="Release|Win32">
 					<Tool
 						Name="VCCLCompilerTool"
+						InlineFunctionExpansion="1"
 						ForcedIncludeFiles="winsock2.h;dxstdafx.h"/>
 				</FileConfiguration>
 				<FileConfiguration
 					Name="Debug|Win32">
 					<Tool
 						Name="VCCLCompilerTool"
+						InlineFunctionExpansion="1"
 						ForcedIncludeFiles="winsock2.h;dxstdafx.h"/>
 				</FileConfiguration>
 			</File>
@@ -902,6 +976,18 @@
 			</File>
 			<File
 				RelativePath="archive\KeyPair.cpp">
+				<FileConfiguration
+					Name="Release|Win32">
+					<Tool
+						Name="VCCLCompilerTool"
+						InlineFunctionExpansion="1"/>
+				</FileConfiguration>
+				<FileConfiguration
+					Name="Debug|Win32">
+					<Tool
+						Name="VCCLCompilerTool"
+						InlineFunctionExpansion="1"/>
+				</FileConfiguration>
 			</File>
 			<File
 				RelativePath="archive\KeyPair.h">
