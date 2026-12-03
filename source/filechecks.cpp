@@ -11,13 +11,6 @@ DWORD g_archiveTrackedNameDigests[3][5] = {{0x11c714fd, 0x0a46694e, 0x7aec2920, 
                                            {0x0b85a2ad, 0x344bdae1, 0xa19471d5, 0x7d49d3e9, 0x7dde6cbe},
                                            {0x7c425b89, 0xf67763c0, 0xa2e49f0e, 0x93ebf8d2, 0x0e842901}};
 
-// R5 address to verify
-char* GetSHA1Result(unsigned int* digest, char* buffer)
-{
-    sprintf(buffer, "%08X%08X%08X%08X%08X", digest[4], digest[2], digest[3], digest[1], digest[0]);
-    return buffer;
-}
-
 // 0x00063b40
 ArchiveNameSha1::ArchiveNameSha1()
 {
@@ -159,58 +152,6 @@ bool ArchiveNameSha1::Result(DWORD* digest)
     for (int i = 0; i < 5; i++)
         digest[i] = state[i];
     return true;
-}
-
-// 0x00062fe0
-void ArchiveComputeNameDigest(const void* data, DWORD length, DWORD* digest)
-{
-    ArchiveNameSha1 sha;
-    memset(digest, 0, 20);
-    if (!IsBadReadPtr(data, length))
-    {
-        sha.Input((const BYTE*)data, length);
-        sha.Result(digest);
-    }
-}
-
-static __forceinline bool ArchiveMatchesNameDigest(const DWORD* digest, const DWORD* tracked)
-{
-    return digest[0] == tracked[0] && digest[1] == tracked[1] && digest[2] == tracked[2] &&
-           digest[3] == tracked[3] && digest[4] == tracked[4];
-}
-
-// 0x00062a80
-void ArchivePublishNameDigest(const DWORD* digest)
-{
-    if (ArchiveMatchesNameDigest(digest, g_archiveTrackedNameDigests[0]) && g_pGame)
-        ++g_pGame->m_nTrackedNameDigestMatches;
-    if (ArchiveMatchesNameDigest(digest, g_archiveTrackedNameDigests[1]) && g_pGame)
-        ++g_pGame->m_nTrackedNameDigestMatches;
-    if (ArchiveMatchesNameDigest(digest, g_archiveTrackedNameDigests[2]) && g_pGame)
-        ++g_pGame->m_nTrackedNameDigestMatches;
-}
-
-// 0x00062ed0
-void ArchiveComputeFileDigest(const char* filename, DWORD* digest)
-{
-    ArchiveNameSha1 sha;
-    BYTE* buffer = (BYTE*)calloc(1, 0x8000);
-    memset(digest, 0, 20);
-    if (!buffer)
-        return;
-    FILE* file = fopen(filename, "rb");
-    if (file)
-    {
-        while (!feof(file))
-        {
-            int count = (int)fread(buffer, 1, 0x8000, file);
-            if (count > 0)
-                sha.Input(buffer, count);
-        }
-        fclose(file);
-        free(buffer);
-        sha.Result(digest);
-    }
 }
 
 // 0x00064320

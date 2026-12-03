@@ -3,10 +3,12 @@
 #include "archive/ArchiveFS.h"
 #include "filechecks.h"
 #include "md5.h"
+#include "main.h"
 
 #include <detours.h>
 
 #include <ctype.h>
+#include <stdio.h>
 #include <string.h>
 // 0x0012df48
 ArchiveFileRecord g_archiveOpenRecords[50];
@@ -369,4 +371,62 @@ HANDLE WINAPI Arch_CreateFileAWithValidation(LPCSTR name, DWORD access, DWORD sh
     if (ArchiveIsIdeOrIplExtension(ArchiveFileExtension((char*)name)))
         ArchiveCheckFileDigest(ArchiveHashLowercaseName(ArchiveLowercaseName(ArchiveFileNameOnly((char*)name))), file);
     return file;
+}
+
+// R5 address to verify
+char* GetSHA1Result(unsigned int* digest, char* buffer)
+{
+    sprintf(buffer, "%08X%08X%08X%08X%08X", digest[4], digest[2], digest[3], digest[1], digest[0]);
+    return buffer;
+}
+
+// 0x00062fe0
+void ArchiveComputeNameDigest(const void* data, DWORD length, DWORD* digest)
+{
+    ArchiveNameSha1 sha;
+    memset(digest, 0, 20);
+    if (IsBadReadPtr(data, length))
+        return;
+    sha.Input((const char*)data, length);
+    sha.Result(digest);
+}
+
+static __forceinline bool ArchiveMatchesNameDigest(const DWORD* digest, const DWORD* tracked)
+{
+    return digest[0] == tracked[0] && digest[1] == tracked[1] && digest[2] == tracked[2] &&
+           digest[3] == tracked[3] && digest[4] == tracked[4];
+}
+
+// 0x00062a80
+void ArchivePublishNameDigest(const DWORD* digest)
+{
+    if (ArchiveMatchesNameDigest(digest, g_archiveTrackedNameDigests[0]) && g_pGame)
+        ++g_pGame->m_nTrackedNameDigestMatches;
+    if (ArchiveMatchesNameDigest(digest, g_archiveTrackedNameDigests[1]) && g_pGame)
+        ++g_pGame->m_nTrackedNameDigestMatches;
+    if (ArchiveMatchesNameDigest(digest, g_archiveTrackedNameDigests[2]) && g_pGame)
+        ++g_pGame->m_nTrackedNameDigestMatches;
+}
+
+// 0x00062ed0
+void ArchiveComputeFileDigest(const char* filename, DWORD* digest)
+{
+    ArchiveNameSha1 sha;
+    BYTE* buffer = (BYTE*)calloc(1, 0x8000);
+    memset(digest, 0, 20);
+    if (!buffer)
+        return;
+    FILE* file = fopen(filename, "rb");
+    if (file)
+    {
+        while (!feof(file))
+        {
+            int count = (int)fread(buffer, 1, 0x8000, file);
+            if (count > 0)
+                sha.Input(buffer, count);
+        }
+        fclose(file);
+        free(buffer);
+        sha.Result(digest);
+    }
 }
