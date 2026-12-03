@@ -5777,13 +5777,13 @@ bool CDXUTIMEEditBox::HandleMouse( UINT uMsg, POINT pt, WPARAM wParam, LPARAM lP
                 // Now generate keypress events to move the comp string cursor
                 // to the click point.  First, if the candidate window is displayed,
                 // send Esc to close it.
-                HWND window = *(HWND*)0x00c97c1c;
+                HWND window = GetGameHwnd();
                 HIMC hImc = _ImmGetContext(window);
                 if( !hImc )
                     return true;
 
                 _ImmNotifyIME( hImc, NI_CLOSECANDIDATE, 0, 0 );
-                window = *(HWND*)0x00c97c1c;
+                window = GetGameHwnd();
                 _ImmReleaseContext(window, hImc);
 
                 switch( GetPrimaryLanguage() )
@@ -5956,7 +5956,7 @@ bool CDXUTIMEEditBox::MsgProc( UINT uMsg, WPARAM wParam, LPARAM lParam )
                 WCHAR wszCompStr[MAX_COMPSTRING_SIZE];
 
                 *trapped = true;
-                HWND window = *(HWND*)0x00c97c1c;
+                HWND window = GetGameHwnd();
                 hImc = _ImmGetContext(window);
                 if( !hImc )
                     break;
@@ -6133,7 +6133,7 @@ bool CDXUTIMEEditBox::MsgProc( UINT uMsg, WPARAM wParam, LPARAM lParam )
                     s_CandList.bShowWindow = true;
                     g_inputImeActivityTick = GetTickCount();
                     *trapped = true;
-                    HWND window = *(HWND*)0x00c97c1c;
+                    HWND window = GetGameHwnd();
                     hImc = _ImmGetContext(window);
                     if( !hImc )
                         break;
@@ -7953,7 +7953,9 @@ CDXUTListBoxDL::CDXUTListBoxDL(CDXUTDialog* parent) : CDXUTControl(0), scrollBar
     selected = -1;
     border = 6;
     margin = 5;
-    columnWidths[0] = columnWidths[1] = columnWidths[2] = 0;
+    columnWidths[0] = 0;
+    columnWidths[1] = 0;
+    columnWidths[2] = 0;
 }
 
 template __declspec(noinline) HRESULT CGrowableArray<DXUTListBoxItemDL*>::SetSize(int);
