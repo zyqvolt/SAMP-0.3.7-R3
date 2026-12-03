@@ -313,32 +313,32 @@ void CVehiclePool::AssignSpecialParams(WORD id, BYTE objective, BYTE locked)
 }
 
 // 0x0001ec00
-WORD CVehiclePool::FindNearestToLocalPlayer()
+int CVehiclePool::FindNearestToLocalPlayer()
 {
-    WORD selected = 0xffff;
     float best = 10000.0f;
-    if (m_nLargestId < 0)
-        return selected;
+    WORD selected = 0xffff;
     WORD id = 0;
-    do
+    if (m_nLargestId >= 0)
     {
-        if (id < 2000 && m_bNotEmpty[id] && stateBD14[id])
+        do
         {
-            CVehicle* vehicle = m_pObjects[id];
-            float distance = vehicle->GetDistanceToLocalPlayer();
-            if (distance < best)
+            if (id < 2000 && m_bNotEmpty[id] && stateBD14[id])
             {
-                best = distance;
-                selected = id;
+                float distance = m_pObjects[id]->GetDistanceToLocalPlayer();
+                if (distance < best)
+                {
+                    best = distance;
+                    selected = id;
+                }
             }
         }
+        while ((int)(WORD)++id <= m_nLargestId);
     }
-    while ((int)(WORD)++id <= m_nLargestId);
     return selected;
 }
 
 // 0x0001ec70
-WORD CVehiclePool::FindNearestToPoint(float x, float y, float z)
+int CVehiclePool::FindNearestToPoint(float x, float y, float z)
 {
     float best = 20000.0f;
     WORD selected = 0xffff;
