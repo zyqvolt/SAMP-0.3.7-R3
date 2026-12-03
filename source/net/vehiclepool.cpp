@@ -69,11 +69,11 @@ WORD CVehiclePool::FindInRay(float maxCameraDistance, const CVector* origin, con
 void CVehiclePool::Process()
 {
     DWORD now = GetTickCount();
-    CLocalPlayer* local = ((CNetGame*)g_pNetGame)->pools->players->local;
     int sent = 0;
+    CLocalPlayer* local = ((CNetGame*)g_pNetGame)->pools->players->local;
+    WORD id = 0;
     if (m_nLargestId < 0)
         return;
-    WORD id = 0;
     do
     {
         if (id < 2000 && m_bNotEmpty[id] == 1)
@@ -87,22 +87,11 @@ void CVehiclePool::Process()
                     Delete(id);
                     goto next_vehicle;
                 }
-                vehicle->SetInvulnerable(vehicle->DriverIsPlayerPed() ? FALSE : TRUE);
-                int destroyed = 0;
-                // clang-format off
-                __asm {
-                    mov ecx,vehicle
-                    call CVehicle::GetHealth
-                    fld dword ptr [g_objectScaleLowerBound]
-                    fucompp
-                    fnstsw ax
-                    test ah,44h
-                    jp health_not_zero
-                    mov destroyed,1
-                health_not_zero:
-                }
-                // clang-format on
-                if (destroyed)
+                if (vehicle->DriverIsPlayerPed())
+                    vehicle->SetInvulnerable(FALSE);
+                else
+                    vehicle->SetInvulnerable(TRUE);
+                if (vehicle->GetHealth() == g_objectScaleLowerBound)
                 {
                     SendDestroyNotification(id);
                     if (!*(DWORD*)(state + 0xdc54 + id * 4))
@@ -112,7 +101,7 @@ void CVehiclePool::Process()
                     }
                     goto next_vehicle;
                 }
-                volatile float distance = vehicle->GetDistanceToLocalPlayer();
+                float distance = vehicle->GetDistanceToLocalPlayer();
                 if (vehicle->GetSubtype() != 4 && distance < g_vehicleMarkerDistance && vehicle->IsSunk())
                 {
                     SendDestroyNotification(id);
@@ -127,15 +116,15 @@ void CVehiclePool::Process()
                     }
                 }
                 BYTE* settings = *(BYTE**)((BYTE*)g_pNetGame + 0x3d5);
-                if (settings[0x2b])
-                {
-                    vehicle->EnableEngine((int)vehicle->GetEngineState() > 0);
-                    vehicle->EnableLights((BYTE)((int)vehicle->GetLightsState() > 0));
-                }
-                else
+                if (!settings[0x2b])
                 {
                     if (vehicle->GetEngineState() == 0xffffffff)
-                        vehicle->EnableEngine(vehicle->HasDriver() ? TRUE : FALSE);
+                    {
+                        if (!vehicle->HasDriver())
+                            vehicle->EnableEngine(FALSE);
+                        else
+                            vehicle->EnableEngine(TRUE);
+                    }
                     else if (vehicle->GetEngineState() == 0)
                         vehicle->EnableEngine(FALSE);
                     else if (vehicle->GetEngineState() == 1)
@@ -143,6 +132,17 @@ void CVehiclePool::Process()
                     if (vehicle->GetLightsState() == 0)
                         vehicle->EnableLights(0);
                     else if (vehicle->GetLightsState() == 1)
+                        vehicle->EnableLights(1);
+                }
+                else
+                {
+                    if ((int)vehicle->GetEngineState() <= 0)
+                        vehicle->EnableEngine(FALSE);
+                    else
+                        vehicle->EnableEngine(TRUE);
+                    if ((int)vehicle->GetLightsState() <= 0)
+                        vehicle->EnableLights(0);
+                    else
                         vehicle->EnableLights(1);
                 }
                 if (vehicle->m_pGameVehicle != m_pGameObjects[id])
