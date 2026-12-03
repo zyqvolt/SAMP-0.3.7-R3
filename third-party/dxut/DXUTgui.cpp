@@ -8022,15 +8022,9 @@ bool CDXUTListBoxDL::HandleKeyboard(UINT message, WPARAM key, LPARAM lparam)
                 items[i]->selected = false;
             if (GetKeyState(VK_SHIFT) < 0)
             {
-                int first = selectionStart, last = selected;
-                if (first > last)
-                {
-                    int swap = first;
-                    first = last;
-                    last = swap;
-                }
-                for (int i = first; i <= last; ++i)
-                    items[i]->selected = true;
+                int nEnd = __max( selectionStart, selected );
+                for( int n = __min( selectionStart, selected ); n <= nEnd; ++n )
+                    items[n]->selected = true;
             }
             else
             {
@@ -8046,132 +8040,218 @@ bool CDXUTListBoxDL::HandleKeyboard(UINT message, WPARAM key, LPARAM lparam)
     return true;
 }
 
-bool CDXUTListBoxDL::HandleMouse(UINT message, POINT point, WPARAM keys, LPARAM lparam)
+bool CDXUTListBoxDL::HandleMouse( UINT uMsg, POINT pt, WPARAM wParam, LPARAM lParam )
 {
-    if (!m_bEnabled || !m_bVisible)
+    if( !m_bEnabled || !m_bVisible )
         return false;
-    if (message == WM_LBUTTONDOWN && !m_bHasFocus)
-        m_pDialog->RequestFocus(this);
-    if (scrollBar.HandleMouse(message, point, keys, lparam))
+
+    // First acquire focus
+    if( WM_LBUTTONDOWN == uMsg )
+        if( !m_bHasFocus )
+            m_pDialog->RequestFocus( this );
+
+    // Let the scroll bar handle it first.
+    if( scrollBar.HandleMouse( uMsg, pt, wParam, lParam ) )
         return true;
-    switch (message)
+
+    switch( uMsg )
     {
         case WM_LBUTTONDOWN:
         case WM_LBUTTONDBLCLK:
-            if (items.GetSize() > 0 && PtInRect(&selectionRect, point))
+            // Check for clicks in the text area
+            if( items.GetSize() > 0 && PtInRect( &selectionRect, pt ) )
             {
-                int clicked = textHeight ? scrollBar.m_nPosition + (point.y - textRect.top) / textHeight : -1;
-                if (clicked < scrollBar.m_nPosition || clicked >= items.GetSize() || clicked >= scrollBar.m_nPosition + scrollBar.m_nPageSize)
-                    return true;
-                SetCapture(DXUTGetHWND());
-                if (message == WM_LBUTTONDBLCLK)
+                // Compute the index of the clicked item
+
+                int nClicked;
+                if( textHeight )
+                    nClicked = scrollBar.GetTrackPos() + ( pt.y - textRect.top ) / textHeight;
+                else
+                    nClicked = -1;
+
+                // Only proceed if the click falls on top of an item.
+
+                if( nClicked >= scrollBar.GetTrackPos() &&
+                    nClicked < (int)items.GetSize() &&
+                    nClicked < scrollBar.GetTrackPos() + scrollBar.GetPageSize() )
                 {
-                    m_pDialog->SendEvent(0x701, true, this);
-                    return true;
-                }
-                selected = clicked;
-                if (!(keys & MK_SHIFT))
-                    selectionStart = clicked;
-                if (style & 1)
-                {
-                    DXUTListBoxItemDL* item = items[clicked];
-                    int modifiers = keys & (MK_SHIFT | MK_CONTROL);
-                    if (modifiers == MK_CONTROL)
-                        item->selected = !item->selected;
-                    else if (modifiers == MK_SHIFT)
+                    SetCapture( DXUTGetHWND() );
+
+                    // If this is a double click, fire off an event and exit
+                    // since the first click would have taken care of the selection
+                    // updating.
+                    if( uMsg == WM_LBUTTONDBLCLK )
                     {
-                        int first = selectionStart, last = clicked;
-                        if (first > last)
+                        m_pDialog->SendEvent( EVENT_LISTBOX_ITEM_DBLCLK, true, this );
+                        return true;
+                    }
+
+                    selected = nClicked;
+                    if( !( wParam & MK_SHIFT ) )
+                        selectionStart = selected;
+
+                    // If this is a multi-selection listbox, update per-item
+                    // selection data.
+
+                    if( style & CDXUTListBox::MULTISELECTION )
+                    {
+                        // Determine behavior based on the state of Shift and Ctrl
+
+                        DXUTListBoxItemDL *pSelItem = items.GetAt( selected );
+                        if( ( wParam & (MK_SHIFT|MK_CONTROL) ) == MK_CONTROL )
                         {
-                            int swap = first;
-                            first = last;
-                            last = swap;
-                        }
-                        for (int i = 0; i < first; ++i)
-                            items[i]->selected = false;
-                        for (int i = last + 1; i < items.GetSize(); ++i)
-                            items[i]->selected = false;
-                        for (int i = first; i <= last; ++i)
-                            items[i]->selected = true;
-                    }
-                    else if (modifiers == (MK_SHIFT | MK_CONTROL))
-                    {
-                        int first = selectionStart, last = clicked;
-                        if (first > last)
+                            // Control click. Reverse the selection of this item.
+
+                            pSelItem->selected = !pSelItem->selected;
+                        } else
+                        if( ( wParam & (MK_SHIFT|MK_CONTROL) ) == MK_SHIFT )
                         {
-                            int swap = first;
-                            first = last;
-                            last = swap;
+                            // Shift click. Set the selection for all items
+                            // from last selected item to the current item.
+                            // Clear everything else.
+
+                            int nBegin = __min( selectionStart, selected );
+                            int nEnd = __max( selectionStart, selected );
+
+                            for( int i = 0; i < nBegin; ++i )
+                            {
+                                DXUTListBoxItemDL *pItem = items.GetAt( i );
+                                pItem->selected = false;
+                            }
+
+                            for( int i = nEnd + 1; i < (int)items.GetSize(); ++i )
+                            {
+                                DXUTListBoxItemDL *pItem = items.GetAt( i );
+                                pItem->selected = false;
+                            }
+
+                            for( int i = nBegin; i <= nEnd; ++i )
+                            {
+                                DXUTListBoxItemDL *pItem = items.GetAt( i );
+                                pItem->selected = true;
+                            }
+                        } else
+                        if( ( wParam & (MK_SHIFT|MK_CONTROL) ) == ( MK_SHIFT|MK_CONTROL ) )
+                        {
+                            // Control-Shift-click.
+
+                            // The behavior is:
+                            //   Set all items from selectionStart to selected to
+                            //     the same state as selectionStart, not including selected.
+                            //   Set selected to selected.
+
+                            int nBegin = __min( selectionStart, selected );
+                            int nEnd = __max( selectionStart, selected );
+
+                            // The two ends do not need to be set here.
+
+                            bool bLastSelected = items.GetAt( selectionStart )->selected;
+                            for( int i = nBegin + 1; i < nEnd; ++i )
+                            {
+                                DXUTListBoxItemDL *pItem = items.GetAt( i );
+                                pItem->selected = bLastSelected;
+                            }
+
+                            pSelItem->selected = true;
+
+                            // Restore selected to the previous value
+                            // This matches the Windows behavior
+
+                            selected = selectionStart;
+                        } else
+                        {
+                            // Simple click.  Clear all items and select the clicked
+                            // item.
+
+
+                            for( int i = 0; i < (int)items.GetSize(); ++i )
+                            {
+                                DXUTListBoxItemDL *pItem = items.GetAt( i );
+                                pItem->selected = false;
+                            }
+
+                            pSelItem->selected = true;
                         }
-                        bool state = items[selectionStart]->selected;
-                        for (int i = first + 1; i < last; ++i)
-                            items[i]->selected = state;
-                        item->selected = true;
-                        selected = selectionStart;
-                    }
-                    else
-                    {
-                        for (int i = 0; i < items.GetSize(); ++i)
-                            items[i]->selected = false;
-                        item->selected = true;
-                    }
+                    }  // End of multi-selection case
+
+                    m_pDialog->SendEvent( EVENT_LISTBOX_SELECTION, true, this );
                 }
-                m_pDialog->SendEvent(0x702, true, this);
+
                 return true;
             }
             break;
+
         case WM_LBUTTONUP:
+        {
             ReleaseCapture();
             drag = false;
-            if (selected < items.GetSize() && selected != -1)
+
+            if( selected < items.GetSize() && selected != -1 )
             {
-                int first = selectionStart, last = selected;
-                if (first > last)
-                {
-                    int swap = first;
-                    first = last;
-                    last = swap;
-                }
-                for (int i = first + 1; i < last; ++i)
-                    items[i]->selected = items[selectionStart]->selected;
+                // Set all items between selectionStart and selected to
+                // the same state as selectionStart
+                int nEnd = __max( selectionStart, selected );
+
+                for( int n = __min( selectionStart, selected ) + 1; n < nEnd; ++n )
+                    items[n]->selected = items[selectionStart]->selected;
                 items[selected]->selected = items[selectionStart]->selected;
-                if (selectionStart != selected)
-                    m_pDialog->SendEvent(0x702, true, this);
+
+                // If selectionStart and selected are not the same,
+                // the user has dragged the mouse to make a selection.
+                // Notify the application of this.
+                if( selectionStart != selected )
+                    m_pDialog->SendEvent( EVENT_LISTBOX_SELECTION, true, this );
             }
-            break;
+            return false;
+        }
+
         case WM_MOUSEMOVE:
-            if (drag)
+            if( drag )
             {
-                int item = textHeight ? scrollBar.m_nPosition + (point.y - textRect.top) / textHeight : -1;
-                if (item >= scrollBar.m_nPosition && item < items.GetSize() && item < scrollBar.m_nPosition + scrollBar.m_nPageSize)
-                    selected = item;
-                else if (item < scrollBar.m_nPosition)
-                {
-                    scrollBar.Scroll(-1);
-                    selected = scrollBar.m_nPosition;
-                }
-                else if (item >= scrollBar.m_nPosition + scrollBar.m_nPageSize)
-                {
-                    scrollBar.Scroll(1);
-                    int last = scrollBar.m_nPosition + scrollBar.m_nPageSize;
-                    if (items.GetSize() < last)
-                        last = items.GetSize();
-                    selected = last - 1;
-                }
+                // Compute the index of the item below cursor
+
+                int nItem;
+                if( textHeight )
+                    nItem = scrollBar.GetTrackPos() + ( pt.y - textRect.top ) / textHeight;
                 else
-                    break;
-                m_pDialog->SendEvent(0x702, true, this);
+                    nItem = -1;
+
+                // Only proceed if the cursor is on top of an item.
+
+                if( nItem >= (int)scrollBar.GetTrackPos() &&
+                    nItem < (int)items.GetSize() &&
+                    nItem < scrollBar.GetTrackPos() + scrollBar.GetPageSize() )
+                {
+                    selected = nItem;
+                    m_pDialog->SendEvent( EVENT_LISTBOX_SELECTION, true, this );
+                } else
+                if( nItem < (int)scrollBar.GetTrackPos() )
+                {
+                    // User drags the mouse above window top
+                    scrollBar.Scroll( -1 );
+                    selected = scrollBar.GetTrackPos();
+                    m_pDialog->SendEvent( EVENT_LISTBOX_SELECTION, true, this );
+                } else
+                if( nItem >= scrollBar.GetTrackPos() + scrollBar.GetPageSize() )
+                {
+                    // User drags the mouse below window bottom
+                    scrollBar.Scroll( 1 );
+                    selected = __min( (int)items.GetSize(), scrollBar.GetTrackPos() + scrollBar.GetPageSize() ) - 1;
+                    m_pDialog->SendEvent( EVENT_LISTBOX_SELECTION, true, this );
+                }
             }
             break;
+
         case WM_MOUSEWHEEL:
         {
-            UINT lines;
-            SystemParametersInfoA(SPI_GETWHEELSCROLLLINES, 0, &lines, 0);
-            int amount = (short)HIWORD(keys) / WHEEL_DELTA * lines;
-            scrollBar.Scroll(-amount);
+            UINT uLines;
+            SystemParametersInfo( SPI_GETWHEELSCROLLLINES, 0, &uLines, 0 );
+            int nScrollAmount = int((short)HIWORD(wParam)) / WHEEL_DELTA * uLines;
+            scrollBar.Scroll( -nScrollAmount );
             return true;
         }
     }
+
     return false;
 }
 
