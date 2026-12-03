@@ -990,6 +990,7 @@
 						<Tool
 							Name="VCCLCompilerTool"
 							BufferSecurityCheck="FALSE"
+							InlineFunctionExpansion="1"
 							ForcedIncludeFiles="windows.h;$(NoInherit)"/>
 					</FileConfiguration>
 					<FileConfiguration
@@ -1009,6 +1010,7 @@
 						<Tool
 							Name="VCCLCompilerTool"
 							BufferSecurityCheck="FALSE"
+							InlineFunctionExpansion="1"
 							ForcedIncludeFiles="windows.h;$(NoInherit)"/>
 					</FileConfiguration>
 					<FileConfiguration
@@ -1074,7 +1076,8 @@
 						Name="Release|Win32">
 						<Tool
 							Name="VCCLCompilerTool"
-							BufferSecurityCheck="FALSE"/>
+							BufferSecurityCheck="FALSE"
+							InlineFunctionExpansion="1"/>
 					</FileConfiguration>
 				</File>
 				<File
@@ -1086,7 +1089,8 @@
 						Name="Release|Win32">
 						<Tool
 							Name="VCCLCompilerTool"
-							BufferSecurityCheck="FALSE"/>
+							BufferSecurityCheck="FALSE"
+							InlineFunctionExpansion="1"/>
 					</FileConfiguration>
 				</File>
 				<File
@@ -1098,7 +1102,8 @@
 						Name="Release|Win32">
 						<Tool
 							Name="VCCLCompilerTool"
-							BufferSecurityCheck="FALSE"/>
+							BufferSecurityCheck="FALSE"
+							InlineFunctionExpansion="1"/>
 					</FileConfiguration>
 				</File>
 				<File
@@ -1110,7 +1115,8 @@
 						Name="Release|Win32">
 						<Tool
 							Name="VCCLCompilerTool"
-							BufferSecurityCheck="FALSE"/>
+							BufferSecurityCheck="FALSE"
+							InlineFunctionExpansion="1"/>
 					</FileConfiguration>
 				</File>
 				<File
@@ -1122,7 +1128,8 @@
 						Name="Release|Win32">
 						<Tool
 							Name="VCCLCompilerTool"
-							BufferSecurityCheck="FALSE"/>
+							BufferSecurityCheck="FALSE"
+							InlineFunctionExpansion="1"/>
 					</FileConfiguration>
 				</File>
 				<File
@@ -1134,7 +1141,8 @@
 						Name="Release|Win32">
 						<Tool
 							Name="VCCLCompilerTool"
-							BufferSecurityCheck="FALSE"/>
+							BufferSecurityCheck="FALSE"
+							InlineFunctionExpansion="1"/>
 					</FileConfiguration>
 				</File>
 				<File
@@ -1146,7 +1154,8 @@
 						Name="Release|Win32">
 						<Tool
 							Name="VCCLCompilerTool"
-							BufferSecurityCheck="FALSE"/>
+							BufferSecurityCheck="FALSE"
+							InlineFunctionExpansion="1"/>
 					</FileConfiguration>
 				</File>
 				<File
@@ -1158,7 +1167,8 @@
 						Name="Release|Win32">
 						<Tool
 							Name="VCCLCompilerTool"
-							BufferSecurityCheck="FALSE"/>
+							BufferSecurityCheck="FALSE"
+							InlineFunctionExpansion="1"/>
 					</FileConfiguration>
 				</File>
 				<File
