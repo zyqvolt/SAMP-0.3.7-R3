@@ -3030,28 +3030,48 @@ void CPed::ApplyClumpAnimation(int mode, DWORD first, DWORD second, DWORD third)
 int CPed::GetBoneCount()
 {
     BYTE* ped = (BYTE*)m_pGamePed;
-    if (!ped || *(DWORD*)ped == 0x863c40)
+    void* rwObject = 0;
+    if (ped && *(DWORD*)ped != 0x863c40)
+        rwObject = *(void**)(ped + 0x18);
+    if (!rwObject)
         return 0;
-    void* clump = *(void**)(ped + 0x18);
-    if (!clump)
-        return 0;
-    // GTA SA virtual address: clump animation hierarchy lookup.
-    BYTE* hierarchy = ((BYTE * (__cdecl*)(void*))0x734a40)(clump);
-    return *(int*)(hierarchy + 4);
+    void* clump = rwObject;
+    DWORD result;
+    // GTA SA virtual address: GetAnimHierarchyFromSkinClump.
+    DWORD dwFunc = 0x734a40;
+    // clang-format off
+    _asm push clump
+    _asm mov edx, dwFunc
+    _asm call edx
+    _asm pop edx
+    _asm mov edx, [eax + 4]
+    _asm mov result, edx
+    // clang-format on
+    return (int)result;
 }
 
 // 0x000aea30
 CMatrix* CPed::GetBoneMatrices()
 {
     BYTE* ped = (BYTE*)m_pGamePed;
-    if (!ped || *(DWORD*)ped == 0x863c40)
+    void* rwObject = 0;
+    if (ped && *(DWORD*)ped != 0x863c40)
+        rwObject = *(void**)(ped + 0x18);
+    if (!rwObject)
         return 0;
-    void* clump = *(void**)(ped + 0x18);
-    if (!clump)
-        return 0;
-    // GTA SA virtual address: clump animation hierarchy lookup.
-    BYTE* hierarchy = ((BYTE * (__cdecl*)(void*))0x734a40)(clump);
-    return *(CMatrix**)(hierarchy + 8);
+    void* clump = rwObject;
+    CMatrix* result;
+    // GTA SA virtual address: GetAnimHierarchyFromSkinClump.
+    DWORD dwFunc = 0x734a40;
+    // clang-format off
+    _asm push clump
+    _asm mov edx, dwFunc
+    _asm call edx
+    _asm pop edx
+    _asm mov edx, [eax + 8]
+    _asm mov result, edx
+    // clang-format on
+    return result;
 }
 
 // 0x000aeb10
@@ -3201,14 +3221,24 @@ int CPed::GetBoneId(int bone)
 DWORD CPed::GetBoneHierarchyFlags()
 {
     BYTE* ped = (BYTE*)m_pGamePed;
-    if (!ped || *(DWORD*)ped == 0x863c40)
+    void* rwObject = 0;
+    if (ped && *(DWORD*)ped != 0x863c40)
+        rwObject = *(void**)(ped + 0x18);
+    if (!rwObject)
         return 0;
-    void* clump = *(void**)(ped + 0x18);
-    if (!clump)
-        return 0;
-    // GTA SA virtual address: clump animation hierarchy lookup.
-    BYTE* hierarchy = ((BYTE * (__cdecl*)(void*))0x734a40)(clump);
-    return *(DWORD*)hierarchy;
+    void* clump = rwObject;
+    DWORD result;
+    // GTA SA virtual address: GetAnimHierarchyFromSkinClump.
+    DWORD dwFunc = 0x734a40;
+    // clang-format off
+    _asm push clump
+    _asm mov edx, dwFunc
+    _asm call edx
+    _asm pop edx
+    _asm mov edx, [eax]
+    _asm mov result, edx
+    // clang-format on
+    return result;
 }
 
 // 0x000aec90
