@@ -485,8 +485,8 @@ void CDialog::Show(int requestId, int style, const char* caption, const char* va
             break;
     }
     bool second = strlen(secondButton) != 0;
-    ((CDXUTStaticDL*)dialog->GetControl(20, 0))->SetText(firstButton);
-    ((CDXUTStaticDL*)dialog->GetControl(21, 0))->SetText(second ? secondButton : g_pedEmptyDanceAnimation);
+    ((CDXUTStatic*)dialog->GetControl(20, 0))->SetText(firstButton);
+    ((CDXUTStatic*)dialog->GetControl(21, 0))->SetText(second ? secondButton : g_pedEmptyDanceAnimation);
     dialog->GetControl(21, 0)->SetVisible(second);
     dialog->SetVisible(true);
     if (type == 1 || type == 3)
@@ -555,8 +555,8 @@ void CDialog::ResetDialogControls(CDXUTDialog* parent)
     list->columnCount = 0;
     ((CDXUTControl*)list)->SetEnabled(false);
     ((CDXUTControl*)list)->SetVisible(false);
-    ((CDXUTDialogDL*)dialog)->AddButton(20, "BUTTON1", 10, 5, buttonWidth, buttonHeight, 0, false, 0);
-    ((CDXUTDialogDL*)dialog)->AddButton(21, "BUTTON2", 110, 5, buttonWidth, buttonHeight, 0, false, 0);
+    dialog->AddButton(20, "BUTTON1", 10, 5, buttonWidth, buttonHeight, 0, false, 0);
+    dialog->AddButton(21, "BUTTON2", 110, 5, buttonWidth, buttonHeight, 0, false, 0);
     dialog->AddIMEEditBox(19, g_pedEmptyDanceAnimation, 10, 175, 570, 40, true, &input);
     if (g_pConfig->GetIntValue("ime"))
     {

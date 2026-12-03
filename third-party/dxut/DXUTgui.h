@@ -1173,39 +1173,11 @@ void InputResetIme();
 #include <windows.h>
 class CDXUTDialog;
 #pragma pack(push, 1)
-class CDXUTDialogDL;
-class CDXUTButtonDL;
 // ANSI factory view of the same parent, not a separately constructed dialog.
 class CDXUTDialogDL
 {
 public:
-    CDXUTButtonDL* GetButton(int id);
-    HRESULT AddButton(int id, const char* text, int x, int y, int width, int height, UINT hotkey = 0, bool isDefault = false, CDXUTButtonDL** created = 0);
-};
-// Native ANSI controls share the established packed SDK base, not its wide text.
-struct CDXUTStaticDL : CDXUTControl
-{
-    char text[260];
-    CDXUTStaticDL(CDXUTDialog* parent);
-    virtual ~CDXUTStaticDL();
-    virtual void Render(IDirect3DDevice9* device, float elapsed);
-    virtual BOOL ContainsPoint(POINT point);
-    HRESULT SetText(const char* text);
-};
-class CDXUTButtonDL : public CDXUTStaticDL
-{
-    friend class CDXUTDialogDL;
-    CDXUTButtonDL(CDXUTDialog* parent);
-
-public:
-    bool pressed;
-    virtual ~CDXUTButtonDL();
-    virtual void Render(IDirect3DDevice9* device, float elapsed);
-    virtual bool HandleKeyboard(UINT message, WPARAM wparam, LPARAM lparam);
-    virtual bool HandleMouse(UINT message, POINT point, WPARAM wparam, LPARAM lparam);
-    virtual bool CanHaveFocus();
-    virtual void OnHotkey();
-    virtual BOOL ContainsPoint(POINT point);
+    CDXUTButton* GetButton(int id);
 };
 // Observed native storage views. Construction, virtual interfaces and rendering
 // remain separate recovery work; these are not the SDK Unicode widget types.
@@ -1266,8 +1238,8 @@ public:
 #pragma pack(pop)
 STATIC_ASSERT(sizeof(DXUTListBoxItemDL) == 0x29e);
 STATIC_ASSERT(sizeof(CDXUTControl) == 0x4d);
-STATIC_ASSERT(sizeof(CDXUTStaticDL) == 0x151);
-STATIC_ASSERT(sizeof(CDXUTButtonDL) == 0x152);
+STATIC_ASSERT(sizeof(CDXUTStatic) == 0x151);
+STATIC_ASSERT(sizeof(CDXUTButton) == 0x152);
 STATIC_ASSERT(offsetof(DXUTListBoxItemDL, data) == 0x284);
 STATIC_ASSERT(sizeof(CDXUTScrollBar) == 0xb2);
 STATIC_ASSERT(sizeof(CDXUTListBoxDL) == 0x158);
