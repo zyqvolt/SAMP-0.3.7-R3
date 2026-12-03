@@ -2902,7 +2902,7 @@ BOOL __stdcall GameNotifyPedDamage(void* response, void* ped)
     if (taken)
     {
         BYTE* localPlayer = *(BYTE**)((BYTE*)players + 0x26);
-        BYTE* protectedObject = *(BYTE**)(localPlayer + 0x2de);
+        BYTE* protectedObject = *(BYTE**)(localPlayer + 0x2da);
         if (protectedObject)
         {
             if (*(void**)(protectedObject + 0x40) == attacker || damage->weapon == 54)
