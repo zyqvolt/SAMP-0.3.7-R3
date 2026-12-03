@@ -834,26 +834,31 @@ void ScrSetPlayerSkin(RPCParameters* parameters)
     CPlayerPool* pool = ((CNetGame*)g_pNetGame)->pools->players;
     if (!pool)
         return;
+
     DWORD id;
     stream.Read(id);
     stream.Read(model);
-    if (!GameIsPedModel(model))
+    const int skin = model;
+    if (!GameIsPedModel(skin))
     {
         if (g_pChat)
-            g_pChat->AddInfoMessage(g_rpcInvalidSkinWarning, model);
+            g_pChat->AddInfoMessage(g_rpcInvalidSkinWarning, skin);
         return;
     }
     if (id == pool->localId)
-        pool->local->m_state.ped->SetModelIndex(model);
+    {
+        CLocalPlayer* local = pool->local;
+        local->m_state.ped->SetModelIndex(skin);
+    }
     else if ((WORD)id < 1004 && pool->connected[(WORD)id])
     {
         CRemotePlayer* remote = pool->GetPlayer((WORD)id);
-        if (remote->m_state.ped && remote->m_state.playerState)
+        if (remote->IsActive())
         {
             remote = pool->GetPlayer((WORD)id);
             CPed* ped = remote->m_state.ped;
             if (ped)
-                ped->SetModelIndex(model);
+                ped->SetModelIndex(skin);
         }
     }
 }
@@ -1559,15 +1564,13 @@ void ScrPutPlayerInVehicle(RPCParameters* parameters)
     stream.Read(id);
     stream.Read(seat);
     CNetGamePools* pools = ((CNetGame*)g_pNetGame)->pools;
-    DWORD ref = pools->vehicles->GetRef((int)id);
+    CVehiclePool* vehicles = pools->vehicles;
+    DWORD ref = vehicles->GetRef(id);
     pools = ((CNetGame*)g_pNetGame)->pools;
     CVehiclePool* pool = pools->vehicles;
     CVehicle* vehicle = id < 2000 && pool->m_bNotEmpty[id] ? pool->m_pObjects[id] : 0;
     if (ref && vehicle)
-    {
-        CPed* ped = g_pGame->GetPlayerPed();
-        ped->PutIntoVehicle(ref, seat);
-    }
+        g_pGame->GetPlayerPed()->PutIntoVehicle(ref, seat);
 }
 
 // 0x00017ff0
@@ -1900,7 +1903,8 @@ void ScrPlaySound(RPCParameters* parameters)
     stream.Read(x);
     stream.Read(y);
     stream.Read(z);
-    g_pGame->m_pAudio->Play(sound, x, y, z);
+    CAudio* audio = g_pGame->m_pAudio;
+    audio->Play(sound, x, y, z);
 }
 
 // 0x0001d3c0
@@ -1944,7 +1948,8 @@ void ScrSetPlayerCameraPosition(RPCParameters* parameters)
     stream.Read(position.x);
     stream.Read(position.y);
     stream.Read(position.z);
-    g_pGame->m_pCamera->Set(position.x, position.y, position.z, 0.0f, 0.0f, 0.0f);
+    CCamera* camera = g_pGame->m_pCamera;
+    camera->Set(position.x, position.y, position.z, 0.0f, 0.0f, 0.0f);
 }
 
 // 0x00019b70
@@ -1961,7 +1966,8 @@ void ScrSetPlayerCameraLookAt(RPCParameters* parameters)
     stream.Read(style);
     if (style < 1 || style > 2)
         style = 2;
-    g_pGame->m_pCamera->PointAt(position.x, position.y, position.z, style);
+    CCamera* camera = g_pGame->m_pCamera;
+    camera->PointAt(position.x, position.y, position.z, style);
 }
 
 // 0x00018080
@@ -2005,10 +2011,12 @@ void ScrSetPlayerPositionFindZ(RPCParameters* parameters)
     stream.Read(position.x);
     stream.Read(position.y);
     stream.Read(position.z);
-    position.z = g_pGame->FindGroundZ(position.x, position.y, position.z) + 1.5f;
+    CGame* game = g_pGame;
+    position.z = game->FindGroundZ(position.x, position.y, position.z) + 1.5f;
     local->m_state.surfingMode = 0;
     local->SetSurfingEntity(0, 0);
-    local->m_state.ped->Teleport(position.x, position.y, position.z);
+    CPed* ped = local->m_state.ped;
+    ped->Teleport(position.x, position.y, position.z);
 }
 
 // 0x00018850

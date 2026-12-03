@@ -3,7 +3,7 @@
 
 #include <stddef.h>
 #include <stdio.h>
-#include <vector>
+#include <DS_List.h>
 #include <windows.h>
 
 #include <static_assert.h>
@@ -435,14 +435,13 @@ public:
     // 0x000b8f20
     bool TriangleHasVertexInBounds(const ModelCollisionTriangle* triangle, const ModelCollisionBounds* bounds);
 };
-typedef std::vector<ModelCollisionTriangle> ModelCollisionTriangleVector;
 struct CModelCollisionNode
 {
     ModelCollisionBounds bounds;
     DWORD unknown18;
     CModelCollisionNode *left, *right;
-    ModelCollisionTriangleVector triangles;
-    // Leaves bounds, unknown18 and vector allocator byte untouched.
+    DataStructures::List<ModelCollisionTriangle> triangles;
+    // Leaves bounds and unknown18 untouched.
     // R5 address to verify
     CModelCollisionNode();
     // R5 address to verify
@@ -497,8 +496,8 @@ STATIC_ASSERT(sizeof(ModelCollisionBounds) == 24);
 STATIC_ASSERT(sizeof(ModelCollisionFaceGroup) == 28);
 STATIC_ASSERT(sizeof(ModelCollisionBox) == 28);
 STATIC_ASSERT(sizeof(ModelCollisionSphere) == 20);
-STATIC_ASSERT(sizeof(ModelCollisionTriangleVector) == 16);
-STATIC_ASSERT(sizeof(CModelCollisionNode) == 0x34);
+STATIC_ASSERT(sizeof(DataStructures::List<ModelCollisionTriangle>) == 12);
+STATIC_ASSERT(sizeof(CModelCollisionNode) == 0x30);
 STATIC_ASSERT(offsetof(CModelCollisionNode, left) == 0x1c);
 STATIC_ASSERT(offsetof(CModelCollisionNode, triangles) == 0x24);
 STATIC_ASSERT(sizeof(CModelCollisionBoxArray) == 8);

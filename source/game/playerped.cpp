@@ -1389,8 +1389,13 @@ void CPed::Kill()
 {
     if (!m_nHandle || !m_pGamePed)
         return;
-    if (HasJetpack())
-        DisableJetpack();
+    BYTE* ped = (BYTE*)m_pGamePed;
+    if (!(*(DWORD*)(ped + 0x46c) & 0x100))
+    {
+        BYTE* task = *(BYTE**)(*(BYTE**)(ped + 0x47c) + 0x10);
+        if (task && *(DWORD*)task == 0x8705c4)
+            DisableJetpack();
+    }
     ExtinguishPedAndVehicleFire();
     CMatrix matrix;
     GetMatrix(&matrix);
@@ -1511,21 +1516,9 @@ void CPed::PutIntoVehicle(int vehicle, int seat)
     if (GetCurrentWeapon() == 46)
         SetArmedWeapon(0, 0);
     BYTE* backend = (BYTE*)GamePoolVehicleGetAt(vehicle);
-    DWORD reject;
-    // clang-format off
-    __asm { fld dword ptr [g_objectScaleLowerBound]
-        mov eax,backend
-        fld dword ptr [eax+0x4c0]
-        fucompp
-        fnstsw ax
-        test ah,0x44
-        setnp al
-        movzx eax,al
-        mov reject,eax
-    }
-    // clang-format on
-    // GTA SA virtual address: excluded vehicle vtable0x00863c40.
-    if (reject || *(DWORD*)backend == 0x863c40) return;
+    // GTA SA virtual address: excluded vehicle vtable.
+    if (*(float*)(backend + 0x4c0) == g_objectScaleLowerBound || *(DWORD*)backend == 0x863c40)
+        return;
     if ((GameGetVehicleSubtype(backend) == 1 || GameGetVehicleSubtype(backend) == 2) && seat > (int)*(backend + 0x488))
         return;
     if (seat == 0)
@@ -1590,33 +1583,43 @@ BOOL CPed::ApplyStuff()
 // 0x000af5d0
 WORD CPed::GetKeys(WORD* leftRight, WORD* upDown)
 {
+    DWORD bits = 0;
     KeyPad* keys = KeyStuff::GetInternalKeys();
     *leftRight = keys->keys1[0];
     *upDown = keys->keys1[1];
     short horizontal = (short)keys->keys1[2];
-    short vertical = (short)keys->keys1[3];
-    DWORD bits = 0;
     if (horizontal > 0)
-        bits |= 0x4000;
+        bits |= 1;
+    bits <<= 1;
     if (horizontal < 0)
-        bits |= 0x2000;
+        bits |= 1;
+    bits <<= 1;
+    short vertical = (short)keys->keys1[3];
     if (vertical > 0)
-        bits |= 0x1000;
+        bits |= 1;
+    bits <<= 1;
     if (vertical < 0)
-        bits |= 0x0800;
+        bits |= 1;
+    bits <<= 1;
     if (keys->keys1[21])
-        bits |= 0x0400;
+        bits |= 1;
+    bits <<= 1;
     if (keys->keys1[19])
-        bits |= 0x0200;
+        bits |= 1;
+    bits <<= 1;
     BYTE* backend = (BYTE*)m_pGamePed;
     if (backend && (*(volatile DWORD*)(backend + 0x46c) & 0x100) && keys->keys1[5])
-        bits |= 0x0100;
+        bits |= 1;
+    bits <<= 1;
     if (keys->keys1[6])
-        bits |= 0x0080;
+        bits |= 1;
+    bits <<= 1;
     if (backend && (*(volatile DWORD*)(backend + 0x46c) & 0x100) && keys->keys1[7])
-        bits |= 0x0040;
+        bits |= 1;
+    bits <<= 1;
     if (keys->keys1[14])
-        bits |= 0x0020;
+        bits |= 1;
+    bits <<= 1;
     BOOL suppress = FALSE;
     if (backend && !(*(volatile DWORD*)(backend + 0x46c) & 0x100))
     {
@@ -1626,9 +1629,11 @@ WORD CPed::GetKeys(WORD* leftRight, WORD* upDown)
         suppress = task && *(DWORD*)task == 0x8705c4;
     }
     if (!suppress && keys->keys1[15])
-        bits |= 0x0010;
+        bits |= 1;
+    bits <<= 1;
     if (keys->keys1[16])
-        bits |= 0x0008;
+        bits |= 1;
+    bits <<= 1;
     BOOL fire = TRUE;
     if (backend)
     {
@@ -1643,11 +1648,13 @@ WORD CPed::GetKeys(WORD* leftRight, WORD* upDown)
         }
     }
     if (fire && keys->keys1[17])
-        bits |= 0x0004;
+        bits |= 1;
+    bits <<= 1;
     if (keys->keys1[18])
-        bits |= 0x0002;
+        bits |= 1;
+    bits <<= 1;
     if (keys->keys1[4])
-        bits |= 0x0001;
+        bits |= 1;
     return (WORD)bits;
 }
 
@@ -1897,8 +1904,23 @@ BOOL CPed::HasAccessory()
 // 0x000b0ab0
 void CPed::DeleteAllAccessories()
 {
-    for (int i = 0; i < 10; ++i)
-        DeleteAccessory(i);
+    int i = 0;
+    BOOL* occupied = m_accessoryOccupied;
+    PedAccessoryState* state = m_accessoryInfo;
+    for (; i < 10; ++i, ++occupied, ++state)
+    {
+        if (i < 0 || i >= 10 || *occupied != 1)
+            continue;
+        const size_t objectOffset = offsetof(CPed, m_accessoryObjects) - offsetof(CPed, m_accessoryOccupied);
+        void*& object = *(void**)((BYTE*)occupied + objectOffset);
+        if (object)
+        {
+            delete (CEntity*)object;
+            object = 0;
+        }
+        memset(state, 0, sizeof(m_accessoryInfo[i]));
+        *occupied = 0;
+    }
 }
 
 // 0x000adc00
@@ -2187,13 +2209,17 @@ CPed::CPed(BYTE player, int model, float x, float y, float z, float rotation)
     m_arrow = 0;
     m_parachuteObject = 0;
     m_bUsingCellphone = 0;
-    m_danceStyle = 0;
+    m_lastDanceMove = 0;
     m_dancing = 0;
     m_bUrinating = 0;
     m_bDancing = 0;
-    m_lastDanceMove = 0;
+    m_danceStyle = 0;
     SetModelIndex(model);
-    ForceRotation(rotation);
+    if (m_pGamePed && GamePoolPedGetAt(m_nHandle))
+    {
+        *(float*)((BYTE*)m_pGamePed + 0x55c) = GameHeadingToRadians(rotation);
+        *(float*)((BYTE*)m_pGamePed + 0x558) = GameHeadingToRadians(rotation);
+    }
     KeyStuff::ResetKeys(m_nPlayerNumber);
     m_stuffType = 0;
     m_stuffObject = 0;
@@ -2205,17 +2231,9 @@ CPed::CPed(BYTE player, int model, float x, float y, float z, float rotation)
     memset(m_bulletData, 0, 44);
     CMatrix matrix;
     GetMatrix(&matrix);
-    memcpy(&matrix.position.x, &x, 4);
-    memcpy(&matrix.position.y, &y, 4);
-    float pz = z, liftedZ;
-    // clang-format off
-    __asm {
-        fld pz
-        fadd g_pedSpawnLift
-        fstp liftedZ
-    }
-    // clang-format on
-    memcpy(&matrix.position.z, &liftedZ, 4);
+    matrix.position.x = x;
+    matrix.position.y = y;
+    matrix.position.z = z + g_pedSpawnLift;
     SetMatrix(matrix);
     for (int i = 0; i < 10; i++)
     {
@@ -2259,49 +2277,74 @@ void CPed::AddAccessory(int index, const PedAccessoryState* info)
 // 0x000ac850
 BYTE CPed::GetDeathInfo(WORD* killer)
 {
-    if (g_pNetGame)
+    CNetGame* game = (CNetGame*)g_pNetGame;
+    if (!game)
     {
-        BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-        CVehiclePool* vehicles = *(CVehiclePool**)(pools + 0x0);
-        CPlayerPool* players = *(CPlayerPool**)(pools + 4);
+        *killer = 0xffff;
+        return 0xff;
+    }
+    {
+        CNetGamePools* pools = game->pools;
+        CVehiclePool* vehicles = pools->vehicles;
+        CPlayerPool* players = pools->players;
         BYTE* ped = (BYTE*)m_pGamePed;
         if (ped)
         {
             BYTE reason = ped[0x760];
+            if (reason < 43 || reason == 50 || reason == 51)
+            {
+                void* damager = *(void**)(ped + 0x764);
+                if (damager)
+                {
+                    WORD id = players->Find(damager);
+                    if (id == 0xffff && vehicles->Find(*(void**)((BYTE*)m_pGamePed + 0x764)) != 0xffff)
+                    {
+                        BYTE* vehicle = *(BYTE**)((BYTE*)m_pGamePed + 0x764);
+                        id = players->Find(*(void**)(vehicle + 0x460));
+                    }
+                    if (id != 0xffff)
+                    {
+                        *killer = id;
+                        return reason;
+                    }
+                }
+                *killer = 0xffff;
+                return 0xff;
+            }
             if (reason == 53)
             {
                 *killer = 0xffff;
                 return reason;
             }
-            bool direct = reason < 43 || reason == 50 || reason == 51;
-            if (direct || reason == 49 || reason == 54)
+            if (reason == 49)
+            {
+                void* damager = *(void**)(ped + 0x764);
+                if (damager && vehicles->Find(damager) != 0xffff)
+                {
+                    BYTE* vehicle = *(BYTE**)((BYTE*)m_pGamePed + 0x764);
+                    WORD id = players->Find(*(void**)(vehicle + 0x460));
+                    if (id != 0xffff)
+                    {
+                        *killer = id;
+                        return reason;
+                    }
+                }
+            }
+            else if (reason == 54)
             {
                 void* damager = *(void**)(ped + 0x764);
                 if (damager)
                 {
-                    if (direct)
-                    {
-                        WORD id = players->Find(damager);
-                        if (id != 0xffff)
-                        {
-                            *killer = id;
-                            return reason;
-                        }
-                        damager = *(void**)((BYTE*)m_pGamePed + 0x764);
-                    }
-                    if (vehicles->Find(damager) != 0xffff)
-                    {
-                        BYTE* vehicle = *(BYTE**)((BYTE*)m_pGamePed + 0x764);
-                        WORD id = players->Find(*(void**)(vehicle + 0x460));
-                        if (id != 0xffff)
-                        {
-                            *killer = id;
-                            return reason;
-                        }
-                    }
-                    else if (reason == 54)
+                    if (vehicles->Find(damager) == 0xffff)
                     {
                         *killer = 0xffff;
+                        return 54;
+                    }
+                    BYTE* vehicle = *(BYTE**)((BYTE*)m_pGamePed + 0x764);
+                    WORD id = players->Find(*(void**)(vehicle + 0x460));
+                    if (id != 0xffff)
+                    {
+                        *killer = id;
                         return reason;
                     }
                 }
@@ -2467,46 +2510,46 @@ void CPed::GiveStuff(int type)
         DropStuff();
     CMatrix matrix;
     GetMatrix(&matrix);
-    int model;
-    double x, y, z;
     if (type == 4)
     {
-        model = 1485;
-        x = g_pedParachuteZero;
-        y = g_pedParachuteZero;
-        z = g_pedParachuteZero;
-    }
-    else if (type == 1)
-    {
-        model = 1543;
-        x = g_pedStuffOffset1X;
-        y = g_pedStuffOffset1Y;
-        z = g_pedStuffOffset1Z;
-    }
-    else if (type == 2)
-    {
-        model = 1486;
-        x = g_pedStuffOffset1X;
-        y = g_pedStuffOffset1Y;
-        z = g_pedStuffOffset2Z;
-    }
-    else if (type == 3)
-    {
-        model = 1546;
-        x = g_pedStuffOffset3X;
-        y = g_pedStuffOffset3Y;
-        z = g_pedStuffOffset3Z;
-    }
-    else
-        return;
-    Scripting::ProcessCommand(&g_pedBehaviorCreateObjectCommand, model, (double)matrix.position.x, (double)matrix.position.y, (double)matrix.position.z, &m_stuffObject);
-    if (!GamePoolObjectGetAt(m_stuffObject))
-    {
-        m_stuffObject = 0;
+        Scripting::ProcessCommand(&g_pedBehaviorCreateObjectCommand, 1485, (double)matrix.position.x, (double)matrix.position.y, (double)matrix.position.z, &m_stuffObject);
+        if (!GamePoolObjectGetAt(m_stuffObject))
+            goto clearObject;
+        Scripting::ProcessCommand(&g_pedDropStuff, m_nHandle, m_stuffObject, g_pedParachuteZero, g_pedParachuteZero, g_pedParachuteZero, 6, 16, g_pedNullAnimation, g_pedNullAnimation, -1);
+        m_stuffType = 4;
         return;
     }
-    Scripting::ProcessCommand(&g_pedDropStuff, m_nHandle, m_stuffObject, x, y, z, 6, 16, g_pedNullAnimation, g_pedNullAnimation, -1);
-    m_stuffType = type;
+    if (type == 1)
+    {
+        Scripting::ProcessCommand(&g_pedBehaviorCreateObjectCommand, 1543, (double)matrix.position.x, (double)matrix.position.y, (double)matrix.position.z, &m_stuffObject);
+        if (!GamePoolObjectGetAt(m_stuffObject))
+            goto clearObject;
+        Scripting::ProcessCommand(&g_pedDropStuff, m_nHandle, m_stuffObject, g_pedStuffOffset1X, g_pedStuffOffset1Y, g_pedStuffOffset1Z, 6, 16, g_pedNullAnimation, g_pedNullAnimation, -1);
+        m_stuffType = 1;
+        return;
+    }
+    if (type == 2)
+    {
+        Scripting::ProcessCommand(&g_pedBehaviorCreateObjectCommand, 1486, (double)matrix.position.x, (double)matrix.position.y, (double)matrix.position.z, &m_stuffObject);
+        if (!GamePoolObjectGetAt(m_stuffObject))
+            goto clearObject;
+        Scripting::ProcessCommand(&g_pedDropStuff, m_nHandle, m_stuffObject, g_pedStuffOffset1X, g_pedStuffOffset1Y, g_pedStuffOffset2Z, 6, 16, g_pedNullAnimation, g_pedNullAnimation, -1);
+        m_stuffType = 2;
+        return;
+    }
+    if (type == 3)
+    {
+        Scripting::ProcessCommand(&g_pedBehaviorCreateObjectCommand, 1546, (double)matrix.position.x, (double)matrix.position.y, (double)matrix.position.z, &m_stuffObject);
+        if (!GamePoolObjectGetAt(m_stuffObject))
+            goto clearObject;
+        Scripting::ProcessCommand(&g_pedDropStuff, m_nHandle, m_stuffObject, g_pedStuffOffset3X, g_pedStuffOffset3Y, g_pedStuffOffset3Z, 6, 16, g_pedNullAnimation, g_pedNullAnimation, -1);
+        m_stuffType = 3;
+        return;
+    }
+    return;
+
+clearObject:
+    m_stuffObject = 0;
 }
 
 // Raw quaternion DWORDs from the native animation-frame tables.
@@ -3575,22 +3618,35 @@ BOOL CPed::FireWeapon()
         AimStuff::ApplyPlayerSkills(m_nPlayerNumber);
     }
     g_pedFiringContext = this;
-    g_pedFiringData = *(DWORD*)(m_bulletData + 44) ? m_bulletData : 0;
-    CVector origin = {0, 0, 0}, muzzle = {0, 0, 0};
+    BYTE* firingData = 0;
+    if (*(DWORD*)(m_bulletData + 44))
+        firingData = m_bulletData;
+    g_pedFiringData = firingData;
+    CVector muzzle = {0, 0, 0}, origin = {0, 0, 0};
     DWORD weapon;
-    bool sniper = false;
-    if (m_pGamePed && GamePoolPedGetAt(m_nHandle))
+    if (IsPedValid(this))
     {
         Scripting::ProcessCommand(&g_pedGetCurrentWeaponCommand, m_nHandle, &weapon);
-        sniper = (BYTE)weapon == 34;
+        const BYTE weaponId = (BYTE)weapon;
+        if (weaponId == 34)
+        {
+            BYTE* ped = (BYTE*)m_pGamePed;
+            if (ped)
+                GameWeaponFireSniper(ped + 0x5a0 + ped[0x718] * 0x1c, ped);
+            else
+                GameWeaponFireSniper(0, ped);
+            goto restoreAim;
+        }
     }
-    if (sniper)
-        GameWeaponFireSniper(GetCurrentWeaponSlot(), m_pGamePed);
-    else
+    GetWeaponAimOffsets(0, &origin, &muzzle);
     {
-        GetWeaponAimOffsets(0, &origin, &muzzle);
-        GameWeaponFireInstantHit(GetCurrentWeaponSlot(), m_pGamePed, &origin, &muzzle, 0, 0, 0, 0, 1);
+        BYTE* ped = (BYTE*)m_pGamePed;
+        void* slot = 0;
+        if (ped)
+            slot = ped + 0x5a0 + ped[0x718] * 0x1c;
+        GameWeaponFireInstantHit(slot, ped, &origin, &muzzle, 0, 0, 0, 0, 1);
     }
+restoreAim:
     g_pedFiringContext = 0;
     g_pedFiringData = 0;
     if (m_nPlayerNumber)

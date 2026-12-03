@@ -166,14 +166,17 @@ int CModelFileStream::Decompress(DWORD outputLength)
     {
         if (owned)
             free(data);
-        length = outputLength;
+        const DWORD decodedLength = outputLength;
         data = scratch;
+        length = decodedLength;
         owned = 1;
         compressed = 0;
-        return result;
     }
-    free(scratch);
-    compressed = 1;
+    else
+    {
+        free(scratch);
+        compressed = 1;
+    }
     return result;
 }
 
@@ -394,13 +397,15 @@ CModelFileChunk* CTxdFile::ReadChunk(CModelFileStream* input)
 // 0x000bc450
 DWORD CTxdFile::ReadStructure(CModelFileChunk* chunk)
 {
-    if (structure)
-        return 0;
-    structure = chunk;
-    DWORD count = 0;
-    chunk->stream.Read(&count, 2);
-    textureCount = (WORD)count;
-    return 1;
+    if (!structure)
+    {
+        structure = chunk;
+        DWORD count = 0;
+        chunk->stream.Read(&count, 2);
+        textureCount = (WORD)count;
+        return 1;
+    }
+    return 0;
 }
 
 // 0x000bc490
@@ -468,13 +473,9 @@ DWORD CTxdFile::ReadChildren(CModelFileChunk* parent)
     CModelFileChunk* chunk = ReadChunk(input);
     while (chunk)
     {
-        if (chunk->type == 1)
+        switch (chunk->type)
         {
-            if (!ReadStructure(chunk))
-                delete chunk;
-        }
-        else if (chunk->type == 0x15)
-        {
+        case 0x15:
             if (!ReadTexture(chunk))
             {
                 delete chunk;
@@ -482,10 +483,18 @@ DWORD CTxdFile::ReadChildren(CModelFileChunk* parent)
                     error = 0xd2f2;
                 return 0;
             }
-            // Native retains successful texture chunks without publishing a pointer.
+            break;
+        case 1:
+        {
+            DWORD (CTxdFile::*readStructure)(CModelFileChunk*) = &CTxdFile::ReadStructure;
+            if ((this->*readStructure)(chunk))
+                break;
+            // Fall through to release an unretained chunk.
         }
-        else
+        default:
             delete chunk;
+            break;
+        }
         chunk = ReadChunk(input);
     }
     return 1;
@@ -582,38 +591,58 @@ DWORD CDffFile::ReadChildren(CModelFileChunk* parent)
     CModelFileChunk* chunk = ReadChunk(input);
     while (chunk)
     {
-        DWORD retained = 0, failure = 0;
         switch (chunk->type)
         {
-            case 1:
-                retained = StoreStructure(chunk);
-                break;
-            case 3:
-                retained = StoreExtension(chunk);
-                break;
-            case 14:
-                retained = StoreFrames(chunk);
-                if (!retained)
-                    failure = 0xabf0;
-                break;
-            case 20:
-                retained = StoreAtomic(chunk);
-                if (!retained)
-                    failure = 0xabf1;
-                break;
-            case 26:
-                retained = StoreGeometryList(chunk);
-                if (!retained)
-                    failure = 0xabef;
-                break;
-        }
-        if (!retained)
-            delete chunk;
-        if (failure)
+        case 1:
         {
-            if (!error)
-                error = failure;
-            return 0;
+            DWORD (CDffFile::*store)(CModelFileChunk*) = &CDffFile::StoreStructure;
+            if (!(this->*store)(chunk))
+                delete chunk;
+            break;
+        }
+        default:
+            delete chunk;
+            break;
+        case 14:
+        {
+            DWORD (CDffFile::*store)(CModelFileChunk*) = &CDffFile::StoreFrames;
+            if (!(this->*store)(chunk))
+            {
+                delete chunk;
+                SetError(0xabf0);
+                return 0;
+            }
+            break;
+        }
+        case 26:
+        {
+            DWORD (CDffFile::*store)(CModelFileChunk*) = &CDffFile::StoreGeometryList;
+            if (!(this->*store)(chunk))
+            {
+                delete chunk;
+                SetError(0xabef);
+                return 0;
+            }
+            break;
+        }
+        case 3:
+        {
+            DWORD (CDffFile::*store)(CModelFileChunk*) = &CDffFile::StoreExtension;
+            if (!(this->*store)(chunk))
+                delete chunk;
+            break;
+        }
+        case 20:
+        {
+            DWORD (CDffFile::*store)(CModelFileChunk*) = &CDffFile::StoreAtomic;
+            if (!(this->*store)(chunk))
+            {
+                delete chunk;
+                SetError(0xabf1);
+                return 0;
+            }
+            break;
+        }
         }
         chunk = ReadChunk(input);
     }
@@ -1656,24 +1685,23 @@ bool CModelGeometry::Read(CModelFileStream* input, WORD version)
 // R5 address to verify
 DWORD CDffFile::ReadGeometries()
 {
-    if (!geometryList)
+    CModelFileChunk* list = geometryList;
+    if (!list)
         return 0;
-    geometryList->stream.position = 0;
-    geometryList->stream.ended = 0;
+    list->stream.Reset();
     DWORD header[3];
     geometryList->stream.Read(header, 12);
     if (header[0] != 1 || header[1] != 4)
     {
-        if (!error)
-            error = 0xabe7;
+        SetError(0xabe7);
         return 0;
     }
-    DWORD count = 0;
-    geometryList->stream.Read(&count, 4);
+    const DWORD count = geometryList->stream.ReadDword();
+    printf("[geometry:info] Geometry list contains %u geometries\n", count);
     if (count != 1)
     {
-        if (!error)
-            error = 0xabe6;
+        printf("[geometry:error] Only a clump with 1 geometry is supported\n");
+        SetError(0xabe6);
         return 0;
     }
     CModelFileChunk* chunk = ReadChunk(&geometryList->stream);
@@ -1681,15 +1709,16 @@ DWORD CDffFile::ReadGeometries()
     {
         if (chunk->type == 15)
         {
-            chunk->stream.Read(header, 12);
+            CModelFileStream* stream = &chunk->stream;
+            stream->Read(header, 12);
             if (header[0] == 1)
             {
                 CModelGeometry* geometry = new CModelGeometry;
-                if (!geometry->Read(&chunk->stream, chunk->version))
+                if (!geometry->Read(stream, chunk->version))
                 {
-                    if (!error)
-                        error = geometry->error;
-                    detail = geometry->detail;
+                    printf("[info] Read geometry failed error = %u\n", geometry->error);
+                    SetError(geometry->GetError());
+                    detail = geometry->GetDetail();
                     delete geometry;
                     return 0;
                 }
@@ -2386,7 +2415,7 @@ void CModelCollisionNode::CountLeaves(DWORD* count)
         right->CountLeaves(count);
         return;
     }
-    if (triangles.size() > 0)
+    if (triangles.Size() > 0)
         ++*count;
 }
 
@@ -2399,17 +2428,17 @@ void CModelCollisionNode::WriteLeaves(CModelCollisionFile* file)
         node->left->WriteLeaves(file);
         node = node->right;
     }
-    if (node->triangles.empty())
+    if (node->triangles.Size() == 0)
         return;
     BYTE* state = file->nativeState;
     ModelCollisionFaceGroup* groups = *(ModelCollisionFaceGroup**)(state + 0x98);
     DWORD group = *(DWORD*)(state + 0x9c);
     groups[group].first = (WORD) * (DWORD*)(state + 0x8c);
-    groups[group].last = (WORD)(groups[group].first + node->triangles.size() - 1);
+    groups[group].last = (WORD)(groups[group].first + node->triangles.Size() - 1);
     ModelCollisionVertex* vertices = *(ModelCollisionVertex**)(state + 0x90);
     ModelCollisionVertex minimum = vertices[node->triangles[0].vertices[0]];
     ModelCollisionVertex maximum = vertices[node->triangles[0].vertices[0]];
-    for (DWORD i = 0; i < node->triangles.size(); ++i)
+    for (DWORD i = 0; i < node->triangles.Size(); ++i)
     {
         ModelCollisionTriangle* output = *(ModelCollisionTriangle**)(state + 0x88);
         memcpy(output + *(DWORD*)(state + 0x8c) + i, &node->triangles[i], 8);
@@ -2431,7 +2460,7 @@ void CModelCollisionNode::WriteLeaves(CModelCollisionFile* file)
         (*(ModelCollisionFaceGroup**)(state + 0x98))[*(DWORD*)(state + 0x9c)].bounds.maximum[axis] = maximum.values[axis] * g_modelCollisionVertexInvScale;
     }
     ++*(DWORD*)(state + 0x9c);
-    *(DWORD*)(state + 0x8c) += node->triangles.size();
+    *(DWORD*)(state + 0x8c) += node->triangles.Size();
 }
 
 // R5 address to verify
@@ -2466,19 +2495,17 @@ void CModelCollisionNode::Split(CModelCollisionFile* file)
         fstp dword ptr [eax]
     }
     // clang-format on
-    for (DWORD i = 0; i < triangles.size(); ++i)
+    for (DWORD i = 0; i < triangles.Size(); ++i)
     {
         if (file->TriangleHasVertexInBounds(&triangles[i], &left->bounds))
-            left->triangles.push_back(triangles[i]);
+            left->triangles.Insert(triangles[i]);
         else
-            right->triangles.push_back(triangles[i]);
+            right->triangles.Insert(triangles[i]);
     }
-    // Native releases capacity as well as elements, with delete before pointer clear.
-    triangles.~ModelCollisionTriangleVector();
-    new (&triangles) ModelCollisionTriangleVector;
-    if (left->triangles.size() > 80)
+    triangles.Clear();
+    if (left->triangles.Size() > 80)
         left->Split(file);
-    if (right->triangles.size() > 80)
+    if (right->triangles.Size() > 80)
         right->Split(file);
 }
 
@@ -2487,7 +2514,7 @@ DWORD CModelCollisionFile::BuildFaceGroups()
 {
     CModelCollisionNode root;
     for (DWORD i = 0; i < *(DWORD*)(nativeState + 0x8c); ++i)
-        root.triangles.push_back((*(ModelCollisionTriangle**)(nativeState + 0x88))[i]);
+        root.triangles.Insert((*(ModelCollisionTriangle**)(nativeState + 0x88))[i]);
     memcpy(&root.bounds.maximum, nativeState + 0x2c, 12);
     memcpy(&root.bounds.minimum, nativeState + 0x20, 12);
     root.Split(this);
@@ -2497,7 +2524,7 @@ DWORD CModelCollisionFile::BuildFaceGroups()
         root.left->CountLeaves(&count);
         root.right->CountLeaves(&count);
     }
-    else if (root.triangles.size() > 0)
+    else if (root.triangles.Size() > 0)
         count = 1;
     *(void**)(nativeState + 0x98) = calloc(count, 28);
     *(DWORD*)(nativeState + 0x9c) = 0;
