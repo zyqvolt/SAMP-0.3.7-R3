@@ -1670,9 +1670,10 @@ void ScrInitMenu(RPCParameters* parameters)
     // The original also checks menu ID 128.
     if (id <= 128 && pool->active[id])
         pool->Delete(id);
-    CMenu* menu = pool->Create(id, text, x, y, (BYTE)((BYTE)twoColumns + 1), width1, width2, interaction);
+    CMenu* menu = pool->Create(id, x, y, (BYTE)((BYTE)twoColumns + 1), width1, width2, interaction);
     if (menu)
     {
+        menu->SetTitle(text);
         stream.Read(text, 32);
         menu->SetColumnTitle(0, text);
         BYTE count;

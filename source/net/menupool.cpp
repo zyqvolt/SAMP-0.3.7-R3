@@ -36,7 +36,7 @@ CMenuPool::CMenuPool()
 }
 
 // 0x00007eb0
-CMenu* CMenuPool::Create(BYTE id, const char* title, float x, float y, BYTE columns, float width1, float width2, const void* interaction)
+CMenu* CMenuPool::Create(BYTE id, float x, float y, BYTE columns, float width1, float width2, const void* interaction)
 {
     if (menus[id])
     {
@@ -44,7 +44,7 @@ CMenu* CMenuPool::Create(BYTE id, const char* title, float x, float y, BYTE colu
         menus[id] = 0;
     }
     active[id] = 0;
-    CMenu* menu = new CMenu(title, x, y, columns, width1, width2, interaction);
+    CMenu* menu = new CMenu(x, y, columns, width1, width2, interaction);
     if (menu)
     {
         active[id] = 1;
