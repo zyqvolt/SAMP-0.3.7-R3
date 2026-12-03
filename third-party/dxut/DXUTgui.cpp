@@ -4545,24 +4545,32 @@ void CDXUTEditBox::OnFocusIn()
 
 
 //--------------------------------------------------------------------------------------
-bool CDXUTEditBox::MsgProc( UINT message, WPARAM wparam, LPARAM lparam )
+bool CDXUTEditBox::MsgProc( UINT uMsg, WPARAM wParam, LPARAM lParam )
 {
-    (void)lparam;
     if( !m_bEnabled || !m_bVisible )
         return false;
-    if(message == WM_KEYUP )
+
+    switch( uMsg )
     {
-        if(wparam != VK_RETURN)
-            return false;
-        m_pDialog->SendEvent(EVENT_EDITBOX_STRING, true, this);
-        return true;
-    }
-    if (message != WM_CHAR)
-        return false;
-    WCHAR value = (WCHAR)wparam;
-    switch (value )
+        // SA-MP: Enter is handled on key up
+        case WM_KEYUP:
+            if( wParam == VK_RETURN )
             {
+                m_pDialog->SendEvent( EVENT_EDITBOX_STRING, true, this );
+                return true;
+            }
+            break;
+
+        case WM_CHAR:
+        {
+            WCHAR wChar = (WCHAR)wParam;
+            switch( wChar )
+            {
+                // Backspace
                 case VK_BACK:
+                {
+                    // If there's a selection, treat this
+                    // like a delete key.
                     if( m_nCaret != m_nSelStart )
                     {
                         DeleteSelectionText();
@@ -4571,6 +4579,7 @@ bool CDXUTEditBox::MsgProc( UINT message, WPARAM wparam, LPARAM lparam )
                     else
                     if( m_nCaret > 0 )
                     {
+                        // Move the caret, then delete the char.
                         PlaceCaret( m_nCaret - 1 );
                         m_nSelStart = m_nCaret;
                         m_Buffer.RemoveChar( m_nCaret );
@@ -4578,21 +4587,32 @@ bool CDXUTEditBox::MsgProc( UINT message, WPARAM wparam, LPARAM lparam )
                     }
                     ResetCaretBlink();
                     break;
-        case 3:
+                }
 
-                case 24:
+                case 24:        // Ctrl-X Cut
+                case VK_CANCEL: // Ctrl-C Copy
+                {
                     CopyToClipboard();
-                    if(value == 24 )
+
+                    // If the key is Ctrl-X, delete the selection too.
+                    if( wChar == 24 )
                     {
                         DeleteSelectionText();
                         m_pDialog->SendEvent( EVENT_EDITBOX_CHANGE, true, this );
                     }
 
                     break;
+                }
+
+                // Ctrl-V Paste
                 case 22:
+                {
                     PasteFromClipboard();
                     m_pDialog->SendEvent( EVENT_EDITBOX_CHANGE, true, this );
                     break;
+                }
+
+                // Ctrl-A Select All
                 case 1:
                     if( m_nSelStart == m_nCaret )
                     {
@@ -4601,41 +4621,85 @@ bool CDXUTEditBox::MsgProc( UINT message, WPARAM wparam, LPARAM lparam )
                     }
                     break;
 
+                case VK_RETURN:
+                    break;
+
+                // Junk characters we don't want in the string
+                case 26:  // Ctrl Z
+                case 2:   // Ctrl B
+                case 14:  // Ctrl N
+                case 19:  // Ctrl S
+                case 4:   // Ctrl D
+                case 6:   // Ctrl F
+                case 7:   // Ctrl G
+                case 10:  // Ctrl J
+                case 11:  // Ctrl K
+                case 12:  // Ctrl L
+                case 17:  // Ctrl Q
+                case 23:  // Ctrl W
+                case 5:   // Ctrl E
+                case 18:  // Ctrl R
+                case 20:  // Ctrl T
+                case 25:  // Ctrl Y
+                case 21:  // Ctrl U
+                case 9:   // Ctrl I
+                case 15:  // Ctrl O
+                case 16:  // Ctrl P
+                case 27:  // Ctrl [
+                case 29:  // Ctrl ]
+                case 28:  // Ctrl backslash
+                    break;
+
                 default:
-            if (value >= 2 && value <= 29)
-                break;
+                {
+                    // If there's a selection and the user
+                    // starts to type, the selection should
+                    // be deleted.
                     if( m_nCaret != m_nSelStart )
                         DeleteSelectionText();
-            if (strlen(InputWideToAnsi(m_Buffer.GetBuffer())) >= 128)
-                break;
-            bool inserted;
+
+                    // SA-MP: limit the ANSI length of the text
+                    if( strlen( GetText() ) >= 128 )
+                        break;
+
+                    // If we are in overwrite mode and there is already
+                    // a char at the caret's position, simply replace it.
+                    // Otherwise, we insert the char as normal.
+                    bool inserted;
                     if( !m_bInsertMode && m_nCaret < m_Buffer.GetTextSize() )
                     {
-                if (value > 255)
-                {
-                        m_Buffer[m_nCaret] = value;
-                    inserted = true;
-                }
-                else
-                    inserted = m_Buffer.OverwriteAnsiChar( m_nCaret, (char)wparam);
-                    } else
-                    {
-                        if(value > 255)
-                    inserted = m_Buffer.InsertChar(m_nCaret, value);
-                else
-                    inserted = m_Buffer.InsertChar( m_nCaret, (char)wparam );
-            }
-            if (inserted )
+                        if( wChar > 255 )
                         {
+                            m_Buffer[m_nCaret] = wChar;
                             PlaceCaret( m_nCaret + 1 );
                             m_nSelStart = m_nCaret;
+                            goto done;
                         }
+                        inserted = m_Buffer.OverwriteAnsiChar( m_nCaret, (char)wChar );
+                    } else
+                    {
+                        // Insert the char
+                        int nCaret = m_nCaret;
+                        if( wChar > 255 )
+                            inserted = m_Buffer.InsertChar( nCaret, wChar );
+                        else
+                            inserted = m_Buffer.InsertChar( nCaret, (char)wChar );
+                    }
+                    if( inserted )
+                    {
+                        PlaceCaret( m_nCaret + 1 );
+                        m_nSelStart = m_nCaret;
+                    }
+done:
                     ResetCaretBlink();
                     m_pDialog->SendEvent( EVENT_EDITBOX_CHANGE, true, this );
-            break;
+                }
             }
             return true;
         }
+    }
+    return false;
+}
 
 
 //--------------------------------------------------------------------------------------
