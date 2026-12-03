@@ -746,18 +746,18 @@ BOOL CPed::CurrentWeaponHasAmmo()
 // 0x000ad8b0
 void CPed::RemoveWeaponModel(int weapon)
 {
-    void* ped = m_pGamePed;
-    if (ped)
+    if (m_pGamePed)
     {
-        BYTE* volatile info = (BYTE*)g_pGame->GetWeaponInfo(weapon, 1);
-        DWORD model = *(DWORD*)(info + 0x0c);
+        DWORD dwPed = (DWORD)m_pGamePed;
+        DWORD dwInfo = (DWORD)g_pGame->GetWeaponInfo(weapon, 1);
+        // GTA SA virtual address: 0x005e3990, ECX backend, argument weapon model.
         // clang-format off
-        // GTA SA virtual address: 0x005e3990, ECX original backend, argument model.
-        __asm { push model
-            mov ecx,ped
-            mov edx,0x5e3990
-            call edx
-        }
+        _asm mov ebx, dwInfo
+        _asm mov eax, [ebx + 0xc]
+        _asm push eax
+        _asm mov ecx, dwPed
+        _asm mov edx, 0x5e3990
+        _asm call edx
         // clang-format on
     }
 }
@@ -2021,8 +2021,17 @@ void CPed::SetArmedWeapon(DWORD weapon, BYTE direct)
             *g_clientCrashPedContext = 0;
             return;
         }
-        if (ped)
-            ((void(__fastcall*)(void*, void*, DWORD))0x5e6280)(ped, 0, weapon);
+        DWORD dwPed = (DWORD)ped;
+        if (dwPed)
+        {
+            // GTA SA virtual address: CPed::SetCurrentWeapon 0x005e6280, thiscall.
+            // clang-format off
+            _asm mov ecx, dwPed
+            _asm push weapon
+            _asm mov edx, 0x5e6280
+            _asm call edx
+            // clang-format on
+        }
         AimStuff::ApplyLocalSkills();
         *g_clientCrashPedContext = 0;
     }
