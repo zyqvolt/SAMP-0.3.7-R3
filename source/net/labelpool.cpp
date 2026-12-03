@@ -76,7 +76,9 @@ void CLabelPool::Create(WORD id, const char* text, DWORD color, CVector position
 // 0x000012e0
 BOOL CLabelPool::Delete(WORD id)
 {
-    if (id >= 2048 || !active[id])
+    if (id >= 2048)
+        return FALSE;
+    if (!active[id])
         return FALSE;
     if (labels[id].text)
         free(labels[id].text);
