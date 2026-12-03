@@ -94,7 +94,7 @@ void CNetStats::Draw()
                 if (vehicle->m_pGameVehicle)
                 {
                     vehicle = vehicles->m_pObjects[id];
-                    int model = *(short*)((BYTE*)vehicle->m_pGameVehicle + 0x22);
+                    int model = *(WORD*)((BYTE*)vehicle->m_pGameVehicle + 0x22);
                     ++modelCounts[model - 400];
                 }
             }

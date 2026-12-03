@@ -84,7 +84,7 @@ void GameRemoveBuildingsInRange(int model, float x, float y, float z, float radi
             // GTA SA virtual address0x00863c40 identifies the skipped backend type.
             if (!vtable || vtable == 0x863c40)
                 continue;
-            if ((int)*(short*)(pool + 0x22) != model && model != -1)
+            if ((int)*(WORD*)(pool + 0x22) != model && model != -1)
                 continue;
             BYTE* matrix = *(BYTE**)(pool + 0x14);
             float* point = (float*)(matrix ? matrix + 0x30 : pool + 4);

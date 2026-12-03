@@ -1935,7 +1935,7 @@ BYTE __stdcall GameTestEntityLineSphere(const CVector* origin, const CVector* en
     if (!backend || !*(void**)((BYTE*)backend + 0x14))
         return false;
     float line[8] = {0, 0, 0, 0, 0, 0, 0, 0};
-    BYTE* model = (BYTE*)GameGetModelInfo(*(short*)((BYTE*)backend + 0x22));
+    BYTE* model = (BYTE*)GameGetModelInfo(*(WORD*)((BYTE*)backend + 0x22));
     BYTE* collision = *(BYTE**)(model + 0x14);
     if (!collision)
         return false;

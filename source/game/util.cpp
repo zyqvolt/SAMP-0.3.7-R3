@@ -1211,7 +1211,7 @@ bool GamePoolHasObjectModel(int model)
     DWORD address = (DWORD) * *(void***)0xb7449c;
     for (DWORD index = 0; index < 3100; ++index, address += 0x19c)
     {
-        if (address && *(DWORD*)address && *(DWORD*)address != 0x863c40 && *(short*)(address + 0x22) == model)
+        if (address && *(DWORD*)address && *(DWORD*)address != 0x863c40 && *(WORD*)(address + 0x22) == model)
             return true;
     }
     return false;
@@ -1504,7 +1504,7 @@ void GameReplaceBuildingPoolModels(int model, int replacement)
     DWORD cursor = *(DWORD*)(*(DWORD*)0xb74498 + 4);
     for (int remaining = 0x36b0; remaining; --remaining, cursor += 0x38)
     {
-        if (cursor && *(short*)(cursor + 0x22) == model)
+        if (cursor && *(WORD*)(cursor + 0x22) == model)
         {
             temporary.m_pGameEntity = (void*)cursor;
             temporary.Remove();

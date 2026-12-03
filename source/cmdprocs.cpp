@@ -176,7 +176,7 @@ void Commands::SavePosition(char* params)
         BYTE* vehicle = (BYTE*)ped->GetVehicle();
         Scripting::ProcessCommand(&g_commandGetVehicleAngle, GamePoolVehicleGetIndex(vehicle), &angle);
         BYTE* matrix = *(BYTE**)(vehicle + 0x14);
-        fprintf(file, "AddStaticVehicle(%u,%.4f,%.4f,%.4f,%.4f,%u,%u); // %s\n", (int)*(short*)(vehicle + 0x22), *(float*)(matrix + 0x30), *(float*)(matrix + 0x34),
+        fprintf(file, "AddStaticVehicle(%u,%.4f,%.4f,%.4f,%.4f,%u,%u); // %s\n", (int)*(WORD*)(vehicle + 0x22), *(float*)(matrix + 0x30), *(float*)(matrix + 0x34),
                 *(float*)(matrix + 0x38), angle, (unsigned)vehicle[0x434], (unsigned)vehicle[0x435], params);
         fclose(file);
         g_pChat->AddInfoMessage("-> InCar position saved");
@@ -211,7 +211,7 @@ void Commands::SavePositionOnly(char* params)
         DWORD vehicleIndex = GamePoolVehicleGetIndex(vehicle);
         Scripting::ProcessCommand(&g_commandGetVehicleAngle, vehicleIndex, &angle);
         BYTE* matrix = *(BYTE**)(vehicle + 0x14);
-        fprintf(file, "%u,%.4f,%.4f,%.4f,%.4f,%u,%u ; %s\n", (int)*(short*)(vehicle + 0x22), *(float*)(matrix + 0x30), *(float*)(matrix + 0x34), *(float*)(matrix + 0x38), angle,
+        fprintf(file, "%u,%.4f,%.4f,%.4f,%.4f,%u,%u ; %s\n", (int)*(WORD*)(vehicle + 0x22), *(float*)(matrix + 0x30), *(float*)(matrix + 0x34), *(float*)(matrix + 0x38), angle,
                 (unsigned)vehicle[0x434], (unsigned)vehicle[0x435], params);
         fclose(file);
         g_pChat->AddDebugMessage("-> InCar pos saved");

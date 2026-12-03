@@ -388,7 +388,7 @@ void GameDebugWriteEntityPlacement(void* entity, FILE* file)
         // clang-format on
         memcpy(&position, backend + 4, 12);
     }
-    void* info = GameGetModelInfo(*(short*)(backend + 0x22));
+    void* info = GameGetModelInfo(*(WORD*)(backend + 0x22));
     float distance;
     BYTE withinDistance;
     // clang-format off
@@ -403,7 +403,7 @@ void GameDebugWriteEntityPlacement(void* entity, FILE* file)
         setnp withinDistance
     }
     // clang-format on
-    if (withinDistance && position.z < g_debugPlacementMaxZ) fprintf(file, g_debugEntityPlacementFormat, (DWORD)(int)*(short*)(backend + 0x22), (double)position.x,
+    if (withinDistance && position.z < g_debugPlacementMaxZ) fprintf(file, g_debugEntityPlacementFormat, (DWORD)(int)*(WORD*)(backend + 0x22), (double)position.x,
                                                                      (double)position.y, (double)position.z, (double)heading, (double)distance);
 }
 

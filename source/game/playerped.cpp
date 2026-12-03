@@ -359,7 +359,7 @@ BOOL CPed::IsPassenger()
 {
     BYTE* ped = (BYTE*)m_pGamePed;
     BYTE* vehicle = *(BYTE**)(ped + 0x58c);
-    if (vehicle && (*(DWORD*)(ped + 0x46c) & 0x100) && (*(void**)(vehicle + 0x460) != ped || *(short*)(vehicle + 0x22) == 0x23a || *(short*)(vehicle + 0x22) == 0x239))
+    if (vehicle && (*(DWORD*)(ped + 0x46c) & 0x100) && (*(void**)(vehicle + 0x460) != ped || *(WORD*)(vehicle + 0x22) == 0x23a || *(WORD*)(vehicle + 0x22) == 0x239))
         return TRUE;
     return FALSE;
 }
@@ -1248,7 +1248,7 @@ DWORD CPed::GetModelTable28()
 {
     if (!m_pGamePed)
         return 0xffffffff;
-    return GameReadPedModelTable28(*(short*)((BYTE*)m_pGamePed + 0x22));
+    return GameReadPedModelTable28(*(WORD*)((BYTE*)m_pGamePed + 0x22));
 }
 
 // 0x000ad9e0
@@ -1256,7 +1256,7 @@ DWORD CPed::GetModelTable24()
 {
     if (!m_pGamePed)
         return 0xffffffff;
-    return GameReadPedModelTable24(*(short*)((BYTE*)m_pGamePed + 0x22));
+    return GameReadPedModelTable24(*(WORD*)((BYTE*)m_pGamePed + 0x22));
 }
 
 // 0x000adb70
@@ -2539,7 +2539,7 @@ void CPed::ApplyDancePose()
         factor = 1.0f - axis.z;
     }
     // Keep repeated backend/model lookups: each native helper may change state.
-    if ((m_pGamePed && GameReadPedModelTable28(*(short*)((BYTE*)m_pGamePed + 0x22)) == 5) || (m_pGamePed && GameReadPedModelTable28(*(short*)((BYTE*)m_pGamePed + 0x22)) == 22))
+    if ((m_pGamePed && GameReadPedModelTable28(*(WORD*)((BYTE*)m_pGamePed + 0x22)) == 5) || (m_pGamePed && GameReadPedModelTable28(*(WORD*)((BYTE*)m_pGamePed + 0x22)) == 22))
     {
         void* quaternion = GetBoneQuaternion(9);
         if (quaternion)
@@ -2554,7 +2554,7 @@ void CPed::ApplyDancePose()
             GameRotateRwQuaternion(quaternion, 0, -12.5f, 1);
         }
     }
-    else if (m_pGamePed && GameReadPedModelTable24(*(short*)((BYTE*)m_pGamePed + 0x22)) == 124)
+    else if (m_pGamePed && GameReadPedModelTable24(*(WORD*)((BYTE*)m_pGamePed + 0x22)) == 124)
     {
         void* quaternion = GetBoneQuaternion(9);
         if (quaternion)
