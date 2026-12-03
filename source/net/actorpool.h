@@ -8,16 +8,16 @@
 #include <static_assert.h>
 
 #pragma pack(push, 1)
-// Packed native creation request; custom model is separate from constructor model.
+// Packed native creation request (R5 wire layout; CActorPool::Create reads heading at 0x12).
 struct ActorCreateInfo
 {
     WORD id;
-    int model, customModel;
+    int model;
     CVector position;
     float heading, health;
     BYTE invulnerable;
 };
-STATIC_ASSERT(sizeof(ActorCreateInfo) == 31);
+STATIC_ASSERT(sizeof(ActorCreateInfo) == 27);
 class CActorPool
 {
     STATIC_ASSERT(offsetof(CActor, actorBackend) == 0x48);

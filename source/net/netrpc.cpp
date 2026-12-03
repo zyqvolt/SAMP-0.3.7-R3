@@ -749,18 +749,6 @@ void EditObject(RPCParameters* parameters)
     ((CObjectEdit*)g_deviceObjectEdit)->EnterEditObject(id, playerObject ? TRUE : FALSE);
 }
 
-#pragma pack(push, 1)
-struct ActorCreateInfoR5
-{
-    WORD id;
-    int model;
-    CVector position;
-    float heading, health;
-    BYTE invulnerable;
-};
-#pragma pack(pop)
-STATIC_ASSERT(sizeof(ActorCreateInfoR5) == 27);
-
 // 0x0000eab0
 void ScrCreateActor(RPCParameters* parameters)
 {
@@ -769,14 +757,7 @@ void ScrCreateActor(RPCParameters* parameters)
     if (pool)
     {
         ActorCreateInfo info = {0};
-        ActorCreateInfoR5 packet = {0};
-        stream.Read((char*)&packet, sizeof(packet));
-        info.id = packet.id;
-        info.model = packet.model;
-        info.position = packet.position;
-        info.heading = packet.heading;
-        info.health = packet.health;
-        info.invulnerable = packet.invulnerable;
+        stream.Read((char*)&info, sizeof(info));
         if (GameIsPedModel(info.model))
         {
             pool->Create(&info);
