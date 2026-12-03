@@ -414,11 +414,9 @@ void ArchiveComputeNameDigest(const void* data, DWORD length, DWORD* digest)
     sha.Result(digest);
 }
 
-static __forceinline bool ArchiveMatchesNameDigest(const DWORD* digest, const DWORD* tracked)
-{
-    return digest[0] == tracked[0] && digest[1] == tracked[1] && digest[2] == tracked[2] &&
-           digest[3] == tracked[3] && digest[4] == tracked[4];
-}
+#define ArchiveMatchesNameDigest(digest, tracked)                                                                                              \
+    ((digest)[0] == (tracked)[0] && (digest)[1] == (tracked)[1] && (digest)[2] == (tracked)[2] && (digest)[3] == (tracked)[3] &&                     \
+     (digest)[4] == (tracked)[4])
 
 // 0x00062a80
 void ArchivePublishNameDigest(const DWORD* digest)
