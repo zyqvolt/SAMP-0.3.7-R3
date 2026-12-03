@@ -179,7 +179,8 @@ void CPlayerTags::DrawHealthBar(const CVector* position, float health, float arm
 {
     CVector point;
     memcpy(&point, position, 12);
-    point.z += distance * g_playerTagDistanceHeight;
+    float lift = distance * g_playerTagDistanceHeight;
+    point.z += lift;
     point.z += g_chatBubbleHeightLift;
     D3DVIEWPORT9 viewport;
     device->GetViewport(&viewport);
@@ -258,7 +259,8 @@ void CPlayerTags::DrawLabel(const CVector* position, const char* text, DWORD col
 {
     CVector point;
     memcpy(&point, position, 12);
-    point.z += distance * g_playerTagDistanceHeight;
+    float lift = distance * g_playerTagDistanceHeight;
+    point.z += lift;
     point.z += g_chatBubbleHeightLift;
     D3DVIEWPORT9 viewport;
     device->GetViewport(&viewport);

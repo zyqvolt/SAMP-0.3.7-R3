@@ -697,13 +697,8 @@ void CObjectEdit::Render()
                 CMatrix boneMatrix;
                 g_pGame->GetPlayerPed()->GetBoneMatrix(&boneMatrix, info->bone);
                 // Preserve matrix position and all three untouched padding DWORDs.
+                matrix.up = boneMatrix.up;
                 matrix.right = boneMatrix.right;
-                const volatile DWORD* up = (const volatile DWORD*)&boneMatrix.up;
-                DWORD upX = up[0], upY = up[1], upZ = up[2];
-                volatile DWORD* result = (volatile DWORD*)&matrix.up;
-                result[0] = upX;
-                result[1] = upY;
-                result[2] = upZ;
                 matrix.at = boneMatrix.at;
             }
             if (RenderControls(&matrix, distance * g_objectEditDistanceScale))
