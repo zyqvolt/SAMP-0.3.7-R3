@@ -1994,15 +1994,15 @@ BOOL CPed::HasDanceStyle()
 }
 
 // 0x000abc50
-DWORD CPed::GetCurrentWeapon()
+BYTE CPed::GetCurrentWeapon()
 {
-    if (m_pGamePed && GamePoolPedGetAt(m_nHandle))
-    {
-        DWORD weapon = (DWORD)this;
-        Scripting::ProcessCommand(&g_pedGetCurrentWeaponCommand, m_nHandle, &weapon);
-        return weapon & 0xff;
-    }
-    return 0;
+    if (!m_pGamePed)
+        return 0;
+    if (!GamePoolPedGetAt(m_nHandle))
+        return 0;
+    DWORD weapon;
+    Scripting::ProcessCommand(&g_pedGetCurrentWeaponCommand, m_nHandle, &weapon);
+    return (BYTE)weapon;
 }
 
 // 0x000ac060
