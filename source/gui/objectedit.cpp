@@ -281,28 +281,25 @@ void CObjectEdit::ApplyObjectChanges(int axis, float difference)
     SendEditEndNotification(2);
     memcpy((BYTE*)this + 0xc3, &matrix, 64);
 }
-// Preserve the native x87 load order for the caller's difference argument.
-template <int axis>
-static __forceinline void ApplyAttachedAxis(BYTE* record, DWORD mode, const volatile float& difference)
-{
-    if (mode == 0)
-    {
-        float* value = (float*)(record + 8 + axis * 4);
-        *value = difference * g_objectMutationStep + *value;
+// Written out per axis in the original (no out-of-line template copies exist in R5).
+#define APPLY_ATTACHED_AXIS(axis, record, mode, difference) \
+    if ((mode) == 0) \
+    { \
+        float* value = (float*)((record) + 8 + (axis) * 4); \
+        *value = (difference) * g_objectMutationStep + *value; \
+    } \
+    else if ((mode) == 1) \
+    { \
+        float* value = (float*)((record) + 0x14 + (axis) * 4); \
+        *value = GameNormalizeAngle((difference) * g_objectRotationFactor + *value); \
+    } \
+    else if ((mode) == 2) \
+    { \
+        float* value = (float*)((record) + 0x20 + (axis) * 4); \
+        *value = (difference) * g_objectMutationStep + *value; \
+        if (*value < g_objectScaleLowerBound) \
+            *value = 0; \
     }
-    else if (mode == 1)
-    {
-        float* value = (float*)(record + 0x14 + axis * 4);
-        *value = GameNormalizeAngle(difference * g_objectRotationFactor + *value);
-    }
-    else if (mode == 2)
-    {
-        float* value = (float*)(record + 0x20 + axis * 4);
-        *value = difference * g_objectMutationStep + *value;
-        if (*value < g_objectScaleLowerBound)
-            *value = 0;
-    }
-}
 
 // 0x00072210
 void CObjectEdit::ApplyAttachedChanges(int axis, float difference)
@@ -315,11 +312,23 @@ void CObjectEdit::ApplyAttachedChanges(int axis, float difference)
     if (!record)
         return;
     if (axis == 0)
-        ApplyAttachedAxis<0>(record, editMode, difference);
+    {
+        DWORD mode = editMode;
+        const volatile float& diff = difference;
+        APPLY_ATTACHED_AXIS(0, record, mode, diff)
+    }
     else if (axis == 1)
-        ApplyAttachedAxis<1>(record, editMode, difference);
+    {
+        DWORD mode = editMode;
+        const volatile float& diff = difference;
+        APPLY_ATTACHED_AXIS(1, record, mode, diff)
+    }
     else if (axis == 2)
-        ApplyAttachedAxis<2>(record, editMode, difference);
+    {
+        DWORD mode = editMode;
+        const volatile float& diff = difference;
+        APPLY_ATTACHED_AXIS(2, record, mode, diff)
+    }
 }
 
 // 0x00071b60
