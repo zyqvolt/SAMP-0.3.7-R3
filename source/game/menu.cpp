@@ -4,7 +4,7 @@
 
 #include <string.h>
 // 0x000fe0c8
-extern const char g_menuItemKeys[24][32] = {"SAMP000", "SAMP100", "SAMP001", "SAMP101", "SAMP002", "SAMP102", "SAMP003", "SAMP103", "SAMP004", "SAMP104", "SAMP005", "SAMP105",
+extern const char g_menuItemKeys[24][33] = {"SAMP000", "SAMP100", "SAMP001", "SAMP101", "SAMP002", "SAMP102", "SAMP003", "SAMP103", "SAMP004", "SAMP104", "SAMP005", "SAMP105",
                                             "SAMP006", "SAMP106", "SAMP007", "SAMP107", "SAMP008", "SAMP108", "SAMP009", "SAMP109", "SAMP010", "SAMP110", "SAMP011", "SAMP111"};
 // 0x000ecbfc
 extern const char g_menuDummy[6] = "DUMMY";
@@ -103,7 +103,7 @@ void CMenu::Hide()
 const char* CMenu::MS(BYTE row, BYTE column)
 {
     int index = column + row * 2;
-    return ((char*)items)[index * 33] ? ((const char*)g_menuItemKeys) + index * 32 : g_menuDummy;
+    return ((char*)items)[index * 33] ? ((const char*)g_menuItemKeys) + index * 33 : g_menuDummy;
 }
 
 // 0x000a7710

@@ -116,9 +116,9 @@ char* CMenuPool::GetTextPointer(const char* suffix)
         return menu->GetColumnTitle(1);
     for (BYTE row = 0; row < 12; ++row)
     {
-        if (!strcmp(suffix, ((const char*)g_menuItemKeys) + row * 64 + 4))
+        if (!strcmp(suffix, ((const char*)g_menuItemKeys) + row * 66 + 4))
             return menu->GetItem(0, row);
-        if (!strcmp(suffix, ((const char*)g_menuItemKeys) + row * 64 + 36))
+        if (!strcmp(suffix, ((const char*)g_menuItemKeys) + row * 66 + 37))
             return menu->GetItem(1, row);
     }
     return 0;
