@@ -3482,7 +3482,7 @@ __declspec(naked) void GameHookUpdateSurfingAttachment()
         mov eax, dword ptr [eax + ecx + 0x1f8a]
         test eax, eax
         je hook_a46b0_a472e
-        mov ecx, dword ptr [eax + 8]
+        mov ecx, dword ptr [eax + 0x10]
         jmp hook_a46b0_a4730
     hook_a46b0_a472e:
         xor ecx, ecx
@@ -3490,10 +3490,10 @@ __declspec(naked) void GameHookUpdateSurfingAttachment()
         test ecx, ecx
         mov dword ptr [g_hookSurfingRemote], ecx
         je hook_a46b0_a4759
-        mov eax, dword ptr [ecx + 4]
+        mov eax, dword ptr [ecx + 0x1dd]
         test eax, eax
         je hook_a46b0_a4759
-        mov al, byte ptr [ecx + 0x1a]
+        mov al, byte ptr [ecx + 0x10a]
         test al, al
         je hook_a46b0_a4759
         call CRemotePlayer::ApplySurfingMatrix

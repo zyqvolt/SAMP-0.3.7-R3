@@ -379,12 +379,12 @@ void ClientDrawLabels()
         BYTE* entry = *(BYTE**)((BYTE*)players + 0x1f8a + id * 4);
         if (!entry)
             continue;
-        CRemotePlayer* remote = *(CRemotePlayer**)(entry + 8);
+        CRemotePlayer* remote = *(CRemotePlayer**)(entry + 0x10);
         if (!remote)
             continue;
         BYTE* remoteState = (BYTE*)remote;
-        CPed* ped = *(CPed**)(remoteState + 4);
-        if (!ped || !remoteState[0x1a] || !*(DWORD*)(remoteState + 0x10))
+        CPed* ped = *(CPed**)(remoteState + 0x1dd);
+        if (!ped || !remoteState[0x10a] || !*(DWORD*)(remoteState + 0x1dd))
             continue;
         BYTE nearby;
         // clang-format off
@@ -401,10 +401,10 @@ void ClientDrawLabels()
         }
         // clang-format on
         if (!nearby) continue;
-        CVehicle* vehicle = *(CVehicle**)(remoteState + 8);
-        if (remoteState[0x1a] == 0x13 && vehicle && vehicle->IsRC())
+        CVehicle* vehicle = *(CVehicle**)(remoteState + 0x1e1);
+        if (remoteState[0x10a] == 0x13 && vehicle && vehicle->IsRC())
         {
-            vehicle = *(CVehicle**)(remoteState + 8);
+            vehicle = *(CVehicle**)(remoteState + 0x1e1);
             vehicle->GetMatrix(&g_nametagVehicleMatrix);
             memcpy(&g_nametagBone, &g_nametagVehicleMatrix.position, 12);
         }
@@ -424,7 +424,7 @@ void ClientDrawLabels()
         if (((CNetGame*)g_pNetGame)->settings->nameTagLineOfSight && !visible)
             continue;
         sprintf(g_nametagName, g_nametagNameFormat, players->GetName(id), (int)counter);
-        if (*(DWORD*)(remoteState + 0x1c))
+        if (*(DWORD*)(remoteState + 0x10c))
             continue;
         int status = remote->GetStatus();
         BYTE drawStatus = ((CNetGame*)g_pNetGame)->showNameTagStatus;
@@ -453,11 +453,11 @@ void ClientDrawPlayerTags()
         BYTE* entry = *(BYTE**)((BYTE*)players + 0x1f8a + id * 4);
         if (!entry)
             continue;
-        BYTE* remote = *(BYTE**)(entry + 8);
+        BYTE* remote = *(BYTE**)(entry + 0x10);
         if (!remote)
             continue;
-        CPed* ped = *(CPed**)(remote + 4);
-        if (!ped || !remote[0x1a] || !*(DWORD*)(remote + 0x10))
+        CPed* ped = *(CPed**)(remote + 0x1dd);
+        if (!ped || !remote[0x10a] || !*(DWORD*)(remote + 0x1dd))
             continue;
         BYTE nearby;
         // clang-format off
@@ -473,10 +473,10 @@ void ClientDrawPlayerTags()
         }
         // clang-format on
         if (!nearby) continue;
-        CVehicle* vehicle = *(CVehicle**)(remote + 8);
-        if (remote[0x1a] == 0x13 && vehicle && vehicle->IsRC())
+        CVehicle* vehicle = *(CVehicle**)(remote + 0x1e1);
+        if (remote[0x10a] == 0x13 && vehicle && vehicle->IsRC())
         {
-            vehicle = *(CVehicle**)(remote + 8);
+            vehicle = *(CVehicle**)(remote + 0x1e1);
             vehicle->GetMatrix(&g_nametagVehicleMatrix);
             memcpy(&g_nametagBone, &g_nametagVehicleMatrix.position, 12);
         }
@@ -495,7 +495,7 @@ void ClientDrawPlayerTags()
                                                 aim->source.y, aim->source.z, 1, 0, 0, 1, 0);
         if (((CNetGame*)g_pNetGame)->settings->nameTagLineOfSight && !visible)
             continue;
-        if (*(DWORD*)(remote + 0x1c))
+        if (*(DWORD*)(remote + 0x10c))
             continue;
         // Reported network values are captured before the distance call.
         float health, armour;

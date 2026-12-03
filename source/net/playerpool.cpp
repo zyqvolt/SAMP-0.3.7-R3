@@ -313,7 +313,7 @@ int CPlayerPool::GetScore(WORD player)
     noEntry:
         return 0;
     }
-    return *(int*)entry;
+    return *(int*)(entry + 4);
 }
 
 // 0x0006e880
@@ -350,7 +350,7 @@ CRemotePlayer* CPlayerPool::GetPlayer(WORD player)
     {
         BYTE* entry = *(BYTE**)((BYTE*)this + 0x1f8a + player * 4);
         if (entry)
-            return *(CRemotePlayer**)(entry + 8);
+            return *(CRemotePlayer**)(entry + 0x10);
     }
     return 0;
 }
@@ -375,7 +375,7 @@ DWORD CPlayerPool::GetPlayerInfoFlag(WORD player)
     noEntry:
         return 0;
     }
-    return *(DWORD*)(entry + 4);
+    return *(DWORD*)(entry + 8);
 }
 
 // 0x000138c0
@@ -476,7 +476,7 @@ const char* CPlayerPool::GetName(WORD player)
     BYTE* entry = *(BYTE**)(state + 0x1f8a + player * 4);
     if (!entry)
         return 0;
-    return *(DWORD*)(entry + 0x28) >= 16 ? *(char**)(entry + 0x14) : (char*)entry + 0x14;
+    return *(DWORD*)(entry + 0x2c) >= 16 ? *(char**)(entry + 0x18) : (char*)entry + 0x18;
 }
 
 // R5 address to verify
@@ -550,7 +550,7 @@ DWORD GetCachedActivePlayerCount()
             CPlayerInfo* info = pool->players[id];
             CRemotePlayer* remote = info ? info->remote : 0;
             // The native body deliberately has no null-remote guard here.
-            if (*(void**)((BYTE*)remote + 4) && remote->GetState())
+            if (*(void**)((BYTE*)remote + 0x1dd) && remote->GetState())
                 g_cachedActivePlayerCount = ++count;
         }
     }

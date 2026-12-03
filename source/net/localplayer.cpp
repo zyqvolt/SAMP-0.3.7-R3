@@ -906,7 +906,7 @@ void CLocalPlayer::SpectatePlayer(WORD id)
     if (!pool || id >= 1004 || !pool->connected[id])
         return;
     CRemotePlayer* remote = pool->GetPlayer(id);
-    BYTE state = *((BYTE*)remote + 0x1a);
+    BYTE state = *((BYTE*)remote + 0x10a);
     if (state && *((BYTE*)pool->GetPlayer(id) + 0x1a) != 32)
     {
         m_state.spectateType = 1;

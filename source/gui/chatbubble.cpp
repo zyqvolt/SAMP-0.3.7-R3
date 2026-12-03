@@ -106,11 +106,11 @@ void CChatBubble::Draw()
             continue;
         CRemotePlayer* remote = players->GetPlayer((WORD)player);
         // Preserve inconsistent-record/null remote dereference before validation.
-        CPed* ped = *(CPed**)((BYTE*)remote + 4);
+        CPed* ped = *(CPed**)((BYTE*)remote + 0x1dd);
         if (!ped || !((BYTE*)remote)[0x1a])
             continue;
         remote = players->GetPlayer((WORD)player);
-        ped = *(CPed**)((BYTE*)remote + 4);
+        ped = *(CPed**)((BYTE*)remote + 0x1dd);
         if (!ped)
             continue;
         BYTE nearby;

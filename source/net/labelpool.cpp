@@ -117,7 +117,7 @@ void CLabelPool::Draw()
             if (!remote->IsActive())
                 continue;
             remote = players->GetPlayer(player);
-            CPed* ped = *(CPed**)((BYTE*)remote + 4);
+            CPed* ped = *(CPed**)((BYTE*)remote + 0x1dd);
             if (!ped)
                 continue;
             BYTE nearby;
