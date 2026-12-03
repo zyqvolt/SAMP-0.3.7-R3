@@ -2575,16 +2575,6 @@ void* GameRwGetClumpSkin(void* clump)
     return GameRwGetGeometrySkin(*(void**)((BYTE*)atomic + 0x18));
 }
 
-// 0x000a7a40
-void* __stdcall GameGetModelInfo(int model)
-{
-    if (g_gameUseCustomModelInfo)
-        return g_gameModelInfoTable[model];
-    if (model >= 0 && model <= 20000)
-        return ((void**)0xa9b0c8)[model];
-    return 0;
-}
-
 // 0x000b3c60
 void* __stdcall GameFindLocalPed()
 {

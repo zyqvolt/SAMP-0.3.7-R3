@@ -110,5 +110,10 @@ The first line of the full compare is the total. **It must never go down** in yo
 7. **Output through a pointer:** if R5 passes `&param` as an out-argument but keeps using the parameter's value from a
    register, the original used a separate local (`DWORD handle; f(..., &handle); return handle;`), which the compiler
    placed in the dead parameter's stack slot. Taking `&param` yourself forces memory reloads.
-8. **Structs** were carried over from R3/DL in several places; R5 layouts are documented by `STATIC_ASSERT`s in
+8. **File placement changes caller code.** VC7.1 knows which scratch registers a function defined in the *same*
+   `.cpp` leaves alone (e.g. keeps a value in `edx` across the call). If R5 keeps a value in a scratch register
+   across a call, the callee was in the same file; if it saves it in `ebx/esi/edi`, the callee was elsewhere.
+   R5's address order shows the original file boundaries: move helpers to the file whose functions surround them
+   in R5 (`GameGetModelInfo` 0x100a7a40 sits among the custom-model functions).
+9. **Structs** were carried over from R3/DL in several places; R5 layouts are documented by `STATIC_ASSERT`s in
    the headers. If an offset disagrees with R5 in many functions, report it instead of working around it.

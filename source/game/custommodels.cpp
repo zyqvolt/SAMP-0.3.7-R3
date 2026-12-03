@@ -608,6 +608,16 @@ BOOL CCustomModels::LoadObjectEntry(int model)
     return FALSE;
 }
 
+// 0x000a7a40
+void* __stdcall GameGetModelInfo(int model)
+{
+    if (g_gameUseCustomModelInfo)
+        return g_gameModelInfoTable[model];
+    if (model >= 0 && model <= 20000)
+        return ((void**)0xa9b0c8)[model];
+    return 0;
+}
+
 // 0x000a7a80
 void* GameClonePedModelInfo(int base, int model)
 {
@@ -774,19 +784,6 @@ void __stdcall GameSetModelField8(int model, WORD value)
         volatile WORD& fieldValue = value;
         *(WORD*)(target + 8) = fieldValue;
     }
-}
-
-// 0x000b44e0
-BOOL __stdcall GameIsObjectModelInfo(void* info)
-{
-    if (info)
-    {
-        // GTA SA vtable virtual addresses.
-        DWORD table = *(DWORD*)info;
-        if (table == 0x85bbf0 || table == 0x85bc30 || table == 0x85bc70 || table == 0x85bcb0 || table == 0x85bcf0)
-            return TRUE;
-    }
-    return FALSE;
 }
 
 // 0x000a7970
