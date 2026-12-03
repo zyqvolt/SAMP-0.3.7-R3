@@ -89,7 +89,7 @@ void CMenu::Hide()
 const char* CMenu::MS(BYTE row, BYTE column)
 {
     int index = column + row * 2;
-    return ((char*)items)[index * 32] ? ((const char*)g_menuItemKeys) + index * 32 : g_menuDummy;
+    return ((char*)items)[index * 33] ? ((const char*)g_menuItemKeys) + index * 32 : g_menuDummy;
 }
 
 // 0x000a7710

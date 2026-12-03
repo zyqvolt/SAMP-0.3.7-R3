@@ -19,9 +19,9 @@ class CMenu
 {
 public:
     BYTE unknown00;
-    char title[32];
-    char items[12][2][32];
-    char columnTitles[2][32];
+    char title[33];
+    char items[12][2][33];
+    char columnTitles[2][33];
     float x, y, widths[2];
     BYTE columns;
     CMenuInteraction interaction;
@@ -50,15 +50,15 @@ public:
 };
 #pragma pack(pop)
 STATIC_ASSERT(sizeof(CMenuInteraction) == 64);
-STATIC_ASSERT(sizeof(CMenu) == 0x3b8);
+STATIC_ASSERT(sizeof(CMenu) == 0x3d3); // R5 allocates 0x3d3
 STATIC_ASSERT(offsetof(CMenu, title) == 1);
-STATIC_ASSERT(offsetof(CMenu, items) == 0x21);
-STATIC_ASSERT(offsetof(CMenu, columnTitles) == 0x321);
-STATIC_ASSERT(offsetof(CMenu, x) == 0x361);
-STATIC_ASSERT(offsetof(CMenu, widths) == 0x369);
-STATIC_ASSERT(offsetof(CMenu, columns) == 0x371);
-STATIC_ASSERT(offsetof(CMenu, interaction) == 0x372);
-STATIC_ASSERT(offsetof(CMenu, handle) == 0x3b4);
+STATIC_ASSERT(offsetof(CMenu, items) == 0x22);
+STATIC_ASSERT(offsetof(CMenu, columnTitles) == 0x33a);
+STATIC_ASSERT(offsetof(CMenu, x) == 0x37c);
+STATIC_ASSERT(offsetof(CMenu, widths) == 0x384);
+STATIC_ASSERT(offsetof(CMenu, columns) == 0x38c);
+STATIC_ASSERT(offsetof(CMenu, interaction) == 0x38d);
+STATIC_ASSERT(offsetof(CMenu, handle) == 0x3cf);
 // 0x000fe0c8
 extern const char g_menuItemKeys[24][32];
 // 0x000ecbfc
