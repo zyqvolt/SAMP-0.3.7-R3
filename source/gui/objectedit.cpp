@@ -721,11 +721,10 @@ void CObjectEdit::SendEditEndNotification(int status)
         return;
     if (status == 2 && (LONG)(GetTickCount() - lastTick) < 250)
         return;
-    DWORD tick = GetTickCount();
+    lastTick = GetTickCount();
     float x = *(float*)(objectRotation);
-    float z = *(float*)(objectRotation + 8);
-    lastTick = tick;
     float y = *(float*)(objectRotation + 4);
+    float z = *(float*)(objectRotation + 8);
     CMatrix matrix;
     object->GetMatrix(&matrix);
     RakNet::BitStream stream;
