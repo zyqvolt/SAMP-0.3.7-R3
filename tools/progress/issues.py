@@ -12,7 +12,7 @@ A claim is a comment on the issue that starts with "Claimed." ; a release is one
 
 Needs the GitHub CLI (`gh`) logged in. Without --apply / --post nothing is changed, only printed.
 """
-import collections, csv, datetime, json, re, subprocess, sys
+import collections, csv, datetime, hashlib, json, re, subprocess, sys
 
 REPO = "zyqvolt/samp-r5-dl-source"
 STALE_DAYS = 7
@@ -92,6 +92,11 @@ def table(rs, limit=80):
     return "\n".join(out)
 
 
+def sig(rs):
+    key = "\n".join(sorted(f"{r['name']}|{r['guess_va']}|{r['guess_similarity']}" for r in rs))
+    return hashlib.sha1(key.encode()).hexdigest()[:12]
+
+
 def is_crt(obj):
     return obj.startswith(("libcmt", "libcpmt", "oldnames"))
 
@@ -110,7 +115,7 @@ Open the PR as `#<this issue>: ...` with `Part of #<this issue>`, or `Closes #<t
 
 "R5 guess" is the best-matching original address found by the tools (can be wrong when similarity is low).
 
-<!-- functions -->
+<!-- functions {sig(rs)} -->
 {table(rs)}
 <!-- /functions -->
 """
@@ -189,7 +194,7 @@ def cmd_sync(args):
             continue
         new_title = title(obj, rs)
         new_body = issue_body(obj, rs)
-        if new_title != i["title"] or "<!-- functions -->" not in i["body"] or table(rs) not in i["body"]:
+        if new_title != i["title"] or f"<!-- functions {sig(rs)} -->" not in i["body"]:
             print(f"#{i['number']}: refresh ({i['title']} -> {new_title})")
             if apply:
                 gh("issue", "edit", str(i["number"]), "-R", REPO, "--title", new_title, "--body-file", "-", input=new_body)
