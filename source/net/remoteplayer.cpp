@@ -1006,7 +1006,7 @@ BOOL CRemotePlayer::Spawn(BYTE team, int model, int customModel, const CVector* 
         g_pGame->RemovePed(ped);
         m_state.ped = 0;
     }
-    ped = g_pGame->CreatePed(model, *position, rotation, 1, (BOOL)m_state.isNpc);
+    ped = g_pGame->CreatePed(model, position->x, position->y, position->z, rotation, 1, (BOOL)m_state.isNpc);
     if (!ped)
     {
         if (m_state.playerState)

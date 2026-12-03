@@ -2275,12 +2275,12 @@ inline BYTE CGame::FindFreePlayerSlot()
 }
 
 // 0x000a0110
-CPed* CGame::CreatePed(int model, CVector position, float rotation, DWORD, BOOL playerFlag)
+CPed* CGame::CreatePed(int model, float x, float y, float z, float rotation, DWORD, BOOL playerFlag)
 {
     BYTE slot = FindFreePlayerSlot();
     if (!slot)
         return 0;
-    CPed* ped = new CPed(slot, model, position.x, position.y, position.z, rotation);
+    CPed* ped = new CPed(slot, model, x, y, z, rotation);
     if (ped && ped->m_pGamePed)
     {
         g_gameUsedPlayerSlots[slot] = 1;
