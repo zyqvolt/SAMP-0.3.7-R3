@@ -858,7 +858,7 @@ BOOL CLocalPlayer::Spawn()
     *(BYTE*)0x50ac21 = 8;
     *(BYTE*)0x50ac22 = 0;
     CVector position = {m_state.spawnInfo.position.x, m_state.spawnInfo.position.y, m_state.spawnInfo.position.z + g_textDrawHalf};
-    GetPed()->Teleport(position);
+    GetPed()->Teleport(position.x, position.y, position.z);
     GetPed()->SetRotation(m_state.spawnInfo.rotation);
     m_state.wasted = 0;
     m_state.active = 1;
@@ -1807,7 +1807,7 @@ void CLocalPlayer::ProcessSpectating()
         fstp dword ptr [position+8]
     }
     // clang-format on
-    m_state.ped->Teleport(position);
+    m_state.ped->Teleport(position.x, position.y, position.z);
     if (m_state.spectateType == 1)
     {
         WORD id = *(WORD*)&m_state.spectateId;

@@ -1186,8 +1186,7 @@ void CNetGame::SpawnScreen()
         g_pGame->GetPlayerPed()->WarpFromVehicle(1093.4000244140625f, -2036.5f, 82.710601806640625f);
     else
     {
-        CVector position = {1133.0504150390625f, -2038.4034423828125f, 69.09999847412109375f};
-        g_pGame->GetPlayerPed()->Teleport(position);
+        g_pGame->GetPlayerPed()->Teleport(1133.0504150390625f, -2038.4034423828125f, 69.09999847412109375f);
     }
     g_pGame->m_pCamera->Set(1093.0f, -2036.0f, 90.0f, 0.0f, 0.0f, 0.0f);
     g_pGame->m_pCamera->PointAt(384.0f, -1557.0f, 20.0f, 2);

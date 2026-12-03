@@ -1396,7 +1396,7 @@ void CPed::Kill()
     ExtinguishPedAndVehicleFire();
     CMatrix matrix;
     GetMatrix(&matrix);
-    Teleport(matrix.position);
+    Teleport(matrix.position.x, matrix.position.y, matrix.position.z);
     *(DWORD*)((BYTE*)m_pGamePed + 0x540) = 0;
     *g_clientCrashPedContext = m_nPlayerNumber;
     Scripting::ProcessCommand(&g_pedKillCommand, m_nHandle);
@@ -2685,8 +2685,7 @@ void CPed::ProcessAccessories()
         // The native ECX is this ped, not the accessory wrapper.
         if (!DoesExist())
         {
-            CVector zero = {0, 0, 0};
-            ((CEntity*)m_accessoryObjects[i])->Teleport(zero);
+            ((CEntity*)m_accessoryObjects[i])->Teleport(0.0f, 0.0f, 0.0f);
             continue;
         }
         if (!bonesUpdated)

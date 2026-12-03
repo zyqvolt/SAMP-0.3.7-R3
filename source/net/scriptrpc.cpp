@@ -983,7 +983,7 @@ void ScrSetObjectPosition(RPCParameters* parameters)
     stream.Read(unusedRotation);
     CEntity* object = ((CNetGame*)g_pNetGame)->pools->objects->Get(id);
     if (object)
-        object->Teleport(position);
+        object->Teleport(position.x, position.y, position.z);
 }
 
 // 0x0001bb20
