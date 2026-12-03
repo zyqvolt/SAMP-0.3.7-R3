@@ -681,20 +681,16 @@ DWORD CDffFile::LoadCollisionFile(const char* filename)
 // 0x000b9f60
 DWORD CDffFile::VerifyFrameExtension(CModelFileChunk* chunk)
 {
-    DWORD valid = 1;
     CModelFileStream* stream = &chunk->stream;
     while (!chunk->stream.ended)
     {
         DWORD header[3];
         stream->Read(header, 12);
         if (header[0] != 0x11e && header[0] == 0x253f2fe && header[1] >= 24)
-        {
-            valid = 0;
-            break;
-        }
+            return 0;
         stream->Skip(header[1]);
     }
-    return valid;
+    return 1;
 }
 
 // 0x000b9ff0
@@ -1252,95 +1248,129 @@ DWORD CModelFileStream::Skip(DWORD count)
 bool CModelGeometry::ReadMaterial(CModelFileStream* input)
 {
     CModelMaterialRecord* record = (CModelMaterialRecord*)calloc(1, 0xa4);
-    DWORD header[3], nested[3], failure = 9, remaining = 0;
-    input->Read(header, 12);
-    if (header[0] != 1 || header[1] != 28)
-        goto malformed;
-    for (unsigned field = 0; field < 7; ++field)
+    CModelMaterialRecord* volatile owner = record;
+    struct
     {
-        DWORD value = 0;
-        input->Read(&value, 4);
-        record->values[field] = value;
+        DWORD extension[3], string[3], plugin[3], structure[3], textureStructure[3], texture[3];
+    } headers;
+    input->Read(headers.structure, 12);
+    if (headers.structure[0] != 1 || headers.structure[1] != 28)
+    {
+        SetError(0xabe7);
+        SetDetail(9);
+        if (record) free(record);
+        return false;
     }
-    if (record->values[3] > 2)
+    record->values[0] = input->ReadDword();
+    record->values[1] = input->ReadDword();
+    record->values[2] = input->ReadDword();
+    record->values[3] = input->ReadDword();
+    record->values[4] = input->ReadDword();
+    record->values[5] = input->ReadDword();
+    record->values[6] = input->ReadDword();
+    DWORD textureCount = record->values[3];
+    if (textureCount > 2)
     {
-        if (!error)
-            error = 0xabe8;
-        detail = record->values[3];
+        SetError(0xabe8);
+        SetDetail(record->values[3]);
         free(record);
         return false;
     }
-    for (DWORD i = 0; i != record->values[3]; ++i)
+    char* textureName = record->textures[0].name;
+    for (DWORD i = 0; i != textureCount; record = owner, textureCount = record->values[3], ++i, textureName += sizeof(CModelMaterialRecord::Texture))
     {
-        input->Read(header, 12);
-        if (header[0] != 6)
+        input->Read(headers.texture, 12);
+        if (headers.texture[0] != 6)
             continue;
-        input->Read(header, 12);
-        if (header[0] != 1 || header[1] != 4)
+        input->Read(headers.textureStructure, 12);
+        if (headers.textureStructure[0] != 1 || headers.textureStructure[1] != 4)
         {
-            failure = 4;
-            goto malformed;
-        }
-        DWORD value = 0;
-        input->Read(&value, 4);
-        record->textures[i].flags = value;
-        input->Read(header, 12);
-        if (header[0] != 2 || header[1] > 32)
-        {
-            failure = 5;
-            goto malformed;
-        }
-        input->Read(record->textures[i].name, header[1]);
-        input->Read(header, 12);
-        if (header[0] != 2 || header[1] > 32)
-        {
-            failure = 6;
-            goto malformed;
-        }
-        input->Read(record->textures[i].mask, header[1]);
-        input->Read(header, 12);
-        if (header[0] == 3)
-        {
-            if (header[1])
-                input->Skip(header[1]);
-        }
-        else if (header[1])
-        {
-            failure = 7;
-            goto malformed;
-        }
-    }
-    input->Read(header, 12);
-    if (header[0] != 3)
-    {
-        failure = 8;
-        goto malformed;
-    }
-    remaining = header[1];
-    while (remaining)
-    {
-        input->Read(nested, 12);
-        remaining -= 12;
-        if (nested[0] != 0x253f2fc && nested[0] != 0x253f2f6 && nested[0] != 0x120 && nested[0] != 0x135)
-        {
-            if (!error)
-                error = 0xabe2;
-            detail = nested[0];
-            free(record);
+            SetError(0xabe7);
+            SetDetail(4);
+            free(owner);
             return false;
         }
-        input->Skip(nested[1]);
-        remaining -= nested[1];
+        *(DWORD*)(textureName - 4) = input->ReadDword();
+        input->Read(headers.string, 12);
+        if (headers.string[0] != 2 || headers.string[1] > 32)
+        {
+            SetError(0xabe7);
+            SetDetail(5);
+            free(owner);
+            return false;
+        }
+        input->Read(textureName, headers.string[1]);
+        input->Read(headers.string, 12);
+        if (headers.string[0] != 2 || headers.string[1] > 32)
+        {
+            SetError(0xabe7);
+            SetDetail(6);
+            free(owner);
+            return false;
+        }
+        input->Read(textureName + 32, headers.string[1]);
+        input->Read(headers.extension, 12);
+        if (headers.extension[0] == 3)
+        {
+            if (headers.extension[1])
+            {
+                DWORD (CModelFileStream::*skip)(DWORD) = &CModelFileStream::Skip;
+                (input->*skip)(headers.extension[1]);
+            }
+        }
+        else if (headers.extension[1])
+        {
+            SetError(0xabe7);
+            SetDetail(7);
+            free(owner);
+            return false;
+        }
     }
-    materials.Insert(record);
-    return true;
-malformed:
-    if (!error)
-        error = 0xabe7;
-    detail = failure;
-    if (record)
+    input->Read(headers.extension, 12);
+    if (headers.extension[0] != 3)
+    {
+        SetError(0xabe7);
+        SetDetail(8);
         free(record);
-    return false;
+        return false;
+    }
+    DWORD remaining = headers.extension[1];
+    while (remaining)
+    {
+        input->Read(headers.plugin, 12);
+        remaining -= 12;
+        if (headers.plugin[0] == 0x253f2fc)
+        {
+            DWORD next = input->position + headers.plugin[1];
+            if (next < input->length) input->position = next;
+            else { input->ended = 1; input->position = input->length; }
+        }
+        else if (headers.plugin[0] == 0x253f2f6)
+            input->Skip(headers.plugin[1]);
+        else if (headers.plugin[0] == 0x120)
+        {
+            DWORD next = input->position + headers.plugin[1];
+            input->position = next;
+            if (next >= input->length) { input->ended = 1; input->position = input->length; }
+        }
+        else if (headers.plugin[0] == 0x135)
+        {
+            DWORD limit = input->length;
+            DWORD next = input->position + headers.plugin[1];
+            if (next < limit) input->position = next;
+            else { input->position = limit; input->ended = 1; }
+        }
+        else
+        {
+            SetError(0xabe2);
+            SetDetail(headers.plugin[0]);
+            free(owner);
+            return false;
+        }
+        remaining -= headers.plugin[1];
+    }
+    materials.Insert(owner);
+    return true;
 }
 
 // 0x000bbf20
@@ -1453,8 +1483,7 @@ bool CModelGeometry::ReadExtensions(CModelFileStream* input)
             binMeshIndexCount = value;
             if (binMeshCount >= 100000)
             {
-                if (!error)
-                    error = 0xabe5;
+                SetError(0xabe5);
                 return false;
             }
             for (DWORD i = 0; i < binMeshCount; ++i)
@@ -1485,8 +1514,7 @@ bool CModelGeometry::ReadExtensions(CModelFileStream* input)
                     secondaryColors = calloc(vertexCount, 4);
                     if (!secondaryColors || extension->stream.Remaining() < (DWORD)vertexCount * 4)
                     {
-                        if (!error)
-                            error = 0xabe1;
+                        SetError(0xabe1);
                         detail = 0x253f2f9;
                         return false;
                     }
@@ -1496,30 +1524,33 @@ bool CModelGeometry::ReadExtensions(CModelFileStream* input)
             else if (type == 0x116)
             {
             DWORD previous = extension->stream.position;
-            if (!ReadSkin(&extension->stream) || extension->stream.position - previous != header[1])
+            if (!ReadSkin(&extension->stream) || header[1] != extension->stream.position - previous)
             {
-                if (!error)
-                    error = 0xabe7;
+                SetError(0xabe7);
                 detail = 0x116;
                 return false;
             }
             }
-            else if (type == 0x105 || type == 0x253f2f8)
+            else if (type == 0x105)
             {
-                extension->stream.Skip(header[1]);
+                DWORD (CModelFileStream::*skip)(DWORD) = &CModelFileStream::Skip;
+                (extension->stream.*skip)(header[1]);
+            }
+            else if (type == 0x253f2f8)
+            {
+                DWORD (CModelFileStream::*skip)(DWORD) = &CModelFileStream::Skip;
+                (extension->stream.*skip)(header[1]);
             }
             else
             {
-                if (!error)
-                    error = 0xabe2;
+                SetError(0xabe2);
                 detail = header[0];
                 return false;
             }
         }
         return true;
     }
-    if (!error)
-        error = 0xabf2;
+    SetError(0xabf2);
     detail = 0;
     return false;
 }
@@ -1540,21 +1571,17 @@ bool CModelGeometry::Read(CModelFileStream* input, WORD version)
     }
     if (input->ended)
     {
-incomplete:
-        if (!error)
-            error = 0xabe1;
+        SetError(0xabe1);
         return false;
     }
     if (triangleCount < 0 || triangleCount > 100000)
     {
-        if (!error)
-            error = 0xabe5;
+        SetError(0xabe5);
         return false;
     }
     if (vertexCount < 0 || vertexCount > 200000)
     {
-        if (!error)
-            error = 0xabe4;
+        SetError(0xabe4);
         return false;
     }
     if (flags & 8)
@@ -1562,49 +1589,65 @@ incomplete:
         hasColors = 1;
         colors = calloc(vertexCount, 4);
         if (!colors || input->Remaining() < (DWORD)vertexCount * 4)
-            goto incomplete;
+        {
+            SetError(0xabe1);
+            return false;
+        }
         input->Read(colors, (DWORD)vertexCount * 4);
     }
     if (flags & 0x84)
     {
         uv = calloc(vertexCount, 8);
         if (!uv || input->Remaining() < (DWORD)vertexCount * 8)
-            goto incomplete;
+        {
+            SetError(0xabe1);
+            return false;
+        }
         input->Read(uv, (DWORD)vertexCount * 8);
     }
     triangles = calloc(triangleCount, 8);
     if (!triangles || input->Remaining() < (DWORD)triangleCount * 8)
-        goto incomplete;
+    {
+        SetError(0xabe1);
+        return false;
+    }
     input->Read(triangles, (DWORD)triangleCount * 8);
     if (input->ended)
-        goto incomplete;
+    {
+        SetError(0xabe1);
+        return false;
+    }
     input->Read(sphere, 16);
-    hasVertices = input->ReadDword();
-    hasNormals = input->ReadDword();
+    hasVertices = input->ReadInt();
+    hasNormals = input->ReadInt();
     if (hasVertices)
     {
         vertices = calloc(vertexCount, 12);
         if (!vertices || input->Remaining() < (DWORD)vertexCount * 12)
-            goto incomplete;
+        {
+            SetError(0xabe1);
+            return false;
+        }
         input->Read(vertices, (DWORD)vertexCount * 12);
     }
     if (flags & 0x10)
     {
         normals = calloc(vertexCount, 12);
         if (!normals || input->Remaining() < (DWORD)vertexCount * 12)
-            goto incomplete;
+        {
+            SetError(0xabe1);
+            return false;
+        }
         input->Read(normals, (DWORD)vertexCount * 12);
     }
     if (!ReadMaterials(input))
     {
-        if (!error)
-            error = 0xabea;
+        SetError(0xabea);
         return false;
     }
     if (!ReadExtensions(input))
     {
-        if (!error)
-            error = 0xabeb;
+        SetError(0xabeb);
         return false;
     }
     return true;

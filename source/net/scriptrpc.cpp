@@ -353,10 +353,16 @@ void ScrSetObjectMaterial(RPCParameters* parameters)
     BYTE* pool = (BYTE*)((CNetGame*)g_pNetGame)->pools->objects;
     WORD id;
     stream.Read(id);
-    CObject* object = 0;
+    CObject* object;
     if (id <= 1000 && *(DWORD*)(pool + 4 + id * 4))
         object = *(CObject**)(pool + 0xfa4 + id * 4);
-    char dictionary[257] = {0}, texture[257] = {0}, font[257] = {0}, text[2049] = {0};
+    else
+        object = 0;
+    char dictionary[257], texture[257], font[257], text[2049];
+    memset(dictionary, 0, sizeof(dictionary));
+    memset(texture, 0, sizeof(texture));
+    memset(font, 0, sizeof(font));
+    memset(text, 0, sizeof(text));
     BYTE length = 0, type, index, size, fontSize, bold, alignment;
     DWORD color = 0, fontColor, backgroundColor;
     WORD model;
@@ -373,7 +379,7 @@ void ScrSetObjectMaterial(RPCParameters* parameters)
         if (strlen(dictionary) < 32 && strlen(texture) < 32)
         {
             int materialModel = model;
-            if (model == 0xffff)
+            if (materialModel == 0xffff)
                 materialModel = -1;
             if (object)
                 object->SetMaterial(materialModel, index, dictionary, texture, color);
@@ -858,7 +864,9 @@ void ScrApplyAnimation(RPCParameters* parameters)
     unsigned char* rpcData = parameters->input;
     int rpcBits = parameters->numberOfBitsOfData;
     RakNet::BitStream stream((char*)rpcData, rpcBits / 8 + 1, false);
-    char library[256] = {0}, name[256] = {0};
+    char library[256], name[256];
+    memset(library, 0, 256);
+    memset(name, 0, 256);
     WORD id;
     BYTE libraryLength, nameLength;
     float speed;
@@ -881,13 +889,20 @@ void ScrApplyAnimation(RPCParameters* parameters)
     if (pool)
     {
         CPed* ped;
-        if (id == pool->localId)
-            ped = pool->local->m_state.ped;
+        const WORD localId = pool->localId;
+        if (id == localId)
+        {
+            CLocalPlayer* local = pool->local;
+            ped = local->m_state.ped;
+        }
         else
         {
-            if (id >= 1004 || !pool->connected[id] || !pool->players[id] || !pool->players[id]->remote)
+            if (id >= 1004 || !pool->connected[id])
                 return;
-            CRemotePlayer* remote = pool->players[id]->remote;
+            CPlayerInfo* info = pool->players[id];
+            if (!info || !info->remote)
+                return;
+            CRemotePlayer* remote = info->remote;
             ped = remote->m_state.ped;
             remote->m_state.scriptedAnimation = 1;
         }
@@ -1104,7 +1119,9 @@ void ScrSetActorAnimation(RPCParameters* parameters)
     CActorPool* pool = ((CNetGame*)g_pNetGame)->pools->actors;
     if (pool)
     {
-        char library[256] = {0}, name[256] = {0};
+        char library[256], name[256];
+        memset(library, 0, 256);
+        memset(name, 0, 256);
         BYTE libraryLength, nameLength;
         WORD id;
         float speed;
@@ -1650,33 +1667,60 @@ void ScrDeathMessage(RPCParameters* parameters)
     stream.Read(weapon);
     if (victim == 0xffff)
         return;
-    const char *killerName = 0, *victimName = 0;
-    DWORD killerColor = 0, victimColor = 0;
-    if (killer != 0xffff)
+    const WORD killerId = killer;
+    const char* volatile killerName;
+    DWORD killerColor;
+    const char* victimName = 0;
+    DWORD victimColor;
+    if (killerId != 0xffff && pool->localId == killerId)
     {
-        if (killer == pool->localId)
+        if (pool->localName.capacity() >= 16)
         {
-            killerName = pool->localName.c_str();
+            killerName = *(char**)((BYTE*)pool + 0xa);
             killerColor = pool->local->GetColorAsARGB();
         }
-        else if (killer < 1004 && pool->connected[killer])
+        else
         {
-            killerName = pool->GetName(killer);
-            killerColor = pool->GetPlayer(killer)->GetColorAsARGB();
+            killerName = (char*)pool + 0xa;
+            killerColor = pool->local->GetColorAsARGB();
         }
     }
-    if (victim == pool->localId)
+    else if (killerId != 0xffff && killerId < 1004 && pool->connected[killerId])
     {
-        victimName = pool->localName.c_str();
-        victimColor = pool->local->GetColorAsARGB();
+        killerName = pool->GetName(killerId);
+        killerColor = pool->GetPlayer(killerId)->GetColorAsARGB();
     }
-    else if (victim < 1004 && pool->connected[victim])
+    else
     {
-        victimName = pool->GetName(victim);
-        CPlayerInfo* info = pool->players[victim];
-        CRemotePlayer* remote = info ? info->remote : 0;
-        victimColor = remote->GetColorAsARGB();
+        killerName = 0;
+        killerColor = 0;
     }
+    const WORD victimId = victim;
+    if (pool->localId == victimId)
+    {
+        if (pool->localName.capacity() >= 16)
+        {
+            victimName = *(char**)((BYTE*)pool + 0xa);
+            victimColor = pool->local->GetColorAsARGB();
+        }
+        else
+        {
+            victimName = (char*)pool + 0xa;
+            victimColor = pool->local->GetColorAsARGB();
+        }
+    }
+    else if (victimId < 1004 && pool->connected[victimId])
+    {
+        BYTE* slot = (BYTE*)pool + victimId * 4;
+        victimName = pool->GetName(victimId);
+        CPlayerInfo* info = *(CPlayerInfo**)(slot + 0x1f8a);
+        if (info)
+            victimColor = info->remote->GetColorAsARGB();
+        else
+            victimColor = ((CRemotePlayer*)0)->GetColorAsARGB();
+    }
+    else
+        victimColor = 0;
     if (g_deviceDeathWindow)
         ((CDeathWindow*)g_deviceDeathWindow)->AddMessage(killerName, victimName, killerColor, victimColor, weapon);
 }

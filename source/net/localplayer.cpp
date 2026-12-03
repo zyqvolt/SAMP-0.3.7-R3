@@ -1635,28 +1635,31 @@ WORD CLocalPlayer::GetAimedPlayer()
 {
     CPed* ped = m_state.ped;
     void* target;
-    CPlayerPool* players;
-    WORD id = 0xffff;
-    if (ped && (target = ped->GetAimedPed()) && (players = ((CNetGame*)g_pNetGame)->pools->players))
-        id = players->Find(target);
-    return id;
+    CPlayerPool* pool;
+    if (!ped)
+        return 0xffff;
+    else if (!(target = ped->GetAimedPed()))
+        return 0xffff;
+    else if (!(pool = ((CNetGame*)g_pNetGame)->pools->players))
+        return 0xffff;
+    else
+        return (WORD)pool->Find(target);
 }
 
 // R5 address to verify
 WORD CLocalPlayer::GetAimedActor()
 {
     CPed* ped = m_state.ped;
-    if (ped)
-    {
-        void* target = ped->GetAimedPed();
-        if (target)
-        {
-            CActorPool* actors = ((CNetGame*)g_pNetGame)->pools->actors;
-            if (actors)
-                return (WORD)actors->Find(target);
-        }
-    }
-    return 0xffff;
+    void* target;
+    CActorPool* pool;
+    if (!ped)
+        return 0xffff;
+    else if (!(target = ped->GetAimedPed()))
+        return 0xffff;
+    else if (!(pool = ((CNetGame*)g_pNetGame)->pools->actors))
+        return 0xffff;
+    else
+        return (WORD)pool->Find(target);
 }
 
 // 0x00006100
@@ -1728,19 +1731,19 @@ void CLocalPlayer::UpdateWeapons()
     RakNet::BitStream stream;
     BYTE packet = 204;
     stream.Write(packet);
-    WORD target = m_state.aimedPlayer;
-    stream.Write(target);
-    target = m_state.aimedActor;
-    stream.Write(target);
-    for (BYTE index = 0; index < 13; ++index)
+    stream.Write(m_state.aimedPlayer);
+    stream.Write(m_state.aimedActor);
+    BYTE index = 0;
+    volatile DWORD offset = 0;
+    for (; index < 13; ++index, offset += 0x1c)
     {
         BYTE* backend = (BYTE*)m_state.ped->m_pGamePed;
-        BYTE* slot = backend + index * 0x1c;
+        BYTE* slot = backend + offset;
         if ((DWORD)m_state.lastWeapons[index] != *(DWORD*)(slot + 0x5a0) || m_state.lastAmmo[index] != *(DWORD*)(slot + 0x5ac))
         {
             m_state.lastWeapons[index] = *(BYTE*)(slot + 0x5a0);
             backend = (BYTE*)m_state.ped->m_pGamePed;
-            m_state.lastAmmo[index] = *(DWORD*)(backend + index * 0x1c + 0x5ac);
+            m_state.lastAmmo[index] = *(DWORD*)(backend + offset + 0x5ac);
             BYTE sentIndex = index;
             stream.Write(sentIndex);
             BYTE type = m_state.lastWeapons[index];

@@ -2073,7 +2073,10 @@ void CPed::GetBoneMatrixById(CMatrix* out, int bone)
     _asm mov eax, lookup.hierarchy
     _asm mov edx, [eax + 8]
     _asm mov lookup.matrices, edx
-    memcpy(out, (const void*)((DWORD)lookup.index * sizeof(CMatrix) + (DWORD)lookup.matrices), sizeof(CMatrix));
+    DWORD offset = (DWORD)lookup.index * sizeof(CMatrix);
+    const BYTE* source = lookup.matrices;
+    source += offset;
+    memcpy(out, source, sizeof(CMatrix));
 }
 
 // R5 address to verify
@@ -3093,7 +3096,7 @@ void CPed::SetBoneMatrixById(const CMatrix* matrix, int bone)
     if (!clump)
         return;
     // GTA SA virtual addresses: hierarchy lookup and US/EU bone-index lookup.
-    struct
+    volatile struct
     {
         volatile int index;
         void* clump;
@@ -3123,9 +3126,11 @@ void CPed::SetBoneMatrixById(const CMatrix* matrix, int bone)
     _asm mov eax, lookup.hierarchy
     _asm mov edx, [eax + 8]
     _asm mov lookup.matrices, edx
-    CMatrix* destination = (CMatrix*)lookup.matrices + lookup.index;
+    DWORD offset = (DWORD)lookup.index * sizeof(CMatrix);
+    BYTE* destination = lookup.matrices;
+    destination += offset;
     lookup.matrices = (BYTE*)destination;
-    *destination = *matrix;
+    *(CMatrix*)destination = *matrix;
     ((CMatrix*)lookup.matrices)->flags &= 0xfffdfffc;
 }
 
