@@ -8266,26 +8266,25 @@ bool CDXUTListBoxDL::CanHaveFocus()
 
 void CDXUTListBoxDL::UpdateRects()
 {
-    DLControlAccess* base = (DLControlAccess*)this;
-    base->DLControlAccess::UpdateRects();
-    BOOL (WINAPI *inflate)(LPRECT, int, int) = InflateRect;
-    RECT* selection = &selectionRect;
-    *selection = base->m_rcBoundingBox;
-    selection->right = selection->right - scrollBarWidth;
-    const int inset = -border;
-    inflate(selection, inset, inset);
-    RECT* text = &textRect;
-    *text = *selection;
-    inflate(text, -margin, 0);
-    ((CDXUTControl*)&scrollBar)->SetLocation(base->m_rcBoundingBox.right - scrollBarWidth, base->m_rcBoundingBox.top);
-    ((CDXUTControl*)&scrollBar)->SetSize(scrollBarWidth, base->m_height);
-    DXUTFontNode* font = base->m_pDialog->GetFont(base->GetElement(0)->iFont);
-    if (font && font->nHeight)
+    CDXUTControl::UpdateRects();
+
+    selectionRect = m_rcBoundingBox;
+    selectionRect.right -= scrollBarWidth;
+    InflateRect( &selectionRect, -border, -border );
+    textRect = selectionRect;
+    InflateRect( &textRect, -margin, 0 );
+
+    // Update the scrollbar's rects
+    scrollBar.SetLocation( m_rcBoundingBox.right - scrollBarWidth, m_rcBoundingBox.top );
+    scrollBar.SetSize( scrollBarWidth, m_height );
+    DXUTFontNode* pFontNode = m_pDialog->GetFont( m_Elements.GetAt( 0 )->iFont );
+    if( pFontNode && pFontNode->nHeight )
     {
-        scrollBar.m_nPageSize = (textRect.bottom - textRect.top) / font->nHeight;
-        scrollBar.Cap();
-        scrollBar.UpdateThumbRect();
-        scrollBar.ShowItem(selected);
+        scrollBar.SetPageSize( RectHeight( textRect ) / pFontNode->nHeight );
+
+        // The selected item may have been scrolled off the page.
+        // Ensure that it is in page again.
+        scrollBar.ShowItem( selected );
     }
 }
 
