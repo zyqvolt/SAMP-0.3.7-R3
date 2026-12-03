@@ -15,6 +15,9 @@
 #include "DXUTgui.h"
 #include "DXUTsettingsDlg.h"
 
+// SA-MP: DXUT uses GTA:SA's window handle (RsGlobal.ps->window); inlined accessor as in R5.
+static inline HWND GetGameHwnd() { return *(HWND*)0x00c97c1c; }
+
 
 void CDXUTDialog::SetCaptionText(const char* text)
 {
@@ -4920,8 +4923,8 @@ HRESULT CDXUTIMEEditBox::StaticOnCreateDevice()
 {
     _ImmDisableTextFrameService((DWORD)-1);
     // Save the default input context
-    s_hImcDef = _ImmGetContext((*(HWND*)0x00c97c1c) );
-    _ImmReleaseContext((*(HWND*)0x00c97c1c), s_hImcDef );
+    s_hImcDef = _ImmGetContext(GetGameHwnd() );
+    _ImmReleaseContext(GetGameHwnd(), s_hImcDef );
 
     return S_OK;
 }
@@ -5129,7 +5132,7 @@ void CDXUTIMEEditBox::CheckToggleState()
     s_bChineseIME = ( GetPrimaryLanguage() == LANG_CHINESE ) && bIme;
 
     HIMC hImc;
-    if( NULL != ( hImc = _ImmGetContext((*(HWND*)0x00c97c1c) ) ) )
+    if( NULL != ( hImc = _ImmGetContext(GetGameHwnd() ) ) )
     {
         if( s_bChineseIME )
         {
@@ -5141,7 +5144,7 @@ void CDXUTIMEEditBox::CheckToggleState()
         {
             s_ImeState = ( bIme && _ImmGetOpenStatus( hImc ) != 0 ) ? IMEUI_STATE_ON : IMEUI_STATE_OFF;
         }
-        _ImmReleaseContext((*(HWND*)0x00c97c1c), hImc );
+        _ImmReleaseContext(GetGameHwnd(), hImc );
     }
     else
         s_ImeState = IMEUI_STATE_OFF;
@@ -5203,8 +5206,8 @@ void CDXUTIMEEditBox::TruncateCompString( bool bUseBackSpace, int iNewStrLen )
     // Send right arrow keystrokes to move the caret
     //   to the end of the composition string.
     for (int i = 0; i < cc - s_nCompCaret; ++i )
-        SendMessageA((*(HWND*)0x00c97c1c), WM_KEYDOWN, VK_RIGHT, 0 );
-    SendMessageA((*(HWND*)0x00c97c1c), WM_KEYUP, VK_RIGHT, 0 );
+        SendMessageA(GetGameHwnd(), WM_KEYDOWN, VK_RIGHT, 0 );
+    SendMessageA(GetGameHwnd(), WM_KEYUP, VK_RIGHT, 0 );
 
     if( bUseBackSpace || m_bInsertMode )
         iNewStrLen = 0;
@@ -5220,18 +5223,18 @@ void CDXUTIMEEditBox::TruncateCompString( bool bUseBackSpace, int iNewStrLen )
     {
         for( int i = 0; i < cc - iNewStrLen; ++i )
         {
-            SendMessageA((*(HWND*)0x00c97c1c), WM_KEYDOWN, VK_BACK, 0 );  // Backspace character
-            SendMessageW((*(HWND*)0x00c97c1c), WM_CHAR, VK_BACK, 0 );
+            SendMessageA(GetGameHwnd(), WM_KEYDOWN, VK_BACK, 0 );  // Backspace character
+            SendMessageW(GetGameHwnd(), WM_CHAR, VK_BACK, 0 );
         }
-        SendMessageA((*(HWND*)0x00c97c1c), WM_KEYUP, VK_BACK, 0 );
+        SendMessageA(GetGameHwnd(), WM_KEYUP, VK_BACK, 0 );
     }
     else
         iNewStrLen = cc;
 
     // Move the caret to the beginning by sending left keystrokes
     for (int i = 0; i < iNewStrLen; ++i )
-        SendMessageA((*(HWND*)0x00c97c1c), WM_KEYDOWN, VK_LEFT, 0 );
-    SendMessageA((*(HWND*)0x00c97c1c), WM_KEYUP, VK_LEFT, 0 );
+        SendMessageA(GetGameHwnd(), WM_KEYDOWN, VK_LEFT, 0 );
+    SendMessageA(GetGameHwnd(), WM_KEYUP, VK_LEFT, 0 );
 }
 
 
@@ -5250,7 +5253,7 @@ void CDXUTIMEEditBox::SendCompString()
 void CDXUTIMEEditBox::FinalizeString( bool bSend )
 {
     HIMC hImc;
-    if( NULL == ( hImc = _ImmGetContext((*(HWND*)0x00c97c1c) ) ) )
+    if( NULL == ( hImc = _ImmGetContext(GetGameHwnd() ) ) )
         return;
 
 
@@ -5258,7 +5261,7 @@ void CDXUTIMEEditBox::FinalizeString( bool bSend )
     if( bProcessing )    // avoid infinite recursion
     {
         DXUTTRACE( "CDXUTIMEEditBox::FinalizeString: Reentrant detected!\n" );
-        _ImmReleaseContext((*(HWND*)0x00c97c1c), hImc );
+        _ImmReleaseContext(GetGameHwnd(), hImc );
         return;
     }
     bProcessing = true;
@@ -5282,7 +5285,7 @@ void CDXUTIMEEditBox::FinalizeString( bool bSend )
     // the following line is necessary as Korean IME doesn't close cand list
     // when comp string is cancelled.
     _ImmNotifyIME( hImc, NI_CLOSECANDIDATE, 0, 0 ); 
-    _ImmReleaseContext((*(HWND*)0x00c97c1c), hImc );
+    _ImmReleaseContext(GetGameHwnd(), hImc );
     bProcessing = false;
 }
 
@@ -5334,7 +5337,7 @@ void CDXUTIMEEditBox::GetPrivateReadingString()
     }
 
     HIMC hImc;
-    hImc = _ImmGetContext((*(HWND*)0x00c97c1c) );
+    hImc = _ImmGetContext(GetGameHwnd() );
     if( !hImc )
     {
         s_bShowReadingWindow = false;
@@ -5360,7 +5363,7 @@ void CDXUTIMEEditBox::GetPrivateReadingString()
             if( !pwszReadingStringBuffer )
             {
                 // Out of memory. Exit.
-                _ImmReleaseContext((*(HWND*)0x00c97c1c), hImc );
+                _ImmReleaseContext(GetGameHwnd(), hImc );
                 return;
             }
 
@@ -5505,7 +5508,7 @@ void CDXUTIMEEditBox::GetPrivateReadingString()
         _ImmUnlockIMC( hImc );
         GetReadingWindowOrientation( dwId );
     }
-    _ImmReleaseContext((*(HWND*)0x00c97c1c), hImc );
+    _ImmReleaseContext(GetGameHwnd(), hImc );
 
     if( pwszReadingStringBuffer )
         HeapFree( GetProcessHeap(), 0, pwszReadingStringBuffer );
@@ -5558,19 +5561,19 @@ void CDXUTIMEEditBox::OnFocusIn()
 
     if(! s_bEnableImeSystem )
         return;
-        _ImmAssociateContext((*(HWND*)0x00c97c1c), s_hImcDef );
+        _ImmAssociateContext(GetGameHwnd(), s_hImcDef );
         CheckToggleState();
 
     //
     // Set up the IME global state according to the current instance state
     //
     HIMC hImc;
-    if( NULL != ( hImc = _ImmGetContext((*(HWND*)0x00c97c1c) ) ) ) 
+    if( NULL != ( hImc = _ImmGetContext(GetGameHwnd() ) ) ) 
     {
         if( !s_bEnableImeSystem )
             s_ImeState = IMEUI_STATE_OFF;
 
-        _ImmReleaseContext((*(HWND*)0x00c97c1c), hImc );
+        _ImmReleaseContext(GetGameHwnd(), hImc );
         CheckToggleState();
     }
 }
@@ -5586,7 +5589,7 @@ void CDXUTIMEEditBox::OnFocusOut()
 
     FinalizeString( false );  // Don't send the comp string as to match RichEdit behavior
 
-    _ImmAssociateContext((*(HWND*)0x00c97c1c), NULL );
+    _ImmAssociateContext(GetGameHwnd(), NULL );
 }
 
 
@@ -5702,10 +5705,10 @@ bool CDXUTIMEEditBox::StaticMsgProc( UINT uMsg, WPARAM wParam, LPARAM lParam )
                 SetupImeApi();
                 if( _ShowReadingWindow )
                 {
-                    if ( NULL != ( hImc = _ImmGetContext((*(HWND*)0x00c97c1c) ) ) )
+                    if ( NULL != ( hImc = _ImmGetContext(GetGameHwnd() ) ) )
                     {
                         _ShowReadingWindow( hImc, false );
-                        _ImmReleaseContext((*(HWND*)0x00c97c1c), hImc );
+                        _ImmReleaseContext(GetGameHwnd(), hImc );
                     }
                 }
             }
@@ -6073,8 +6076,8 @@ bool CDXUTIMEEditBox::MsgProc( UINT uMsg, WPARAM wParam, LPARAM lParam )
                             int nCount = lstrlenW( s_CompString.GetBuffer() + s_nCompCaret );
                             // Send left keystrokes
                             for( int i = 0; i < nCount; ++i )
-                                SendMessageA((*(HWND*)0x00c97c1c), WM_KEYDOWN, VK_LEFT, 0 );
-                            SendMessageA((*(HWND*)0x00c97c1c), WM_KEYUP, VK_LEFT, 0 );
+                                SendMessageA(GetGameHwnd(), WM_KEYDOWN, VK_LEFT, 0 );
+                            SendMessageA(GetGameHwnd(), WM_KEYUP, VK_LEFT, 0 );
                         }
                     }
 
@@ -6096,7 +6099,7 @@ bool CDXUTIMEEditBox::MsgProc( UINT uMsg, WPARAM wParam, LPARAM lParam )
                     s_adwCompStringClause[lRet / sizeof(DWORD)] = 0;  // Terminate
                 }
 
-                _ImmReleaseContext((*(HWND*)0x00c97c1c), hImc );
+                _ImmReleaseContext(GetGameHwnd(), hImc );
             }
             break;
 
@@ -6195,7 +6198,7 @@ bool CDXUTIMEEditBox::MsgProc( UINT uMsg, WPARAM wParam, LPARAM lParam )
                             s_CandList.dwCount = lpCandList->dwPageSize;
 
                         HeapFree( GetProcessHeap(), 0, lpCandList );
-                        _ImmReleaseContext((*(HWND*)0x00c97c1c), hImc );
+                        _ImmReleaseContext(GetGameHwnd(), hImc );
 
                         // Korean and old Chinese IME can't have selection.
                         // User must use the number hotkey or Enter to select
@@ -7823,7 +7826,7 @@ public:
 };
 __declspec(noinline) void InputResetIme()
 {
-    InputImeAccess::ResetDefaultContext((*(HWND*)0x00c97c1c));
+    InputImeAccess::ResetDefaultContext(GetGameHwnd());
 }
 void InputEnableIme(bool enable)
 {
