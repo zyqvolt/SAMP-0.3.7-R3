@@ -44,7 +44,7 @@ CLabelPool::~CLabelPool()
 }
 
 // 0x000011d0
-void CLabelPool::Create(WORD id, const char* text, DWORD color, CVector position, float drawDistance, BYTE behindWalls, WORD player, WORD vehicle)
+void CLabelPool::Create(WORD id, const char* text, DWORD color, float x, float y, float z, float drawDistance, BYTE behindWalls, WORD player, WORD vehicle)
 {
     if (id >= 2048)
         return;
@@ -63,9 +63,9 @@ void CLabelPool::Create(WORD id, const char* text, DWORD color, CVector position
     if (strlen(entry->text) < 400)
         ChatPrepareMessage(entry->text, 399);
     entry->color = color;
-    entry->position.x = position.x;
-    entry->position.y = position.y;
-    entry->position.z = position.z;
+    entry->position.x = x;
+    entry->position.y = y;
+    entry->position.z = z;
     memcpy(&entry->drawDistance, &drawDistance, 4);
     entry->behindWalls = behindWalls;
     entry->attachedPlayer = player;

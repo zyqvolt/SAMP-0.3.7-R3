@@ -977,7 +977,7 @@ void ScrCreate3DTextLabel(RPCParameters* parameters)
         stream.Read(vehicle);
         StringCompressor::Instance()->DecodeString(text, 2048, &stream, 0);
         if (id < 2048)
-            pool->Create(id, text, color, position, distance, behindWalls, player, vehicle);
+            pool->Create(id, text, color, position.x, position.y, position.z, distance, behindWalls, player, vehicle);
     }
 }
 
