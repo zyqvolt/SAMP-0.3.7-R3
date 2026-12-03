@@ -406,7 +406,7 @@ BYTE ClientCheckChecksum(const void* data, WORD length)
 {
     BYTE result = 0;
     const BYTE* bytes = (const BYTE*)data;
-    for (unsigned i = 0; i < length; ++i)
+    for (unsigned i = 0; i != length; ++i)
         result ^= bytes[i] & 0xcc;
     return result;
 }

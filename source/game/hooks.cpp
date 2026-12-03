@@ -937,8 +937,22 @@ __declspec(naked) void GameHookSetLocalCameraFlags()
         call GameFindLocalPed
         cmp g_hookCameraPed,eax
         jne original
-        mov byte ptr ds:[0xc8a7c0],1
-        mov byte ptr ds:[0xc8a7c1],1
+        // mov byte ptr [0xc8a7c0],1 (default DS segment).
+        _emit 0xc6
+        _emit 0x05
+        _emit 0xc0
+        _emit 0xa7
+        _emit 0xc8
+        _emit 0x00
+        _emit 0x01
+        // mov byte ptr [0xc8a7c1],1 (default DS segment).
+        _emit 0xc6
+        _emit 0x05
+        _emit 0xc1
+        _emit 0xa7
+        _emit 0xc8
+        _emit 0x00
+        _emit 0x01
     original:
         popad
         mov ebx,0x73c260
@@ -1138,21 +1152,63 @@ __declspec(naked) void GameHookAdjustFontScale()
         push 4
         push 0x858f84
         call UnFuck
-        mov eax,dword ptr ds:[0x858ba4]
+        // mov eax,dword ptr [0x858ba4]
+        _emit 0xa1
+        _emit 0xa4
+        _emit 0x8b
+        _emit 0x85
+        _emit 0x00
         mov g_hookSavedFontA,eax
-        mov ecx,dword ptr ds:[0x858f84]
+        // mov ecx,dword ptr [0x858f84]
+        _emit 0x8b
+        _emit 0x0d
+        _emit 0x84
+        _emit 0x8f
+        _emit 0x85
+        _emit 0x00
         mov g_hookSavedFontB,ecx
-        mov dword ptr ds:[0x858ba4],0x42200000
+        // mov dword ptr [0x858ba4],0x42200000
+        _emit 0xc7
+        _emit 0x05
+        _emit 0xa4
+        _emit 0x8b
+        _emit 0x85
+        _emit 0x00
+        _emit 0x00
+        _emit 0x00
+        _emit 0x20
+        _emit 0x42
         add esp,16
-        mov dword ptr ds:[0x858f84],0x42480000
+        // mov dword ptr [0x858f84],0x42480000
+        _emit 0xc7
+        _emit 0x05
+        _emit 0x84
+        _emit 0x8f
+        _emit 0x85
+        _emit 0x00
+        _emit 0x00
+        _emit 0x00
+        _emit 0x48
+        _emit 0x42
         popad
         mov eax,0x717d30
         call eax
         pushad
         mov edx,g_hookSavedFontA
-        mov dword ptr ds:[0x858ba4],edx
+        // mov dword ptr [0x858ba4],edx
+        _emit 0x89
+        _emit 0x15
+        _emit 0xa4
+        _emit 0x8b
+        _emit 0x85
+        _emit 0x00
         mov eax,g_hookSavedFontB
-        mov dword ptr ds:[0x858f84],eax
+        // mov dword ptr [0x858f84],eax
+        _emit 0xa3
+        _emit 0x84
+        _emit 0x8f
+        _emit 0x85
+        _emit 0x00
         popad
         ret }
     // clang-format on
@@ -1191,10 +1247,14 @@ __declspec(naked) void GameHookFilterCameraIgnoredObject()
 }
 // Keep the original collision flags for checkpoint placement.
 // 0x000a5fc0 (0.3.7-R5)
+static DWORD g_hookVerticalLineReturn;
+
 __declspec(naked) void GameHookOverrideVerticalLineCollisionFlags()
 {
     // clang-format off
-    __asm { mov eax,[esp]
+    __asm {
+        mov eax,[esp]
+        mov g_hookVerticalLineReturn,eax
         cmp eax,0x59e8f9
         je original
         mov eax,[esp+0x14]
@@ -1564,19 +1624,19 @@ __declspec(naked) void GameHookRenderCustomObjects()
         mov g_hookRenderObject,ecx
         pushad
         mov eax,g_hookRenderObject
-        movsx ecx,word ptr [eax+0x22]
+        movzx ecx,word ptr [eax+0x22]
         cmp ecx,0xe02
         je patch
         mov edx,g_hookRenderObject
-        movsx eax,word ptr [edx+0x22]
+        movzx eax,word ptr [edx+0x22]
         cmp eax,0xe9f
         je patch
         mov ecx,g_hookRenderObject
-        movsx edx,word ptr [ecx+0x22]
+        movzx edx,word ptr [ecx+0x22]
         cmp edx,0x2314
         je patch
         mov eax,g_hookRenderObject
-        movsx ecx,word ptr [eax+0x22]
+        movzx ecx,word ptr [eax+0x22]
         cmp ecx,0x2313
         jne original
     patch:
@@ -1710,7 +1770,12 @@ __declspec(naked) void GameHookOverrideVehicleAudioState()
         mov g_hookAudioArgument0,edx
         mov edx,[esp+8]
         mov g_hookAudioArgument1,edx
-        mov eax,dword ptr ds:[0xb72914]
+        // mov eax,dword ptr [0xb72914]
+        _emit 0xa1
+        _emit 0x14
+        _emit 0x29
+        _emit 0xb7
+        _emit 0x00
         mov g_hookAudioSavedState,eax
         mov eax,g_pGame
         test eax,eax
@@ -1719,14 +1784,30 @@ __declspec(naked) void GameHookOverrideVehicleAudioState()
         mov al,[ecx+4]
         test al,al
         jz play
-        mov dword ptr ds:[0xb72914],1
+        // mov dword ptr [0xb72914],1
+        _emit 0xc7
+        _emit 0x05
+        _emit 0x14
+        _emit 0x29
+        _emit 0xb7
+        _emit 0x00
+        _emit 0x01
+        _emit 0x00
+        _emit 0x00
+        _emit 0x00
     play:
         push g_hookAudioArgument1
         push g_hookAudioArgument0
         mov edx,0x505a00
         call edx
         mov edx,g_hookAudioSavedState
-        mov dword ptr ds:[0xb72914],edx
+        // mov dword ptr [0xb72914],edx
+        _emit 0x89
+        _emit 0x15
+        _emit 0x14
+        _emit 0x29
+        _emit 0xb7
+        _emit 0x00
         ret 8
     }
     // clang-format on
@@ -1744,9 +1825,10 @@ void GameHookProcessMultiplayerFrame()
         CObjectPool* objects = *(CObjectPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
         if (objects)
         {
+            CObjectPool* volatile processingPool = objects;
             __try
             {
-                objects->Process();
+                processingPool->Process();
             }
             __except (GameExceptionFilter(GetExceptionCode(), GetExceptionInformation(), "s003"))
             {}
@@ -1820,7 +1902,7 @@ BOOL __stdcall GameIsTrainVehicle(void* vehicle)
 {
     if (vehicle)
     {
-        g_gameVehicleModel = *(short*)((BYTE*)vehicle + 0x22);
+        g_gameVehicleModel = *(unsigned short*)((BYTE*)vehicle + 0x22);
         if (g_gameVehicleModel == 0x21a || g_gameVehicleModel == 0x23a || g_gameVehicleModel == 0x219 || g_gameVehicleModel == 0x239 || g_gameVehicleModel == 0x1c1)
             return TRUE;
     }
@@ -2046,7 +2128,12 @@ __declspec(naked) void GameHookProcessRemoteVehicleControl()
         jnz branch_100a2f4a
         mov dword ptr [g_hookVehicleProcess],0x6ced20
     branch_100a2f4a:
-        mov al,ds:[0x00b7cd74]
+        // mov al, byte ptr [0x00b7cd74] (absolute accumulator load)
+        _emit 0xa0
+        _emit 0x74
+        _emit 0xcd
+        _emit 0xb7
+        _emit 0x00
         mov ecx,dword ptr [g_hookControlVehicle]
         mov [g_hookSavedPlayer],al
         mov esi,dword ptr [ecx + 0x460]
@@ -2245,6 +2332,7 @@ __declspec(naked) void GameHookProcessRemoteVehicleControl()
         call ApplyLocalAim
         popad
         ret
+        jmp restore_registers
     branch_100a3274:
         mov ecx,dword ptr [g_hookControlVehicle]
     branch_100a327a:
@@ -2291,6 +2379,7 @@ __declspec(naked) void GameHookProcessRemoteVehicleControl()
     branch_100a332d:
         popad
         ret
+        jmp restore_registers
     branch_100a3331:
         push ecx
         call GameHasOccupiedLinkedVehicle
@@ -2329,6 +2418,9 @@ __declspec(naked) void GameHookProcessRemoteVehicleControl()
         mov eax,[g_hookVehicleProcess]
         call eax
     branch_100a33ad:
+        popad
+        ret
+    restore_registers:
         popad
         ret
     }
@@ -2469,11 +2561,11 @@ __declspec(naked) void GameHookFilterBikeCollision()
         cmp g_hookContactOther,0
         je original
         mov edx,g_hookContactOther
-        movsx eax,word ptr [edx+0x22]
+        movzx eax,word ptr [edx+0x22]
         cmp eax,400
         jl original
         mov ecx,g_hookContactOther
-        movsx edx,word ptr [ecx+0x22]
+        movzx edx,word ptr [ecx+0x22]
         cmp edx,611
         jg original
         mov eax,g_hookContactThis
@@ -2516,11 +2608,11 @@ __declspec(naked) void GameHookFilterBoatCollision()
         cmp g_hookContactOther,0
         je original
         mov edx,g_hookContactOther
-        movsx eax,word ptr [edx+0x22]
+        movzx eax,word ptr [edx+0x22]
         cmp eax,400
         jl original
         mov ecx,g_hookContactOther
-        movsx edx,word ptr [ecx+0x22]
+        movzx edx,word ptr [ecx+0x22]
         cmp edx,611
         jg original
         mov eax,g_hookContactThis
@@ -2563,11 +2655,11 @@ __declspec(naked) void GameHookFilterPhysicalEntityCollision()
         cmp g_hookContactOther,0
         je original
         mov edx,g_hookContactOther
-        movsx eax,word ptr [edx+0x22]
+        movzx eax,word ptr [edx+0x22]
         cmp eax,400
         jl original
         mov ecx,g_hookContactOther
-        movsx edx,word ptr [ecx+0x22]
+        movzx edx,word ptr [ecx+0x22]
         cmp edx,611
         jg original
         mov eax,g_hookContactThis
@@ -4265,17 +4357,38 @@ __declspec(naked) void GameHookOverrideGunTaskParameter()
         push 4
         push 0x858ef0
         call UnFuck
-        mov eax, dword ptr ds:[0x858ef0]
+        // mov eax, dword ptr [0x858ef0] (default DS segment).
+        _emit 0xa1
+        _emit 0xf0
+        _emit 0x8e
+        _emit 0x85
+        _emit 0x00
         mov dword ptr [g_hookSavedGunTaskParameter], eax
         add esp, 8
-        mov dword ptr ds:[0x858ef0], 0x40000000
+        // mov dword ptr [0x858ef0], 0x40000000 (default DS segment).
+        _emit 0xc7
+        _emit 0x05
+        _emit 0xf0
+        _emit 0x8e
+        _emit 0x85
+        _emit 0x00
+        _emit 0x00
+        _emit 0x00
+        _emit 0x00
+        _emit 0x40
         mov ecx, dword ptr [g_hookPedControlThis]
         push dword ptr [g_hookCameraPed]
         mov eax, 0x62a380
         call eax
         mov dword ptr [g_hookGunTaskResult], eax
         mov ecx, dword ptr [g_hookSavedGunTaskParameter]
-        mov dword ptr ds:[0x858ef0], ecx
+        // mov dword ptr [0x858ef0], ecx (default DS segment).
+        _emit 0x89
+        _emit 0x0d
+        _emit 0xf0
+        _emit 0x8e
+        _emit 0x85
+        _emit 0x00
         mov eax, dword ptr [g_hookGunTaskResult]
         ret 4
     }
@@ -4366,7 +4479,14 @@ __declspec(naked) void GameHookTemporarilyBypassRenderInit()
         push 0x6d64f0
         call UnFuck
         add esp, 8
-        mov byte ptr ds:[0x6d64f0], 0xc3
+        // mov byte ptr [0x6d64f0], 0xc3 (default DS segment).
+        _emit 0xc6
+        _emit 0x05
+        _emit 0xf0
+        _emit 0x64
+        _emit 0x6d
+        _emit 0x00
+        _emit 0xc3
         push 0
         push dword ptr [g_hookCapture0018EAB0]
         mov edx, 0x811c80
@@ -5000,7 +5120,13 @@ __declspec(naked) void GameHookPatchCustomObjectRenderPath()
         mov dx, word ptr [g_hookVisibilityCheckOriginalCode+0x14]
         mov word ptr [eax + 0x14], dx
         mov ax, word ptr [g_hookVisibilityBranchOriginalCode]
-        mov word ptr ds:[0x5543dc], ax
+        // mov word ptr [0x5543dc], ax (default DS segment).
+        _emit 0x66
+        _emit 0xa3
+        _emit 0xdc
+        _emit 0x43
+        _emit 0x55
+        _emit 0x00
         popad
         mov eax, dword ptr [g_hookVisibilityResult]
         ret
@@ -5171,10 +5297,11 @@ __declspec(naked) void GameHookNotifyVehicleExit()
         push edx
         mov ecx,g_hookEventLocalPlayer
         call CLocalPlayer::ExitVehicle
-        jmp done
+    done:
+        jmp continue_exit
     clear_ignore:
         mov g_hookIgnoreNextExit,0
-    done:
+    continue_exit:
         push g_hookExitTaskArgument
         push 0x841618
         mov ecx,g_hookExitTask

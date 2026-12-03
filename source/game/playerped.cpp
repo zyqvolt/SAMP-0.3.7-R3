@@ -2891,9 +2891,9 @@ void CPed::StopGangDrivebyTask()
     // clang-format off
     // GTA SA virtual address: original task teardown, thiscall/1.
     __asm {
-        push 1
         mov ecx,task
         mov edx,6275e0h
+        push 1
         call edx
     }
     // clang-format on
@@ -3572,10 +3572,11 @@ void CPed::ClearAimTarget()
     if (!*(DWORD*)((BYTE*)ped + 0x500) && !m_lastDanceMove)
         return;
     m_lastDanceMove = 0;
+    void* backendPed = ped;
     // clang-format off
     // GTA SA virtual address: native thiscall backend, no arguments.
     __asm {
-        mov ecx,ped
+        mov ecx,backendPed
         mov eax,5e6010h
         call eax
     }

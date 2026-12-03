@@ -872,14 +872,15 @@ void GameRegisterCustomCollisionPlugin()
 // 0x0000bce0
 DWORD CCustomModels::SanitizeCacheHost(char* output, DWORD capacity, const char* host)
 {
-    DWORD length = (DWORD)strlen(host), written = 0;
-    for (DWORD i = 0; i < length && capacity; ++i)
+    DWORD length = (DWORD)strlen(host), i = 0, written = i;
+    for (; i != length && capacity; ++i)
     {
         char c = host[i];
         if (c == '.' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))
         {
-            output[written++] = c;
+            output[written] = c;
             --capacity;
+            ++written;
         }
     }
     output[written] = 0;
@@ -909,10 +910,13 @@ const char* CustomModelGetProxy()
     memset(g_customProxy, 0, 261);
     HKEY key;
     DWORD length = 260, type;
-    if (RegOpenKeyExA(HKEY_CURRENT_USER, g_customRegistryKey, 0, 0x20019, &key))
-        return 0;
-    // Native intentionally does not close the opened key.
-    return RegQueryValueExA(key, g_customProxyValue, 0, &type, (BYTE*)g_customProxy, &length) == 0 ? g_customProxy : 0;
+    LONG status = RegOpenKeyExA(HKEY_CURRENT_USER, g_customRegistryKey, 0, 0x20019, &key);
+    if (!status)
+    {
+        // Native intentionally does not close the opened key.
+        return RegQueryValueExA(key, g_customProxyValue, (LPDWORD)status, &type, (BYTE*)g_customProxy, &length) == 0 ? g_customProxy : 0;
+    }
+    return 0;
 }
 
 
@@ -1030,7 +1034,11 @@ void CCustomModels::ProcessCompressedChunk(BYTE stage, DWORD unpackedLength, con
             return;
         }
         WriteDownload(0, output, unpackedLength);
-        DWORD unpacked = *(DWORD*)(nativeState + 0x2065) + unpackedLength, packed = *(DWORD*)(nativeState + 0x2069) + compressed;
+        DWORD unpacked = *(DWORD*)(nativeState + 0x2065);
+        DWORD chunkLength = compressed;
+        DWORD packed = *(DWORD*)(nativeState + 0x2069);
+        unpacked += unpackedLength;
+        packed += chunkLength;
         compressed = 0;
         *(DWORD*)(nativeState + 0x2065) = unpacked;
         *(DWORD*)(nativeState + 0x2069) = packed;
@@ -1168,8 +1176,8 @@ DWORD __cdecl CustomModelCrc(DWORD seed, const void* data, DWORD length)
 // R5 address to verify
 DWORD __cdecl CustomModelFileCrc(const char* filename)
 {
-    FILE* file = fopen(filename, g_customDownloadReadMode);
     DWORD crc = 0;
+    FILE* file = fopen(filename, g_customDownloadReadMode);
     if (!file)
         return crc;
     BYTE data[1024];

@@ -35,7 +35,7 @@ CD3DSettingsDlg* DXUTGetSettingsDialog()
 
 
 //--------------------------------------------------------------------------------------
-CD3DSettingsDlg::CD3DSettingsDlg()
+__declspec(noinline) CD3DSettingsDlg::CD3DSettingsDlg()
 {
     m_pStateBlock = NULL;
     m_bActive = false;
@@ -1222,7 +1222,7 @@ void CD3DSettingsDlg::AddVertexProcessingType( DWORD dwType )
 
 
 //-------------------------------------------------------------------------------------
-DWORD CD3DSettingsDlg::GetSelectedVertexProcessingType()
+__declspec(noinline) DWORD CD3DSettingsDlg::GetSelectedVertexProcessingType()
 {
     CDXUTComboBox* pComboBox = m_Dialog.GetComboBox( DXUTSETTINGSDLG_VERTEX_PROCESSING );
     
