@@ -1255,7 +1255,13 @@ void* GamePoolObjectGetArray()
 // 0x000b3d30
 bool GamePoolHasObjectModel(int model)
 {
-    DWORD volatile poolStart = (DWORD) * *(void***)0xb7449c;
+    DWORD poolStart;
+    // clang-format off
+    _asm mov eax, 0xb7449c // CPools::ms_pObjectPool
+    _asm mov edx, [eax]
+    _asm mov eax, [edx]
+    _asm mov poolStart, eax
+    // clang-format on
     DWORD address = poolStart;
     for (DWORD index = 0; index != 3000; ++index, address += 0x19c)
     {
@@ -1740,7 +1746,7 @@ DWORD GameCountNonzeroPoolBytesB7449C()
     int capacity = *(int*)(pool + 8);
     DWORD count = 0;
     for (int index = 0; index < capacity; ++index)
-        if (pool[index + 4])
+        if (pool[index + 4] > 0)
             ++count;
     return count;
 }
@@ -1753,7 +1759,7 @@ DWORD GameCountNonzeroPoolBytesC8800C()
     int capacity = *(int*)(pool + 8);
     DWORD count = 0;
     for (int index = 0; index < capacity; ++index)
-        if (pool[index + 4])
+        if (pool[index + 4] > 0)
             ++count;
     return count;
 }
