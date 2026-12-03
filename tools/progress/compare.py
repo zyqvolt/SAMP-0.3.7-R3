@@ -118,14 +118,15 @@ for off, size, name, obj in sorted(funcs, key=lambda f: -f[1]):  # big first: av
     if size >= KEY:
         for cand in index.get(mb[:KEY], ()):
             # short functions: only at a 16-byte aligned original start (avoids chance hits)
-            if not taken[cand] and (size >= 48 or cand % 16 == 0) and omasked[cand:cand + size] == mb:
+            if not taken[cand] and (size >= 48 or cand % 16 == 0) and masked(orig, cand, size) == mb:
                 hit = cand; break
     else:
         # short functions: only at a free 16-byte aligned original start (avoids chance hits);
         # import thunks (jmp [__imp_X]) sit back to back, so any free thunk slot counts
         thunk = mb == b"\xff\x25\0\0\0\0"
         pos = omasked.find(mb)
-        while pos != -1 and (taken[pos] or (pos % 16 and not thunk) or (thunk and not orig["mask"][pos + 2])):
+        while pos != -1 and (taken[pos] or (pos % 16 and not thunk) or (thunk and not orig["mask"][pos + 2])
+                             or masked(orig, pos, size) != mb):
             pos = omasked.find(mb, pos + 1)
         hit = pos if pos != -1 else None
     if hit is not None:
