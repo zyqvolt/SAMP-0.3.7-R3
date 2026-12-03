@@ -3753,7 +3753,9 @@ void __stdcall GameRecordBulletHit(const CVector* origin, const CVector* target,
     (void)target;
     memset(&g_hookBulletHitData, 0, sizeof(g_hookBulletHitData));
     memcpy(&g_hookBulletHitData.origin, origin, 12);
-    memcpy(&g_hookBulletHitData.target, collision, 12);
+    memcpy(&g_hookBulletHitData.target.x, &collision->x, sizeof(float));
+    memcpy(&g_hookBulletHitData.target.y, &collision->y, sizeof(float));
+    memcpy(&g_hookBulletHitData.target.z, &collision->z, sizeof(float));
     if (entity)
     {
         void* hit = *entity;

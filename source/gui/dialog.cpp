@@ -206,29 +206,40 @@ void CDialog::Draw()
     }
 }
 
-// R5 address to verify
+static char g_dialogListLine[257];
+static char g_dialogListCell[129];
+
+// 0x0006fbf0
 BOOL CDialog::PopulateList(const char* value, SIZE* size)
 {
     list->RemoveAllItems();
     list->columnCount = 0;
-    int widest = 0, totalHeight = 0, row = 0;
-    while (value && *value)
+    int totalHeight = 0;
+    int widest = 0;
+    int row = 0;
+    if (value)
     {
-        char line[257] = {0};
-        value = CopyLine(value, line, sizeof(line) - 1);
-        if (strlen(line))
+        do
         {
-            int measured = GetTextWidth(line);
-            if (measured > widest)
-                widest = measured;
-            totalHeight += GetFontHeight();
-            list->AddItem(line, (void*)row, -1);
-            ++row;
+            if (!*value)
+                break;
+            memset(g_dialogListLine, 0, sizeof(g_dialogListLine));
+            value = CopyLine(value, g_dialogListLine, sizeof(g_dialogListLine) - 1);
+            if (strlen(g_dialogListLine) != 0)
+            {
+                int measured = GetTextWidth(g_dialogListLine);
+                if (measured > widest)
+                    widest = measured;
+                totalHeight += GetFontHeight();
+                list->AddItem(g_dialogListLine, (void*)row, -1);
+                ++row;
+            }
+            if (!value)
+                break;
+            if (*value == '\n')
+                ++value;
         }
-        if (!value)
-            break;
-        if (*value == '\n')
-            ++value;
+        while (value);
     }
     if (size)
     {
@@ -244,28 +255,28 @@ int CDialog::PopulateTable(const char* value, SIZE* size, BOOL header)
     list->RemoveAllItems();
     list->columnCount = 0;
     int widths[4] = {0};
-    char cell[129];
-    char line[257] = {0};
+    memset(g_dialogListLine, 0, sizeof(g_dialogListLine));
     int totalHeight = 0;
     const char* cursor = value;
-    const char* next = CopyLine(value, line, sizeof(line) - 1);
     if ((BYTE)header)
-        cursor = next;
-    if (!strlen(line))
+        cursor = CopyLine(value, g_dialogListLine, sizeof(g_dialogListLine) - 1);
+    else
+        CopyLine(value, g_dialogListLine, sizeof(g_dialogListLine) - 1);
+    if (!strlen(g_dialogListLine))
         return -1;
     int columns = 0;
-    const char* column = line;
+    const char* column = g_dialogListLine;
     do
     {
         if (columns >= 4)
             break;
-        memset(cell, 0, sizeof(cell));
-        column = CopyColumn(column, cell, 128);
+        memset(g_dialogListCell, 0, sizeof(g_dialogListCell));
+        column = CopyColumn(column, g_dialogListCell, 128);
         memset(columnTitles[columns], 0, 129);
         if ((BYTE)header)
         {
-            strncpy(columnTitles[columns], cell, 128);
-            int measured = GetTextWidth(cell);
+            strncpy(columnTitles[columns], g_dialogListCell, 128);
+            int measured = GetTextWidth(g_dialogListCell);
             if (measured > widths[columns])
                 widths[columns] = measured;
         }
@@ -275,42 +286,48 @@ int CDialog::PopulateTable(const char* value, SIZE* size, BOOL header)
     columnCount = columns;
     list->columnCount = columns - 1;
     int row = 0;
-    while (cursor && *cursor)
+    if (cursor)
     {
-        memset(line, 0, sizeof(line));
-        cursor = CopyLine(cursor, line, sizeof(line) - 1);
-        bool added = false;
-        if (strlen(line))
+        do
         {
-            int col = 0;
-            column = line;
-            do
+            if (!*cursor)
+                break;
+            memset(g_dialogListLine, 0, sizeof(g_dialogListLine));
+            cursor = CopyLine(cursor, g_dialogListLine, sizeof(g_dialogListLine) - 1);
+            bool added = false;
+            if (strlen(g_dialogListLine))
             {
-                if (col > columnCount)
-                    break;
-                memset(cell, 0, sizeof(cell));
-                column = CopyColumn(column, cell, 128);
-                int measured = GetTextWidth(cell);
-                if (measured > widths[col])
-                    widths[col] = measured;
-                if (col == 0)
+                int col = 0;
+                column = g_dialogListLine;
+                do
                 {
-                    list->AddItem(cell, (void*)row, -1);
-                    added = true;
-                    totalHeight += GetFontHeight();
+                    if (col > columnCount)
+                        break;
+                    memset(g_dialogListCell, 0, sizeof(g_dialogListCell));
+                    column = CopyColumn(column, g_dialogListCell, 128);
+                    int measured = GetTextWidth(g_dialogListCell);
+                    if (measured > widths[col])
+                        widths[col] = measured;
+                    if (col == 0)
+                    {
+                        list->AddItem(g_dialogListCell, (void*)row, -1);
+                        added = true;
+                        totalHeight += GetFontHeight();
+                    }
+                    else
+                        list->SetSubItemText(row, col - 1, g_dialogListCell);
+                    ++col;
                 }
-                else
-                    list->SetSubItemText(row, col - 1, cell);
-                ++col;
+                while (column);
             }
-            while (column);
+            if (added)
+                ++row;
+            if (!cursor)
+                break;
+            if (*cursor == '\n')
+                ++cursor;
         }
-        if (added)
-            ++row;
-        if (!cursor)
-            break;
-        if (*cursor == '\n')
-            ++cursor;
+        while (cursor);
     }
     list->columnWidths[0] = widths[0] + 20;
     columnWidths[0] = widths[0] + 20;
@@ -324,6 +341,56 @@ int CDialog::PopulateTable(const char* value, SIZE* size, BOOL header)
         size->cy = totalHeight;
     }
     return 1;
+}
+
+template <bool header>
+static __forceinline void ShowDialogTable(CDialog* self, SIZE& size)
+{
+    self->PopulateTable(self->text, &size, header);
+    self->width = size.cx + 40;
+    if (self->width < 400)
+    {
+        self->width = 400;
+        int columns = self->list->columnCount;
+        if (columns > 0)
+        {
+            int extra = (360 - size.cx) / columns;
+            int i = 0;
+            do
+            {
+                int own = self->columnWidths[i];
+                int widget = self->list->columnWidths[i];
+                self->columnWidths[i] = own + extra;
+                self->list->columnWidths[i] = widget + extra;
+                ++i;
+            }
+            while (i != self->list->columnCount);
+        }
+    }
+    if (self->width < self->buttonWidth * 2 + 30)
+        self->width = self->buttonWidth * 2 + 30;
+    int listHeight = size.cy + self->list->border * 2;
+    if (listHeight < 200)
+        listHeight = 200;
+    else if (listHeight > 400)
+        listHeight = 400;
+    if (header)
+    {
+        FontSize headerSize = g_deviceFonts->GetLittleTextScreenSize(g_fontMeasureProbe, 0);
+        self->height = self->dialog->GetCaptionHeight() + self->buttonHeight + headerSize.cy + listHeight + 15;
+        ((CDXUTControl*)self->list)->SetLocation(5, headerSize.cy + 5);
+    }
+    else
+    {
+        self->height = self->dialog->GetCaptionHeight() + self->buttonHeight + listHeight + 15;
+        ((CDXUTControl*)self->list)->SetLocation(5, 5);
+    }
+    ((CDXUTControl*)self->list)->SetSize(self->width - 10, listHeight);
+    self->input->SetVisible(false);
+    self->input->SetEnabled(false);
+    ((CDXUTControl*)self->list)->SetVisible(true);
+    ((CDXUTControl*)self->list)->SetEnabled(true);
+    ((DialogControlAccess*)self->list)->UpdateRects();
 }
 
 // 0x0006ffb0
@@ -411,56 +478,11 @@ void CDialog::Show(int requestId, int style, const char* caption, const char* va
             break;
         }
         case 4:
-        case 5:
-        {
-            bool header = type == 5;
-            PopulateTable(text, &size, header);
-            width = size.cx + 40;
-            if (width < 400)
-            {
-                width = 400;
-                int columns = list->columnCount;
-                if (columns > 0)
-                {
-                    int extra = (360 - size.cx) / columns;
-                    int i = 0;
-                    do
-                    {
-                        int own = columnWidths[i];
-                        int widget = list->columnWidths[i];
-                        columnWidths[i] = own + extra;
-                        list->columnWidths[i] = widget + extra;
-                        ++i;
-                    }
-                    while (i != list->columnCount);
-                }
-            }
-            if (width < buttonWidth * 2 + 30)
-                width = buttonWidth * 2 + 30;
-            int listHeight = size.cy + list->border * 2;
-            if (listHeight < 200)
-                listHeight = 200;
-            else if (listHeight > 400)
-                listHeight = 400;
-            if (header)
-            {
-                FontSize headerSize = g_deviceFonts->GetLittleTextScreenSize(g_fontMeasureProbe, 0);
-                height = dialog->GetCaptionHeight() + buttonHeight + headerSize.cy + listHeight + 15;
-                ((CDXUTControl*)list)->SetLocation(5, headerSize.cy + 5);
-            }
-            else
-            {
-                height = dialog->GetCaptionHeight() + buttonHeight + listHeight + 15;
-                ((CDXUTControl*)list)->SetLocation(5, 5);
-            }
-            ((CDXUTControl*)list)->SetSize(width - 10, listHeight);
-            input->SetVisible(false);
-            input->SetEnabled(false);
-            ((CDXUTControl*)list)->SetVisible(true);
-            ((CDXUTControl*)list)->SetEnabled(true);
-            ((DialogControlAccess*)list)->UpdateRects();
+            ShowDialogTable<false>(this, size);
             break;
-        }
+        case 5:
+            ShowDialogTable<true>(this, size);
+            break;
     }
     bool second = strlen(secondButton) != 0;
     ((CDXUTStaticDL*)dialog->GetControl(20, 0))->SetText(firstButton);
@@ -484,15 +506,11 @@ void CDialog::Close(char response)
     if (!active)
         return;
     WORD dialogId = (WORD)id;
-    char reply[129] = {0};
+    char reply[129];
+    memset(reply, 0, sizeof(reply));
     int selection = -1;
     BYTE length = 0;
-    if (type == 1 || type == 3)
-    {
-        strncpy(reply, input->GetText(), 128);
-        length = (BYTE)strlen(reply);
-    }
-    else if (type == 2 || type == 4 || type == 5)
+    if (type == 2 || type == 4 || type == 5)
     {
         selection = list->GetSelectedIndex(-1);
         CDXUTListBoxDL* selectedList = list;
@@ -502,13 +520,18 @@ void CDialog::Close(char response)
         ChatStripColorTags(reply);
         length = (BYTE)strlen(reply);
     }
+    else if (type == 1 || type == 3)
+    {
+        strncpy(reply, input->GetText(), 128);
+        length = (BYTE)strlen(reply);
+    }
     if (serverSide)
     {
         RakNet::BitStream stream;
         stream.Write(dialogId);
-        BYTE button = (BYTE)response;
-        stream.Write(button);
-        stream.WriteBits((const unsigned char*)&selection, 16, true);
+        stream.Write(response);
+        DWORD selectionBits = selection;
+        stream.WriteBits((const unsigned char*)&selectionBits, 16, true);
         stream.Write(length);
         if (length)
             stream.Write(reply, length);

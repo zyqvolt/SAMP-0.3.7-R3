@@ -152,8 +152,7 @@ CNetGame::CNetGame(const char* host, int port, const char* nickname, const char*
     RegisterRPCs(rakClient);
     RegisterScriptRPCs(rakClient);
     rakClient->SetPassword(password);
-    DWORD* icons = mapIcons;
-    memset(icons, 0, sizeof(mapIcons));
+    memset(mapIcons, 0, sizeof(mapIcons));
     g_pGame->EnableClock(false);
     g_pGame->EnableZoneDisplaying(0);
     settings->deathDropMoney = 0;

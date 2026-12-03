@@ -111,7 +111,9 @@ LRESULT CALLBACK ClientWindowProcedure(HWND window, UINT message, WPARAM wparam,
     BYTE* edit = g_deviceObjectEdit;
     CObjectSelection* selection = g_renderObjectSelection;
     CTextDrawSelection* text = g_renderTextDrawSelection;
-    if (message <= WM_CHAR)
+    if (message == WM_CHAR)
+        ClientHandleCharacter(wparam);
+    else if (message < WM_CHAR)
     {
         switch (message)
         {
@@ -141,10 +143,6 @@ LRESULT CALLBACK ClientWindowProcedure(HWND window, UINT message, WPARAM wparam,
             // 0x00061360
             case WM_KEYUP:
                 ClientHandleKeyRelease(wparam);
-                break;
-            // 0x00061590
-            case WM_CHAR:
-                ClientHandleCharacter(wparam);
                 break;
         }
     }
@@ -248,9 +246,9 @@ void ClientToggleWindowedMode()
     // GTA SA virtual addresses: current mode C97C18, mode table C97C48, change-mode 745C70.
     BYTE* modeTable = *(BYTE**)0xc97c48;
     int* modeSlot = (int*)0xc97c18;
-    const int mode = *modeSlot;
+    int requestedMode = *modeSlot;
+    const int mode = requestedMode;
     BYTE* entry = modeTable + mode * 20;
-    int requestedMode = mode;
     DWORD windowed = *(DWORD*)(entry + 16) == 0;
     *(DWORD*)(entry + 16) = windowed;
     *modeSlot = -1;
@@ -318,13 +316,9 @@ void ClientCaptureScreenshot()
     g_renderScreenshotRequested = 0;
     std::string path;
     int index = ClientFindScreenshotFilename(&path);
-    // Native captures the vtable before reading the screen dimensions.
-    typedef HRESULT(WINAPI * CreateSurfaceFunction)(IDirect3DDevice9*, UINT, UINT, D3DFORMAT, D3DPOOL, IDirect3DSurface9**, HANDLE*);
-    void** deviceMethods = *(void***)g_gameD3DDevice;
     IDirect3DSurface9* surface;
-    ((CreateSurfaceFunction)deviceMethods[36])(g_gameD3DDevice, GetSystemMetrics(SM_CXSCREEN),
-                                               GetSystemMetrics(SM_CYSCREEN), D3DFMT_A8R8G8B8,
-                                               D3DPOOL_SCRATCH, &surface, 0);
+    g_gameD3DDevice->CreateOffscreenPlainSurface(GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN),
+                                                D3DFMT_A8R8G8B8, D3DPOOL_SCRATCH, &surface, 0);
     if (SUCCEEDED(g_gameD3DDevice->GetFrontBufferData(0, surface)))
     {
         POINT origin = {0, 0};
@@ -388,13 +382,21 @@ BOOL ClientHandleKeyRelease(unsigned int key)
                 return FALSE;
             }
             break;
-        case VK_ESCAPE:
-            if (g_pInput->m_bEnabled && !g_pInput->IsActive())
-            {
+        case VK_F6:
+            if (g_pInput->m_bEnabled)
                 g_pInput->Close();
-                return FALSE;
-            }
-            break;
+            else
+                g_pInput->Open();
+            return FALSE;
+        case VK_F7:
+            g_pChat->SwitchMode();
+            return FALSE;
+        case VK_F8:
+            g_renderScreenshotRequested = 1;
+            return FALSE;
+        case VK_F9:
+            *(DWORD*)g_deviceDeathWindow = *(DWORD*)g_deviceDeathWindow == 0;
+            return FALSE;
         case VK_PRIOR:
             if (g_pNetGame && g_pChat && !g_pInput->IsActive())
             {
@@ -409,6 +411,20 @@ BOOL ClientHandleKeyRelease(unsigned int key)
                 return FALSE;
             }
             break;
+        case VK_SUBTRACT:
+            if (g_clientSettings.debug)
+            {
+                Commands::SavePositionOnly("");
+                return FALSE;
+            }
+            break;
+        case VK_ESCAPE:
+            if (g_pInput->m_bEnabled && !g_pInput->IsActive())
+            {
+                g_pInput->Close();
+                return FALSE;
+            }
+            break;
         case VK_UP:
             if (g_pInput->m_bEnabled && !g_pInput->IsActive())
             {
@@ -420,29 +436,6 @@ BOOL ClientHandleKeyRelease(unsigned int key)
             if (g_pInput->m_bEnabled && !g_pInput->IsActive())
                 g_pInput->RecallDown();
             break;
-        case VK_SUBTRACT:
-            if (g_clientSettings.debug)
-            {
-                Commands::SavePositionOnly("");
-                return FALSE;
-            }
-            break;
-        case VK_F6:
-            if (!g_pInput->m_bEnabled)
-                g_pInput->Open();
-            else
-                g_pInput->Close();
-            return FALSE;
-        case VK_F7:
-            g_pChat->SwitchMode();
-            return FALSE;
-        // 0x0012de64
-        case VK_F8:
-            g_renderScreenshotRequested = 1;
-            return FALSE;
-        case VK_F9:
-            *(DWORD*)g_deviceDeathWindow = *(DWORD*)g_deviceDeathWindow == 0;
-            return FALSE;
     }
     return FALSE;
 }

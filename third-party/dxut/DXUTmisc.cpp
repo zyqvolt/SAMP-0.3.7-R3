@@ -58,11 +58,11 @@ void DXUTDisplaySwitchingToREFWarning()
             // need a copy of the dialog in its own .rc file. Also MessageBox API could be used here instead, but 
             // the MessageBox API is simpler to call but it can't provide a "Don't show again" checkbox
             typedef struct { DLGITEMTEMPLATE a; WORD b; WORD c; WORD d; WORD e; WORD f; } DXUT_DLG_ITEM; 
-            typedef struct { DLGTEMPLATE a; WORD b; WORD c; WCHAR d[2]; WORD e; WCHAR f[14]; DXUT_DLG_ITEM i1; DXUT_DLG_ITEM i2; DXUT_DLG_ITEM i3; DXUT_DLG_ITEM i4; DXUT_DLG_ITEM i5; } DXUT_DLG_DATA; 
+            typedef struct { DLGTEMPLATE a; WORD b; WORD c; CHAR d[2]; WORD e; CHAR f[14]; DXUT_DLG_ITEM i1; DXUT_DLG_ITEM i2; DXUT_DLG_ITEM i3; DXUT_DLG_ITEM i4; DXUT_DLG_ITEM i5; } DXUT_DLG_DATA;
 
             DXUT_DLG_DATA dtp = 
             {                                                                                                                                                  
-                {WS_CAPTION|WS_POPUP|WS_VISIBLE|WS_SYSMENU|DS_ABSALIGN|DS_3DLOOK|DS_SETFONT|DS_MODALFRAME|DS_CENTER,0,5,0,0,269,82},0,0,L" ",8,L"MS Sans Serif", 
+                {WS_CAPTION|WS_POPUP|WS_VISIBLE|WS_SYSMENU|DS_ABSALIGN|DS_3DLOOK|DS_SETFONT|DS_MODALFRAME|DS_CENTER,0,5,0,0,269,82},0,0," ",8,"MS Sans Serif",
                 {{WS_CHILD|WS_VISIBLE|SS_ICON|SS_CENTERIMAGE,0,7,7,24,24,0x100},0xFFFF,0x0082,0,0,0}, // icon
                 {{WS_CHILD|WS_VISIBLE,0,40,7,230,25,0x101},0xFFFF,0x0082,0,0,0}, // static text
                 {{WS_CHILD|WS_VISIBLE|BS_DEFPUSHBUTTON,0,80,39,50,14,IDYES},0xFFFF,0x0080,0,0,0}, // Yes button
@@ -304,7 +304,7 @@ HRESULT DXUTSetMediaSearchPath( LPCSTR strPath )
         // append slash if needed
         size_t ch;
         hr = StringCchLength( s_strSearchPath, MAX_PATH, &ch );
-        if( SUCCEEDED(hr) && ch != 0 && s_strSearchPath[ch-1] != '\\')
+        if( SUCCEEDED(hr) && s_strSearchPath[ch-1] != '\\')
         {
             hr = StringCchCat( s_strSearchPath, MAX_PATH, "\\" );
         }
@@ -2444,11 +2444,9 @@ HRESULT CDXUTDirectionWidget::OnRender( D3DXCOLOR color, const D3DXMATRIX* pmVie
 {
     m_mView = *pmView;
 
-    // Render the light spheres so the user can visually see the light dir
-    UINT iPass, cPasses;
-    D3DXMATRIX mRotate;
     D3DXMATRIX mScale;
     D3DXMATRIX mTrans;
+    D3DXMATRIX mRotate;
     D3DXMATRIXA16 mWorldViewProj;
     HRESULT hr;
 
@@ -2457,10 +2455,9 @@ HRESULT CDXUTDirectionWidget::OnRender( D3DXCOLOR color, const D3DXMATRIX* pmVie
 
     D3DXVECTOR3 vEyePt;
     D3DXVec3Normalize( &vEyePt, pEyePt );
-    V( s_pEffect->SetValue( "g_LightDir", &vEyePt, sizeof(D3DXVECTOR3) ) );
 
     // Rotate arrow model to point towards origin
-    D3DXMATRIX mRotateA, mRotateB;
+    D3DXMATRIX mRotateB, mRotateA;
     D3DXVECTOR3 vAt = D3DXVECTOR3(0,0,0);
     D3DXVECTOR3 vUp = D3DXVECTOR3(0,1,0);
     D3DXMatrixRotationX( &mRotateB, D3DX_PI );
@@ -2468,27 +2465,13 @@ HRESULT CDXUTDirectionWidget::OnRender( D3DXCOLOR color, const D3DXMATRIX* pmVie
     D3DXMatrixInverse( &mRotateA, NULL, &mRotateA );
     mRotate = mRotateB * mRotateA;
 
-    D3DXVECTOR3 vL = m_vCurrentDir * m_fRadius * 1.0f;
+    D3DXVECTOR3 vL = m_vCurrentDir * m_fRadius;
     D3DXMatrixTranslation( &mTrans, vL.x, vL.y, vL.z );
-    D3DXMatrixScaling( &mScale, m_fRadius*0.2f, m_fRadius*0.2f, m_fRadius*0.2f );
+    float scale = m_fRadius * 0.2f;
+    D3DXMatrixScaling( &mScale, scale, scale, scale );
 
     D3DXMATRIX mWorld = mRotate * mScale * mTrans;
     mWorldViewProj = mWorld * (m_mView) * (*pmProj);
-
-    V( s_pEffect->SetMatrix( "g_mWorldViewProjection", &mWorldViewProj ) );
-    V( s_pEffect->SetMatrix( "g_mWorld", &mWorld ) );
-
-    for( int iSubset=0; iSubset<2; iSubset++ )
-    {
-        V( s_pEffect->Begin(&cPasses, 0) );
-        for (iPass = 0; iPass < cPasses; iPass++)
-        {
-            V( s_pEffect->BeginPass(iPass) );
-            V( s_pMesh->DrawSubset(iSubset) );
-            V( s_pEffect->EndPass() );
-        }
-        V( s_pEffect->End() );
-    }
 
     return S_OK;
 }

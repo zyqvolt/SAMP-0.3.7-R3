@@ -94,33 +94,33 @@ void CScoreboard::UpdateList()
 {
     if (!g_pNetGame)
         return;
-    CPlayerPool* players = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4);
+    CPlayerPool* players = ((CNetGame*)g_pNetGame)->pools->players;
     if (!players || !enabled || !dialog)
         return;
     int selected = list->GetSelectedIndex(-1);
     CDXUTScrollBar* scroll = &list->scrollBar;
     int position = list->scrollBar.GetTrackPos();
     list->RemoveAllItems();
-    players = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4);
+    players = ((CNetGame*)g_pNetGame)->pools->players;
     int count = players->GetCount(FALSE) + 1;
-    DWORD localId = *(WORD*)((BYTE*)players + 4);
+    DWORD localId = players->localId;
     ScoreboardRow* rows = (ScoreboardRow*)calloc(count, sizeof(ScoreboardRow));
     // Native has no allocation failure branch and copies names without a bound.
-    const char* name = *(DWORD*)((BYTE*)players + 0x1e) >= 16 ? *(char**)((BYTE*)players + 0xa) : (char*)players + 6;
+    const char* name = players->localName.c_str();
     char* out = rows[0].name;
     do
     {
         *out++ = *name;
     }
     while (*name++);
-    rows[0].color = (*(CLocalPlayer**)((BYTE*)players + 0x26))->GetColorAsARGB();
+    rows[0].color = players->local->GetColorAsARGB();
     rows[0].score = players->GetLocalScore();
     rows[0].ping = players->GetLocalPing();
-    rows[0].id = *(WORD*)((BYTE*)players + 4);
+    rows[0].id = players->localId;
     ScoreboardRow* row = rows + 1;
     for (int id = 0; id < 1004; id++)
     {
-        if (*(DWORD*)((BYTE*)players + 0x2a + id * 4) != 1 || (DWORD)id == localId || players->GetPlayerInfoFlag((WORD)id))
+        if (players->connected[id] != 1 || (DWORD)id == localId || players->GetPlayerInfoFlag((WORD)id))
             continue;
         row->ping = players->GetPing((WORD)id);
         name = players->GetName((WORD)id);
@@ -188,9 +188,13 @@ void CScoreboard::Draw()
     if (dialog)
     {
         // GTA SA virtual addresses: screen width 0x00c17044, height 0x00c17048.
-        int screenWidth = *(int*)0xc17044, screenHeight = *(int*)0xc17048;
-        if (screenWidth > 0 && screenHeight > 0)
-            dialog->SetLocation(screenWidth / 2 - (int)width / 2, screenHeight / 2 - (int)height / 2);
+        int screenWidth = *(int*)0xc17044;
+        if (screenWidth > 0)
+        {
+            int screenHeight = *(int*)0xc17048;
+            if (screenHeight > 0)
+                dialog->SetLocation(screenWidth / 2 - (int)width / 2, screenHeight / 2 - (int)height / 2);
+        }
         dialog->OnRender(10.0f);
     }
     int count = 0;
@@ -202,129 +206,35 @@ void CScoreboard::Draw()
     }
     char counter[64];
     sprintf(counter, g_scoreboardCountFormat, count);
-    int left, top, right, bottom;
-    CScoreboard* self = this;
-    // clang-format off
-    // Preserve extended arithmetic until each native integer conversion.
-    __asm {
-        mov esi,self
-        fld dword ptr [esi+8]
-        fadd g_scoreboardHeaderInset
-        call _ftol2
-        mov left,eax
-        fld dword ptr [esi+0ch]
-        fadd g_scoreboardHeaderInset
-        call _ftol2
-        mov top,eax
-        fld dword ptr [esi+8]
-        fadd dword ptr [esi+14h]
-        call _ftol2
-        mov right,eax
-        fld dword ptr [esi+1ch]
-        fadd dword ptr [esi+0ch]
-        call _ftol2
-        mov bottom,eax
-    }
-    // clang-format on
-    RECT host = {left, top, right, bottom};
+    RECT host = {(int)(x + g_scoreboardHeaderInset), (int)(y + g_scoreboardHeaderInset),
+                 (int)(x + width), (int)(headerHeight + y)};
     // Native reaches this dereference even after the nullable earlier net gates.
-    g_deviceFonts->DrawLittleText(0, (char*)g_pNetGame + 0x131, host, 0x120, 0xffbebebe, TRUE);
+    g_deviceFonts->DrawLittleText(0, ((CNetGame*)g_pNetGame)->hostName, host, 0x120, 0xffbebebe, TRUE);
+
     FontSize size = g_deviceFonts->GetLittleTextScreenSize(g_scoreboardCountProbe, 0);
-    long* textWidth = &size.cx;
-    // clang-format off
-    __asm {
-        mov esi,self
-        mov edx,textWidth
-        fild dword ptr [edx]
-        fsubr dword ptr [esi+14h]
-        fadd dword ptr [esi+8]
-        call _ftol2
-        mov left,eax
-        fld dword ptr [esi+8]
-        fadd dword ptr [esi+14h]
-        call _ftol2
-        mov right,eax
-    }
-    // clang-format on
-    RECT players = {left, top, right, bottom};
+    RECT players = {(int)(width - size.cx + x), host.top, (int)(x + width), host.bottom};
     g_deviceFonts->DrawLittleText(0, counter, players, 0x120, 0xffbebebe, TRUE);
-    int header;
-    // clang-format off
-    __asm {
-        mov esi,self
-        fld dword ptr [esi+10h]
-        fmul g_objectRotationFactor
-        fadd dword ptr [esi+8]
-        call _ftol2
-        mov left,eax
-        fld dword ptr [esi+10h]
-        fmul g_scoreboardIdRight
-        fadd dword ptr [esi+8]
-        call _ftol2
-        mov right,eax
-        fld dword ptr [esi+1ch]
-        call _ftol2
-        mov header,eax
-    }
-    // clang-format on
+
+    RECT column;
+    column.left = (int)(scale * g_objectRotationFactor + x);
+    column.right = (int)(scale * g_scoreboardIdRight + x);
+    int header = (int)headerHeight;
     int lineTop = header - g_deviceFonts->m_nLittleFontHeight - 3;
-    // clang-format off
-    __asm {
-        mov esi,self
-        fild lineTop
-        fadd dword ptr [esi+0ch]
-        call _ftol2
-        mov top,eax
-        fild header
-        fadd dword ptr [esi+0ch]
-        call _ftol2
-        mov bottom,eax
-    }
-    // clang-format on
-    RECT column = {left, top, right, bottom};
+    column.top = (int)(lineTop + y);
+    column.bottom = (int)(header + y);
     g_deviceFonts->DrawLittleText(0, g_scoreboardIdTitle, column, 0x120, 0xff95b0d0, TRUE);
-    int advance;
-    // clang-format off
-    __asm {
-        mov esi,self
-        fld dword ptr [esi+24h]
-        fmul dword ptr [esi+14h]
-        call _ftol2
-        mov advance,eax
-    }
-    // clang-format on
-    left += advance;
-    right += advance;
-    column.left = left;
-    column.right = right;
+
+    int advance = (int)(idWidthRatio * width);
+    column.left += advance;
+    column.right += advance;
     g_deviceFonts->DrawLittleText(0, g_scoreboardNameTitle, column, 0x120, 0xff95b0d0, TRUE);
-    // clang-format off
-    __asm {
-        mov esi,self
-        fld dword ptr [esi+2ch]
-        fmul dword ptr [esi+14h]
-        call _ftol2
-        mov advance,eax
-    }
-    // clang-format on
-    left += advance;
-    right += advance;
-    column.left = left;
-    column.right = right;
+    advance = (int)(nameWidthRatio * width);
+    column.left += advance;
+    column.right += advance;
     g_deviceFonts->DrawLittleText(0, g_scoreboardScoreTitle, column, 0x120, 0xff95b0d0, TRUE);
-    // clang-format off
-    __asm {
-        mov esi,self
-        fld dword ptr [esi+28h]
-        fmul dword ptr [esi+14h]
-        call _ftol2
-        mov advance,eax
-    }
-    // clang-format on
-    left += advance;
-    right += advance;
-    column.left = left;
-    column.right = right;
+    advance = (int)(scoreWidthRatio * width);
+    column.left += advance;
+    column.right += advance;
     g_deviceFonts->DrawLittleText(0, g_scoreboardPingTitle, column, 0x120, 0xff95b0d0, TRUE);
 }
 

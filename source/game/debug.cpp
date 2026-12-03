@@ -190,8 +190,9 @@ void GameDrawDebugEntities()
         g_debugSelectedVehicle->SetSpeed(speed);
         CMatrix matrix;
         g_debugSelectedVehicle->GetMatrix(&matrix);
-        CVector position = {5, 5, 500};
-        memcpy(&matrix.position, &position, 12);
+        matrix.position.x = 5.0f;
+        matrix.position.y = 5.0f;
+        matrix.position.z = 500.0f;
         g_debugSelectedVehicle->SetMatrix(matrix);
         preview = g_debugSelectedVehicle;
     }
@@ -320,22 +321,14 @@ void GameDebugWriteHeightmap()
 // R5 address to verify
 void GameDebugSelectHeightmapBlock(int index)
 {
-    int row = index > 29 ? index / 30 : 0;
+    int row = 0;
+    if (index > 29)
+        row = index / 30;
     int column = (int)((DWORD)index - (DWORD)row * 30);
     int rawX = (int)((DWORD)column * 200), rawY = (int)((DWORD)row * 200);
-    double displayY;
-    // clang-format off
-    // Native prints Y before a float reload, but X after its float spill.
-    __asm {
-        fild rawX
-        fsub g_hookCollisionBoundHigh
-        fstp g_debugHeightmapStartX
-        fild rawY
-        fsubr g_hookCollisionBoundHigh
-        fst g_debugHeightmapStartY
-        fstp displayY
-    }
-    // clang-format on
+    g_debugHeightmapStartX = (float)rawX - 3000.0f;
+    double displayY = 3000.0f - (float)rawY;
+    g_debugHeightmapStartY = (float)displayY;
     g_pChat->AddDebugMessage(g_debugHeightmapBlockFormat, index, row, column, (double)g_debugHeightmapStartX, displayY);
 }
 
@@ -423,38 +416,74 @@ void GameDebugBindRasterResult()
 // 0x000b5b50
 void GameDebugWriteRasterImage(void* raster, const char* filename)
 {
-    // Read the published scratch pointer again before every RenderWare call.
-    void* volatile& image = g_rwImageScratch;
-    image = ((void*(__cdecl*)(DWORD, DWORD, DWORD))0x8026e0)(g_sceneRasterDepthAndWidth[1], g_rwImageHeight, g_sceneRasterDepthAndWidth[0]);
-    ((void*(__cdecl*)(void*))0x8027a0)(image);
-    ((void*(__cdecl*)(void*, void*))0x804250)(image, raster);
-    ((void*(__cdecl*)(void*, const char*))0x7ce990)(image, filename);
-    ((DWORD(__cdecl*)(void*))0x802740)(image);
+    // RenderWare cdecl calls reload the shared image pointer at each stage.
+    // clang-format off
+    _asm push g_sceneRasterDepthAndWidth
+    _asm push g_rwImageHeight
+    _asm push g_sceneRasterDepthAndWidth[4]
+    _asm mov edx, 0x8026e0
+    _asm call edx
+    _asm mov g_rwImageScratch, eax
+    _asm pop edx
+    _asm pop edx
+    _asm pop edx
+
+    _asm push g_rwImageScratch
+    _asm mov edx, 0x8027a0
+    _asm call edx
+    _asm pop edx
+
+    _asm push raster
+    _asm push g_rwImageScratch
+    _asm mov edx, 0x804250
+    _asm call edx
+    _asm pop edx
+    _asm pop edx
+
+    _asm push filename
+    _asm push g_rwImageScratch
+    _asm mov edx, 0x7ce990
+    _asm call edx
+    _asm pop edx
+    _asm pop edx
+
+    _asm push g_rwImageScratch
+    _asm mov edx, 0x802740
+    _asm call edx
+    _asm pop edx
+    // clang-format on
 }
 
 // R5 address to verify
 void GameDebugDumpRasterImages()
 {
-    g_debugRasterSource = *(void**)0xc402d8;
-    BYTE* raster = (BYTE*)g_debugRasterSource;
+    void* volatile& source = g_debugRasterSource;
+    void* volatile& alternate = g_debugRasterAlternate;
+    // GTA publishes the active raster in its RenderWare state.
+    _asm mov eax, 0xc402d8
+    _asm mov ebx, [eax]
+    _asm mov dword ptr [g_entityCollisionScratch+0x1028], ebx
+    BYTE* raster = (BYTE*)source;
     // Native dereferences the first pointer BEFORE checking it for null.
     g_sceneRasterDepthAndWidth[0] = *(DWORD*)(raster + 0x14);
     g_rwImageHeight = *(DWORD*)(raster + 0x10);
     g_sceneRasterDepthAndWidth[1] = *(DWORD*)(raster + 0xc);
-    if (g_debugRasterSource)
+    void* current = source;
+    if (current)
     {
-        GameDebugWriteRasterImage(g_debugRasterSource, g_debugRasterFirstFilename);
+        GameDebugWriteRasterImage(current, g_debugRasterFirstFilename);
         g_pChat->AddDebugMessage(g_debugRasterDimensionsFormat, g_sceneRasterDepthAndWidth[1], g_rwImageHeight, g_sceneRasterDepthAndWidth[0]);
     }
-    if (g_debugRasterAlternate)
+    if (alternate)
     {
-        raster = (BYTE*)g_debugRasterAlternate;
+        raster = (BYTE*)alternate;
         g_sceneRasterDepthAndWidth[0] = *(DWORD*)(raster + 0x14);
         g_rwImageHeight = *(DWORD*)(raster + 0x10);
         g_sceneRasterDepthAndWidth[1] = *(DWORD*)(raster + 0xc);
-        if (g_debugRasterAlternate)
+        current = alternate;
+        if (current)
         {
-            GameDebugWriteRasterImage(g_debugRasterAlternate, g_debugRasterSecondFilename);
+            GameDebugWriteRasterImage(current, g_debugRasterSecondFilename);
             g_pChat->AddDebugMessage(g_debugRasterDimensionsFormat, g_sceneRasterDepthAndWidth[1], g_rwImageHeight, g_sceneRasterDepthAndWidth[0]);
         }
     }

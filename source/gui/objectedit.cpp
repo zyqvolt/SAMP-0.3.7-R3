@@ -10,10 +10,12 @@
 #include "gui/cmdwindow.h"
 #include "gui/gui.h"
 #include "main.h"
+#include "net/netgame.h"
 
 #include <BitStream.h>
 #include <RakClientInterface.h>
 
+#include <math.h>
 #include <string.h>
 // 0x000e871c
 const float g_cursorRayUnsignedBias = 4294967296.0f;
@@ -59,6 +61,16 @@ WORD CObjectEdit::GetObjectId()
     return objectId;
 }
 
+static inline CNetGame* GetObjectEditNetGame()
+{
+    return (CNetGame*)g_pNetGame;
+}
+
+static inline CObjectPool* GetObjectEditPool(CNetGame* game)
+{
+    return game->pools->objects;
+}
+
 // 0x00073550
 BOOL CObjectEdit::MsgProc(UINT message, WPARAM, LPARAM)
 {
@@ -67,8 +79,12 @@ BOOL CObjectEdit::MsgProc(UINT message, WPARAM, LPARAM)
         return FALSE;
     if (message == WM_LBUTTONDOWN)
     {
+        if (state[0xa3])
+            return FALSE;
         DWORD type = hoveredControl;
-        if (!state[0xa3] && (type == 0 || type == 1 || type == 2))
+        if (type == 0xffffffff)
+            return FALSE;
+        if (type == 0 || type == 1 || type == 2)
         {
             state[0xa3] = 1;
             GetCursorPos((POINT*)(state + 0xa7));
@@ -77,8 +93,7 @@ BOOL CObjectEdit::MsgProc(UINT message, WPARAM, LPARAM)
             SetCapture((*(HWND*)0x00c97c1c));
             ((int(WINAPI*)(BOOL))g_archiveRealShowCursor)(FALSE);
             ClipCursor(0);
-            CObjectPool* pool = *(CObjectPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
-            CEntity* object = pool->Get(objectId);
+            CEntity* object = GetObjectEditPool(GetObjectEditNetGame())->Get(objectId);
             if (object)
                 object->GetMatrix((CMatrix*)(state + 0xc3));
             return TRUE;
@@ -251,16 +266,21 @@ apply:
 // 0x00073210
 void CObjectEdit::ApplyObjectChanges(int axis, float difference)
 {
-    CObjectPool* pool = *(CObjectPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
-    CObject* object = (CObject*)pool->Get(objectId);
+    float x = 0, y = 0, z = 0;
+    CVector position = {0, 0, 0};
+    BYTE* pool = (BYTE*)GetObjectEditPool(GetObjectEditNetGame());
+    WORD id = objectId;
+    if (id > 1000 || !*(DWORD*)(pool + 4 + id * 4))
+        return;
+    CObject* object = *(CObject**)(pool + 0xfa4 + id * 4);
     if (!object)
         return;
-    float x, y, z;
     object->GetEulerInverted(&x, &y, &z);
     object->ClearBackendFlag8();
     CMatrix matrix;
     memcpy(&matrix, (BYTE*)this + 0xc3, 64);
-    CVector position = matrix.position, delta = {0, 0, 0};
+    position = matrix.position;
+    CVector delta = {0, 0, 0};
     if (axis >= 0 && axis < 3)
     {
         if (editMode == 0)
@@ -368,70 +388,42 @@ float CObjectEdit::WorldToScreen(const CVector* position, float* screen)
     return projected.z;
 }
 
+template <int axis>
+static __forceinline bool DrawObjectEditAxis(CObjectEdit* editor, const CMatrix* matrix, float axisSize, float& negativeSize,
+                                      D3DXVECTOR2* vertices, DWORD color)
+{
+    CVector delta = {axis == 0 ? axisSize : 0.0f, axis == 1 ? axisSize : 0.0f, axis == 2 ? axisSize : 0.0f};
+    CVector point;
+    GameTransformPoint(&point, matrix, &delta);
+    if (editor->WorldToScreen(&point, (float*)&vertices[0]) > 1.0f)
+        return false;
+    if (axis == 0)
+        negativeSize = -axisSize;
+    ((float*)&delta)[axis] = negativeSize;
+    GameTransformPoint(&point, matrix, &delta);
+    if (editor->WorldToScreen(&point, (float*)&vertices[1]) > 1.0f)
+        return false;
+    editor->line->Begin();
+    editor->line->Draw(vertices, 2, color);
+    editor->line->End();
+    return true;
+}
+
 // 0x00071d20
 int CObjectEdit::RenderAxes(const CMatrix* matrix, float axisSize)
 {
     if (!line)
         return 0;
     line->SetAntialias(TRUE);
-    CVector delta, point;
     D3DXVECTOR2 vertices[2];
     float negativeSize;
-    for (int axis = 0; axis < 3; ++axis)
+    if (DrawObjectEditAxis<0>(this, matrix, axisSize, negativeSize, vertices, 0xff9999cc))
     {
-        delta.x = 0;
-        delta.y = 0;
-        delta.z = 0;
-        memcpy((float*)&delta + axis, &axisSize, 4);
-        GameTransformPoint(&point, matrix, &delta);
-        const CVector* position = &point;
-        float* screen = (float*)&vertices[0];
-        BYTE visible;
-        // clang-format off
-        __asm {
-            push screen
-            push position
-            mov ecx,this
-            call CObjectEdit::WorldToScreen
-            fcomp g_quaternionMatrixOne
-            fnstsw ax
-            test ah,41h
-            setnz visible
-        }
-        // clang-format on
-        // Native permits unordered depth here and rejects only depth>1.
-        if (!visible) return 0;
-        if (axis == 0)
-        {
-            // clang-format off
-            __asm {
-                fld axisSize
-                fchs
-                fstp negativeSize
-            }
-            // clang-format on
-        }
-        memcpy((float*)&delta + axis, &negativeSize, 4);
-        GameTransformPoint(&point, matrix, &delta);
-        screen = (float*)&vertices[1];
-        // clang-format off
-        __asm {
-            push screen
-            push position
-            mov ecx,this
-            call CObjectEdit::WorldToScreen
-            fcomp g_quaternionMatrixOne
-            fnstsw ax
-            test ah,41h
-            setnz visible
-        }
-        // clang-format on
-        if (!visible) return 0;
-        line->Begin();
-        line->Draw(vertices, 2, 0xffcc9999);
-        line->End();
+        if (DrawObjectEditAxis<1>(this, matrix, axisSize, negativeSize, vertices, 0xffcc9999) &&
+            DrawObjectEditAxis<2>(this, matrix, axisSize, negativeSize, vertices, 0xff99cc99))
+            return 1;
     }
-    return 1;
+    return 0;
 }
 
 // 0x00073f40
@@ -445,91 +437,26 @@ void __cdecl ObjectEditBuildCursorRay(float rayLength, CVector* origin, CVector*
     POINT point;
     GetCursorPos(&point);
     ScreenToClient((*(HWND*)0x00c97c1c), &point);
-    LONG x = point.x, y = point.y;
-    DWORD width = description.Width, height = description.Height;
-    float normalizedX, normalizedY;
-    // clang-format off
-    __asm {
-        fild x
-        fadd st(0),st(0)
-        mov eax,width
-        test eax,eax
-        fild width
-        jge width_unsigned
-        fadd g_cursorRayUnsignedBias
-width_unsigned:
-        fdivp st(1),st(0)
-        fsub g_quaternionMatrixOne
-        fdiv dword ptr g_deviceProjectionMatrix
-        fstp normalizedX
-        fild y
-        fadd st(0),st(0)
-        mov eax,height
-        test eax,eax
-        fild height
-        jge height_unsigned
-        fadd g_cursorRayUnsignedBias
-height_unsigned:
-        fdivp st(1),st(0)
-        fsub g_quaternionMatrixOne
-        fdiv dword ptr [g_deviceProjectionMatrix+20]
-        fchs
-        fstp normalizedY
-    }
-    // clang-format on
-    D3DXMATRIX product, copy, inverse;
+    CVector normalized;
+    normalized.x = ((2.0f * point.x / description.Width) - 1.0f) / g_deviceProjectionMatrix._11;
+    normalized.y = -((2.0f * point.y / description.Height) - 1.0f) / g_deviceProjectionMatrix._22;
+
+    D3DXMATRIX product, inverse;
     D3DXMatrixMultiply(&product, (const D3DXMATRIX*)&g_deviceWorldMatrix, (const D3DXMATRIX*)&g_deviceViewMatrix);
-    memcpy(&copy, &product, 64);
+    D3DXMATRIX copy = product;
     // Native ignores singular-matrix/API failures and leaves untouched output bytes.
     D3DXMatrixInverse(&inverse, 0, &copy);
-    const float* inverseData = (const float*)&inverse;
-    // clang-format off
-    // Preserve y*x-basis summation order, float stores and overlapping outputs.
-    __asm {
-        mov eax,end
-        mov ecx,origin
-        mov esi,inverseData
-        fld dword ptr [esi+16]
-        fmul normalizedY
-        fld dword ptr [esi+0]
-        fmul normalizedX
-        faddp st(1),st(0)
-        fadd dword ptr [esi+32]
-        fstp dword ptr [eax]
-        fld dword ptr [esi+20]
-        fmul normalizedY
-        fld dword ptr [esi+4]
-        fmul normalizedX
-        faddp st(1),st(0)
-        fadd dword ptr [esi+36]
-        fstp dword ptr [eax+4]
-        fld dword ptr [esi+24]
-        fmul normalizedY
-        fld dword ptr [esi+8]
-        fmul normalizedX
-        faddp st(1),st(0)
-        fadd dword ptr [esi+40]
-        fstp dword ptr [eax+8]
-        mov edx,dword ptr [esi+52]
-        mov [ecx+4],edx
-        fld dword ptr [esi+48]
-        mov edx,dword ptr [esi+56]
-        fstp dword ptr [ecx]
-        mov [ecx+8],edx
-        fld rayLength
-        fmul dword ptr [eax]
-        fadd dword ptr [esi+48]
-        fstp dword ptr [eax]
-        fld rayLength
-        fmul dword ptr [eax+4]
-        fadd dword ptr [ecx+4]
-        fstp dword ptr [eax+4]
-        fld rayLength
-        fmul dword ptr [eax+8]
-        fadd dword ptr [ecx+8]
-        fstp dword ptr [eax+8]
-    }
-    // clang-format on
+
+    end->x = inverse._21 * normalized.y + inverse._11 * normalized.x + inverse._31;
+    end->y = inverse._22 * normalized.y + inverse._12 * normalized.x + inverse._32;
+    end->z = inverse._23 * normalized.y + inverse._13 * normalized.x + inverse._33;
+    float originX = inverse(3, 0);
+    origin->y = inverse._42;
+    origin->x = originX;
+    origin->z = inverse._43;
+    end->x = rayLength * end->x + originX;
+    end->y = rayLength * end->y + origin->y;
+    end->z = rayLength * end->z + origin->z;
 }
 
 // 0x00071f90
@@ -633,50 +560,66 @@ void CObjectEdit::EnterEditAttachedObject(int index)
     g_pGame->ProcessInputEnabling();
 }
 
+template <int axis>
+static __forceinline void DrawObjectEditAxisButton(CObjectEdit* editor, RECT& rect, DWORD background, DWORD foreground)
+{
+    if (editor->hoveredControl == axis)
+        background = editor->flags[1] ? 0xff774444 : 0xffaaaaaa;
+    editor->largeFont->DrawTextA(0, g_objectEditGlyphMax, 1, &rect, 0x105, background);
+    editor->smallFont->DrawTextA(0, editor->GetRenderChar(axis), 1, &rect, 0x105, foreground);
+    editor->CenterButtonRect((RECT*)(editor->controlLayout + 8 + axis * 16), (const POINT*)&rect);
+}
+
+template <int control, int slot>
+static __forceinline void DrawObjectEditModeButton(CObjectEdit* editor, RECT& rect, DWORD background, const char* glyph)
+{
+    if (editor->hoveredControl == control)
+        background = 0xffaaaaaa;
+    if (control != 10 && editor->editMode == (DWORD)(control - 3))
+        background = 0xff774444;
+    editor->largeFont->DrawTextA(0, g_objectEditGlyphMax, 1, &rect, 0x105, background);
+    editor->smallFont->DrawTextA(0, glyph, 1, &rect, 0x105, 0xff999999);
+    editor->CenterButtonRect((RECT*)(editor->controlLayout + 8 + slot * 16), (const POINT*)&rect);
+}
+
 // Also used as the string "2" by the native editor; share the existing RPC storage.
 // 0x00072540
 void CObjectEdit::DrawButton(int processType, RECT rect)
 {
-    DWORD background = 0x99222222, foreground = 0xff999999;
-    int slot;
-    if (processType >= 0 && processType <= 2)
-    {
-        slot = processType;
-        if (hoveredControl == (DWORD)processType)
-            background = flags[1] ? 0xff774444 : 0xffaaaaaa;
-        foreground = processType == 0 ? 0xff9999cc : processType == 1 ? 0xffcc9999 : 0xff99cc99;
-    }
-    else if (processType >= 3 && processType <= 5)
-    {
-        slot = processType;
-        if (hoveredControl == (DWORD)processType)
-            background = 0xffaaaaaa;
-        if (editMode == (DWORD)(processType - 3))
-            background = 0xff774444;
-    }
-    else if (processType == 10)
-    {
-        slot = 6;
-        if (hoveredControl == 10)
-            background = 0xffaaaaaa;
-    }
-    else
-        return;
-    largeFont->DrawTextA(0, g_objectEditGlyphMax, 1, &rect, 0x105, background);
-    ID3DXFont* font = smallFont;
-    const char* glyph;
-    if (processType <= 2)
-        glyph = GetRenderChar(processType);
+    DWORD background = 0x99222222;
+    if (processType == 0)
+        DrawObjectEditAxisButton<0>(this, rect, background, 0xff9999cc);
+    else if (processType == 1)
+        DrawObjectEditAxisButton<1>(this, rect, background, 0xffcc9999);
+    else if (processType == 2)
+        DrawObjectEditAxisButton<2>(this, rect, background, 0xff99cc99);
     else if (processType == 3)
-        glyph = (const char*)&g_inputCommandRpcId;
+        DrawObjectEditModeButton<3, 3>(this, rect, background, (const char*)&g_inputCommandRpcId);
     else if (processType == 4)
-        glyph = g_objectEditGlyphDefault;
+        DrawObjectEditModeButton<4, 4>(this, rect, background, g_objectEditGlyphDefault);
     else if (processType == 5)
-        glyph = g_objectEditGlyphScale;
-    else
-        glyph = g_objectEditGlyphSave;
-    font->DrawTextA(0, glyph, 1, &rect, 0x105, foreground);
-    CenterButtonRect((RECT*)((BYTE*)this + 8 + slot * 16), (const POINT*)&rect);
+        DrawObjectEditModeButton<5, 5>(this, rect, background, g_objectEditGlyphScale);
+    else if (processType == 10)
+        DrawObjectEditModeButton<10, 6>(this, rect, background, g_objectEditGlyphSave);
+}
+
+template <int axis>
+static __forceinline bool DrawObjectEditControl(CObjectEdit* editor, const CMatrix* matrix, float axisSize,
+                                                float& negativeSize, D3DXVECTOR2* vertices, DWORD color)
+{
+    if (!DrawObjectEditAxis<axis>(editor, matrix, axisSize, negativeSize, vertices, color))
+        return false;
+    if (!editor->flags[1])
+    {
+        bool horizontal = fabs(vertices[0].y - vertices[1].y) < fabs(vertices[0].x - vertices[1].x);
+        bool reverse = horizontal ? vertices[0].x < vertices[1].x : vertices[0].y < vertices[1].y;
+        *((BYTE*)editor + 0xa4 + axis) = reverse;
+        *(DWORD*)((BYTE*)editor + 0xb7 + axis * 4) = horizontal ? 0 : 1;
+    }
+    LONG x = (LONG)vertices[0].x, y = (LONG)vertices[0].y;
+    RECT rect = {x, y, (LONG)((DWORD)x + 1), (LONG)((DWORD)y + 1)};
+    editor->DrawButton(axis, rect);
+    return true;
 }
 
 // 0x00072c30
@@ -691,96 +634,13 @@ BOOL CObjectEdit::RenderControlsForObject(const CMatrix* matrix, float axisSize)
     *(DWORD*)(controlLayout + 4) = (DWORD)measured.bottom - (DWORD)measured.top;
     line->SetAntialias(TRUE);
     D3DXVECTOR2 vertices[2];
-    const DWORD colors[3] = {0xff9999cc, 0xffcc9999, 0xff99cc99};
     float negativeSize;
-    for (int axis = 0; axis < 3; axis++)
-    {
-        CVector delta = {0, 0, 0}, point;
-        memcpy((float*)&delta + axis, &axisSize, 4);
-        GameTransformPoint(&point, matrix, &delta);
-        const CVector* position = &point;
-        float* screen = (float*)&vertices[0];
-        BYTE visible;
-        // clang-format off
-        __asm {
-            push screen
-            push position
-            mov ecx,this
-            call CObjectEdit::WorldToScreen
-            fcomp g_quaternionMatrixOne
-            fnstsw ax
-            test ah,41h
-            setnz visible
-        }
-        // clang-format on
-        if (!visible) return FALSE;
-        if (axis == 0)
-        {
-            // clang-format off
-            __asm {
-                fld axisSize
-                fchs
-                fstp negativeSize
-            }
-            // clang-format on
-        }
-        memcpy((float*)&delta + axis, &negativeSize, 4);
-        GameTransformPoint(&point, matrix, &delta);
-        screen = (float*)&vertices[1];
-        // clang-format off
-        __asm {
-            push screen
-            push position
-            mov ecx,this
-            call CObjectEdit::WorldToScreen
-            fcomp g_quaternionMatrixOne
-            fnstsw ax
-            test ah,41h
-            setnz visible
-        }
-        // clang-format on
-        if (!visible) return FALSE;
-        line->Begin();
-        line->Draw(vertices, 2, colors[axis]);
-        line->End();
-        if (!flags[1])
-        {
-            float* values = (float*)vertices;
-            BYTE horizontal, reverse;
-            // clang-format off
-            // Keep differences extended; unordered/tied magnitudes choose vertical.
-            __asm {
-                mov ecx,values
-                fld dword ptr [ecx]
-                fsub dword ptr [ecx+8]
-                fabs
-                fld dword ptr [ecx+4]
-                fsub dword ptr [ecx+12]
-                fabs
-                fcompp
-                fnstsw ax
-                test ah,5
-                setnp horizontal
-            }
-            // clang-format on
-            float* coordinate = values + (horizontal ? 0 : 1);
-            // clang-format off
-            __asm {
-                mov ecx,coordinate
-                fld dword ptr [ecx]
-                fcomp dword ptr [ecx+8]
-                fnstsw ax
-                test ah,5
-                setnp reverse
-            }
-            // clang-format on
-            *((BYTE*)this + 0xa4 + axis) = reverse;
-            *(DWORD*)((BYTE*)this + 0xb7 + axis * 4) = horizontal ? 0 : 1;
-        }
-        LONG x = (LONG)vertices[0].x, y = (LONG)vertices[0].y;
-        RECT rect = {x, y, (LONG)((DWORD)x + 1), (LONG)((DWORD)y + 1)};
-        DrawButton(axis, rect);
-    }
+    if (!DrawObjectEditControl<0>(this, matrix, axisSize, negativeSize, vertices, 0xff9999cc))
+        return FALSE;
+    if (!DrawObjectEditControl<1>(this, matrix, axisSize, negativeSize, vertices, 0xffcc9999))
+        return FALSE;
+    if (!DrawObjectEditControl<2>(this, matrix, axisSize, negativeSize, vertices, 0xff99cc99))
+        return FALSE;
     LONG x = (LONG)vertices[1].x, y = (LONG)vertices[1].y;
     RECT rect = {x, y, (LONG)((DWORD)x + 1), (LONG)((DWORD)y + 1)};
     DrawButton(10, rect);
@@ -829,6 +689,7 @@ void CObjectEdit::Render()
     }
     if (!g_pNetGame)
         return;
+    CMatrix matrix;
     if (editTarget == 1)
     {
         WORD id = objectId;
@@ -838,56 +699,37 @@ void CObjectEdit::Render()
             CEntity* object = *(CEntity**)(pool + 0xfa4 + id * 4);
             if (object)
             {
-                CMatrix matrix;
                 object->GetMatrix(&matrix);
-                float distance;
-                // clang-format off
-                __asm {
-                    mov ecx,object
-                    call CEntity::GetDistanceToCamera
-                    fmul g_objectEditDistanceScale
-                    fstp distance
-                }
-                // clang-format on
-                if (RenderControls(&matrix, distance)) controlsVisible = 1;
+                if (RenderControls(&matrix, object->GetDistanceToCamera() * g_objectEditDistanceScale))
+                    controlsVisible = 1;
             }
         }
     }
     else if (editTarget == 2)
     {
-        int index = attachedObjectSlot;
-        CEntity* object = (CEntity*)g_pGame->GetPlayerPed()->GetAccessory(index);
+        CEntity* object = (CEntity*)g_pGame->GetPlayerPed()->GetAccessory(attachedObjectSlot);
         // Reload the index and player after the first call, even when object is null.
         PedAccessoryState* info = g_pGame->GetPlayerPed()->GetAccessoryInfo(attachedObjectSlot);
         if (object)
         {
-            CMatrix matrix;
             object->GetMatrix(&matrix);
-            float distance;
-            // clang-format off
-            __asm {
-                mov ecx,object
-                call CEntity::GetDistanceToCamera
-                fstp distance
-            }
-            // clang-format on
+            float distance = object->GetDistanceToCamera();
             if (!editMode)
             {
                 CMatrix boneMatrix;
-                g_pGame->GetPlayerPed()->GetBoneMatrix(&boneMatrix, *(int*)((BYTE*)info + 4));
+                g_pGame->GetPlayerPed()->GetBoneMatrix(&boneMatrix, info->bone);
                 // Preserve matrix position and all three untouched padding DWORDs.
-                memcpy(&matrix.up, &boneMatrix.up, 12);
-                memcpy(&matrix.right, &boneMatrix.right, 12);
-                memcpy(&matrix.at, &boneMatrix.at, 12);
+                matrix.right = boneMatrix.right;
+                const volatile DWORD* up = (const volatile DWORD*)&boneMatrix.up;
+                DWORD upX = up[0], upY = up[1], upZ = up[2];
+                volatile DWORD* result = (volatile DWORD*)&matrix.up;
+                result[0] = upX;
+                result[1] = upY;
+                result[2] = upZ;
+                matrix.at = boneMatrix.at;
             }
-            // clang-format off
-            __asm {
-                fld distance
-                fmul g_objectEditDistanceScale
-                fstp distance
-            }
-            // clang-format on
-            if (RenderControls(&matrix, distance)) controlsVisible = 1;
+            if (RenderControls(&matrix, distance * g_objectEditDistanceScale))
+                controlsVisible = 1;
         }
     }
     if (!flags[1])
@@ -897,7 +739,7 @@ void CObjectEdit::Render()
 // 0x000728b0
 void CObjectEdit::SendEditEndNotification(int status)
 {
-    BYTE* pool = *(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
+    BYTE* pool = (BYTE*)((CNetGame*)g_pNetGame)->pools->objects;
     WORD id = objectId;
     if (id > 1000 || !*(DWORD*)(pool + 4 + id * 4))
         return;
@@ -907,11 +749,10 @@ void CObjectEdit::SendEditEndNotification(int status)
     if (status == 2 && (LONG)(GetTickCount() - lastTick) < 250)
         return;
     DWORD tick = GetTickCount();
-    DWORD rotation[3];
-    rotation[0] = *(DWORD*)(objectRotation);
-    rotation[2] = *(DWORD*)(objectRotation + 8);
+    float x = *(float*)(objectRotation);
+    float z = *(float*)(objectRotation + 8);
     lastTick = tick;
-    rotation[1] = *(DWORD*)(objectRotation + 4);
+    float y = *(float*)(objectRotation + 4);
     CMatrix matrix;
     object->GetMatrix(&matrix);
     RakNet::BitStream stream;
@@ -919,22 +760,14 @@ void CObjectEdit::SendEditEndNotification(int status)
         stream.Write1();
     else
         stream.Write0();
-    DWORD value = objectId;
-    stream.WriteBits((const BYTE*)&value, 16, true);
-    value = status;
-    stream.WriteBits((const BYTE*)&value, 32, true);
-    memcpy(&value, &matrix.position.x, 4);
-    stream.WriteBits((const BYTE*)&value, 32, true);
-    memcpy(&value, &matrix.position.y, 4);
-    stream.WriteBits((const BYTE*)&value, 32, true);
-    memcpy(&value, &matrix.position.z, 4);
-    stream.WriteBits((const BYTE*)&value, 32, true);
-    value = rotation[0];
-    stream.WriteBits((const BYTE*)&value, 32, true);
-    value = rotation[1];
-    stream.WriteBits((const BYTE*)&value, 32, true);
-    value = rotation[2];
-    stream.WriteBits((const BYTE*)&value, 32, true);
+    stream.Write(objectId);
+    stream.Write(status);
+    stream.Write(matrix.position.x);
+    stream.Write(matrix.position.y);
+    stream.Write(matrix.position.z);
+    stream.Write(x);
+    stream.Write(y);
+    stream.Write(z);
     (*(RakClientInterface**)g_pNetGame)->RPC(&g_objectEditRpc, &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
 }
 

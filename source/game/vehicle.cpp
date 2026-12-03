@@ -132,10 +132,27 @@ void CVehicle::Remove()
 CVehicle::CVehicle(int model, float x, float y, float z, float rotation, DWORD keepLoaded, BOOL siren)
 {
     DWORD handle = 0;
+    int trainType;
     m_pGameVehicle = 0;
     m_nHandle = 0;
     m_pTrailer = 0;
-    if (model != 0x21a && model != 0x219 && model != 0x23a && model != 0x239 && model != 0x1c1)
+    if (model == 0x21a)
+    {
+        trainType = 5;
+        goto train;
+    }
+    if (model == 0x219)
+    {
+        trainType = 3;
+        goto train;
+    }
+    if (model == 0x23a || model == 0x239)
+        goto carriage;
+    if (model == 0x1c1)
+    {
+        trainType = 9;
+        goto train;
+    }
     {
         if (!g_pGame->IsModelAvailable(model))
         {
@@ -183,8 +200,15 @@ CVehicle::CVehicle(int model, float x, float y, float z, float rotation, DWORD k
         matrix.position.y = y;
         SetMatrix(matrix);
         m_dwKeepLoaded = keepLoaded;
+        goto initialized;
     }
-    else if (model == 0x23a || model == 0x239)
+carriage:
+    if (model == 0x1c1)
+    {
+        trainType = 9;
+        goto train;
+    }
+    if (model == 0x23a || model == 0x239)
     {
         if (g_vehicleTrainCursor)
         {
@@ -208,9 +232,9 @@ CVehicle::CVehicle(int model, float x, float y, float z, float rotation, DWORD k
         g_vehicleTrainCursor = 0;
         return;
     }
-    else
+    goto initialized;
+train:
     {
-        int trainType = model == 0x21a ? 5 : model == 0x219 ? 3 : 9;
         DWORD direction = 0;
         if (rotation > g_angleUpperBound)
             direction = 1;

@@ -5,6 +5,8 @@
 #include "gui/gui.h"
 #include "main.h"
 #include "net/localplayer.h"
+#include "net/netgame.h"
+#include "net/playerpool.h"
 #include "net/objectpool.h"
 #include "net/vehiclepool.h"
 #include "render/fontrender.h"
@@ -70,17 +72,20 @@ void CNetStats::Draw()
         uploadRate = (DWORD)(stats->totalBitsSent >> 3) - lastTotalSent;
         lastTotalSent = (DWORD)(stats->totalBitsSent >> 3);
     }
-    double down = (double)downloadRate * 0.0009765625;
-    double up = (double)uploadRate * 0.0009765625;
-    BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-    CLocalPlayer* local = *(CLocalPlayer**)(*(BYTE**)(pools + 4) + 0x26);
-    CPed* ped = *(CPed**)local;
+    double down = downloadRate ? downloadRate * 0.0009765625f : 0.0f;
+    double up = uploadRate ? uploadRate * 0.0009765625f : 0.0f;
+    CNetGamePools* pools = ((CNetGame*)g_pNetGame)->pools;
+    CLocalPlayer* local = pools->players->local;
+    CPed* ped = local->m_state.ped;
     sprintf(g_netStatsDisplay, g_netStatsRatesFormat, down, up);
-    BYTE modelCounts[212] = {0};
-    pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-    CVehiclePool* vehicles = *(CVehiclePool**)(pools + 0x0);
-    CObjectPool* objects = *(CObjectPool**)(pools + 0xc);
-    DWORD vehicleCount = 0, uniqueModels = 0, objectCount = objects ? objects->GetCount() : 0;
+    BYTE modelCounts[212];
+    memset(modelCounts, 0, sizeof(modelCounts));
+    pools = ((CNetGame*)g_pNetGame)->pools;
+    CVehiclePool* vehicles = pools->vehicles;
+    CObjectPool* objects = pools->objects;
+    DWORD vehicleCount = 0, uniqueModels = 0, objectCount = 0;
+    if (objects)
+        objectCount = objects->GetCount();
     if (vehicles)
     {
         int loadedModels = g_pGame->CountBackendVehicleModelRecords();
