@@ -1552,9 +1552,9 @@ BOOL CCustomModels::RequestResource(DWORD index, BYTE type, DWORD hash, DWORD si
     RakNet::BitStream stream;
     stream.WriteBits((BYTE*)&hash, 32, true);
     if (type == 1)
-        (*(RakClientInterface**)(((CNetGame*)g_pNetGame)->nativeState + 0x2c))->RPC(&g_customRequestDffRpc, &stream, (PacketPriority)1, (PacketReliability)9, 0, false);
+        (((CNetGame*)g_pNetGame)->rakClient)->RPC(&g_customRequestDffRpc, &stream, (PacketPriority)1, (PacketReliability)9, 0, false);
     else if (type == 2)
-        (*(RakClientInterface**)(((CNetGame*)g_pNetGame)->nativeState + 0x2c))->RPC(&g_customRequestTxdRpc, &stream, (PacketPriority)1, (PacketReliability)9, 0, false);
+        (((CNetGame*)g_pNetGame)->rakClient)->RPC(&g_customRequestTxdRpc, &stream, (PacketPriority)1, (PacketReliability)9, 0, false);
     *(DWORD*)((BYTE*)this + 0x213) = 1;
     PauseReadyWorker();
     return TRUE;
@@ -1607,7 +1607,7 @@ void CCustomModels::Process()
         RakNet::BitStream stream;
         stream.Write(true);
         if (g_pNetGame)
-            (*(RakClientInterface**)(((CNetGame*)g_pNetGame)->nativeState + 0x2c))->RPC(&g_customRequestsCompleteRpc, &stream, (PacketPriority)1, (PacketReliability)9, 0, false);
+            (((CNetGame*)g_pNetGame)->rakClient)->RPC(&g_customRequestsCompleteRpc, &stream, (PacketPriority)1, (PacketReliability)9, 0, false);
     }
 }
 
