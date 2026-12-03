@@ -2329,20 +2329,20 @@ HRESULT CDXUTDirectionWidget::StaticOnCreateDevice( IDirect3DDevice9* pd3dDevice
     s_pd3dDevice = pd3dDevice;
    
     // Read the D3DX effect file
-    V_RETURN( DXUTFindDXSDKMediaFileCch( str, MAX_PATH, "UI\\DXUTShared.fx" ) );
+    V( DXUTFindDXSDKMediaFileCch( str, MAX_PATH, "UI\\DXUTShared.fx" ) );
 
     // If this fails, there should be debug output as to 
     // why the .fx file failed to compile
-    V_RETURN( D3DXCreateEffectFromFile( s_pd3dDevice, str, NULL, NULL, D3DXFX_NOT_CLONEABLE, NULL, &s_pEffect, NULL ) );
+    V( D3DXCreateEffectFromFile( s_pd3dDevice, str, NULL, NULL, D3DXFX_NOT_CLONEABLE, NULL, &s_pEffect, NULL ) );
 
     // Load the mesh with D3DX and get back a ID3DXMesh*.  For this
     // sample we'll ignore the X file's embedded materials since we know 
     // exactly the model we're loading.  See the mesh samples such as
     // "OptimizedMesh" for a more generic mesh loading example.
-    V_RETURN( DXUTFindDXSDKMediaFileCch( str, MAX_PATH, "UI\\arrow.x" ) );
+    V( DXUTFindDXSDKMediaFileCch( str, MAX_PATH, "UI\\arrow.x" ) );
 
-    V_RETURN( D3DXLoadMeshFromX( str, D3DXMESH_MANAGED, s_pd3dDevice, NULL, 
-                                 NULL, NULL, NULL, &s_pMesh) );
+    V( D3DXLoadMeshFromX( str, D3DXMESH_MANAGED, s_pd3dDevice, NULL,
+                          NULL, NULL, NULL, &s_pMesh) );
 
     // Optimize the mesh for this graphics card's vertex cache 
     // so when rendering the mesh's triangle list the vertices will 

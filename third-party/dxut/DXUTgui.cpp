@@ -302,8 +302,6 @@ void CDXUTDialogResourceManager::OnDestroyDevice()
 {
     int i=0; 
 
-    m_pd3dDevice = NULL;
-
     // Release the resources but don't clear the cache, as these will need to be
     // recreated if the device is recreated
     for( i=0; i < m_FontCache.GetSize(); i++ )
@@ -1077,8 +1075,6 @@ HRESULT CDXUTDialog::AddListBox( int ID, int x, int y, int width, int height, DW
 //--------------------------------------------------------------------------------------
 HRESULT CDXUTDialog::InitControl( CDXUTControl* pControl )
 {
-    HRESULT hr;
-
     if( pControl == NULL )
         return E_INVALIDARG;
 
@@ -1091,8 +1087,6 @@ HRESULT CDXUTDialog::InitControl( CDXUTControl* pControl )
         if( pElementHolder->nControlType == pControl->GetType() )
             pControl->SetElement( pElementHolder->iElement, &pElementHolder->Element );
     }
-
-    V_RETURN( pControl->OnInit() );
 
     return S_OK;
 }
@@ -1798,6 +1792,7 @@ bool CDXUTButton::HandleMouse( UINT uMsg, POINT pt, WPARAM wParam, LPARAM lParam
                 // Pressed while inside the control
                 m_bPressed = true;
                 SetCapture( DXUTGetHWND() );
+                m_pDialog->SendEvent(0x102, true, this);
 
                 if( !m_bHasFocus )
                     m_pDialog->RequestFocus( this );
@@ -3027,6 +3022,7 @@ bool CDXUTSlider::HandleMouse( UINT uMsg, POINT pt, WPARAM wParam, LPARAM lParam
                 m_bPressed = false;
                 ReleaseCapture();
                 m_pDialog->SendEvent( EVENT_SLIDER_VALUE_CHANGED, true, this );
+                SetValueInternal( 0, false );
 
                 return true;
             }
@@ -3123,8 +3119,10 @@ void CDXUTSlider::Render( IDirect3DDevice9* pd3dDevice, float fElapsedTime )
     //TODO: remove magic numbers
     pElement = m_Elements.GetAt( 1 );
        
-    // Blend current color
-    pElement->TextureColor.Blend( iState, fElapsedTime, fBlendRate );
+    if( m_bColorOverride )
+        pElement->TextureColor.Current = m_colorOverride;
+    else
+        pElement->TextureColor.Blend( iState, fElapsedTime, fBlendRate );
     m_pDialog->DrawSprite( pElement, &m_rcButton );
 }
 
@@ -7360,23 +7358,16 @@ int CDXUTDialogResourceManager::AddFont(const char* face, LONG height, LONG weig
 int CDXUTDialogResourceManager::UpdateFont(UINT index, const char* face, LONG height, LONG weight)
 {
     DXUTFontNode* node = m_FontCache.GetAt(index);
-    if (!node)
-        return -1;
-    char* destination = node->strFace;
-    UINT remaining = MAX_PATH;
-    while (remaining && *face)
+    if (node)
     {
-        *destination++ = *face++;
-        --remaining;
+        StringCchCopy(node->strFace, MAX_PATH, face);
+        node->nHeight = height;
+        node->nWeight = weight;
+        if (m_pd3dDevice)
+            CreateFont(index);
+        return index;
     }
-    if (!remaining)
-        --destination;
-    *destination = 0;
-    node->nHeight = height;
-    node->nWeight = weight;
-    if (m_pd3dDevice)
-        CreateFont(index);
-    return index;
+    return -1;
 }
 
 HRESULT CDXUTDialog::SetFont(UINT index, const char* face, LONG height, LONG weight)

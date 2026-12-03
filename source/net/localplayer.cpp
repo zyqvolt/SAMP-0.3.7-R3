@@ -472,21 +472,22 @@ void CLocalPlayer::SendTrailerData(WORD id)
     CMatrix matrix;
     GameQuaternion rotation;
     vehicle->GetMatrix(&matrix);
-    GameQuaternionFromMatrixComponents(&matrix, &rotation);
+    GameQuaternionFromMatrixComponents4DA0(&matrix, &rotation);
     GameQuaternionNormalize(&rotation);
     LocalTrailerSyncData data;
     data.rotation = rotation;
-    data.position = matrix.position;
     data.vehicle = id;
+    data.position = matrix.position;
     vehicle->GetSpeed(&data.speed);
     vehicle->GetTurnSpeed(&data.turnSpeed);
-    if (HasDataChanged(&m_state.trailer, &data, 54))
+    if (GetTickCount() - m_state.lastChangedDataTick > 500 || memcmp(&m_state.trailer, &data, sizeof(data)) != 0)
     {
+        m_state.lastChangedDataTick = GetTickCount();
         RakNet::BitStream stream;
         stream.Write((BYTE)210);
-        stream.Write((char*)&data, 54);
+        stream.Write((char*)&data, sizeof(data));
         ((CNetGame*)g_pNetGame)->rakClient->Send(&stream, HIGH_PRIORITY, UNRELIABLE_SEQUENCED, 1);
-        memcpy(&m_state.trailer, &data, 54);
+        m_state.trailer = data;
     }
 }
 
@@ -922,8 +923,8 @@ void CLocalPlayer::SetColor(DWORD color)
 // 0x00003f00
 DWORD CLocalPlayer::GetColorAsRGBA()
 {
-    CPlayerPool* pool = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4);
-    return PlayerColors::Get(pool->localId);
+    WORD id = ((CNetGame*)g_pNetGame)->pools->players->localId;
+    return PlayerColors::Get(id);
 }
 
 // 0x00002e90
@@ -1253,19 +1254,21 @@ void CLocalPlayer::ExitVehicle(int vehicle)
     RakNet::BitStream stream;
     CVehiclePool* vehicles = *(CVehiclePool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x0);
     WORD id = (WORD)vehicle;
-    if (id >= 2000 || !vehicles->m_bNotEmpty[id])
-        return;
-    CVehicle* object = vehicles->m_pObjects[id];
-    if (!object)
-        return;
-    if (!GetPed()->IsPassenger())
-        m_state.lastVehicle = id;
-    if (object->IsTrainPart())
-        g_pGame->m_pCamera->Restore();
-    if (!object->IsRC())
+    if (id < 2000 && vehicles->m_bNotEmpty[id])
     {
-        stream.WriteBits((const unsigned char*)&vehicle, 16, true);
-        ((CNetGame*)g_pNetGame)->rakClient->RPC(&g_localExitVehicleRpc, &stream, HIGH_PRIORITY, RELIABLE_SEQUENCED, 0, false);
+        CVehicle* object = vehicles->m_pObjects[id];
+        if (object)
+        {
+            if (!GetPed()->IsPassenger())
+                m_state.lastVehicle = id;
+            if (object->IsTrainPart())
+                g_pGame->m_pCamera->Restore();
+            if (!object->IsRC())
+            {
+                stream.Write(id);
+                ((CNetGame*)g_pNetGame)->rakClient->RPC(&g_localExitVehicleRpc, &stream, HIGH_PRIORITY, RELIABLE_SEQUENCED, 0, false);
+            }
+        }
     }
 }
 
@@ -1630,17 +1633,12 @@ void CLocalPlayer::ProcessPassengerEntry()
 WORD CLocalPlayer::GetAimedPlayer()
 {
     CPed* ped = m_state.ped;
-    if (ped)
-    {
-        void* target = ped->GetAimedPed();
-        if (target)
-        {
-            CPlayerPool* players = ((CNetGame*)g_pNetGame)->pools->players;
-            if (players)
-                return players->Find(target);
-        }
-    }
-    return 0xffff;
+    void* target;
+    CPlayerPool* players;
+    WORD id = 0xffff;
+    if (ped && (target = ped->GetAimedPed()) && (players = ((CNetGame*)g_pNetGame)->pools->players))
+        id = players->Find(target);
+    return id;
 }
 
 // R5 address to verify

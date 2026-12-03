@@ -201,6 +201,8 @@ struct CModelSkin
 };
 struct CModelGeometry
 {
+    // 0x000bb040
+    DWORD AppendChunk(CModelFileChunk* parent, const CModelFileChunk* child);
     // 0x000bb230
     CModelFileChunk* BuildStructure();
     // 0x000bb3c0
@@ -480,9 +482,6 @@ extern const BYTE g_modelLzmaProperties[5];
 // 0x000c3970
 int __stdcall ModelLzmaEncode(BYTE* destination, DWORD* destinationLength, const BYTE* source, DWORD sourceLength, BYTE* properties, DWORD* propertySize, int level,
                               DWORD dictionary, int lc, int lp, int pb, int fastBytes, int threads);
-// Stack ABI is stdcall-compatible; incoming ECX is unused. Original owner/name unknown.
-// 0x000bb040
-DWORD __stdcall ModelAppendChunk(CModelFileChunk* parent, const CModelFileChunk* child);
 // Does not use incoming ECX.
 // 0x000b9a60
 DWORD __stdcall ModelSaveChunk(const CModelFileChunk* chunk, const char* filename);

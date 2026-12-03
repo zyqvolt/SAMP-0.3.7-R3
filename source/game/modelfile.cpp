@@ -101,7 +101,7 @@ bool CDffFile::IsModified()
 }
 
 // 0x000bb040
-DWORD __stdcall ModelAppendChunk(CModelFileChunk* parent, const CModelFileChunk* child)
+__declspec(noinline) DWORD CModelGeometry::AppendChunk(CModelFileChunk* parent, const CModelFileChunk* child)
 {
     if (!parent || !child)
         return 0;
@@ -182,18 +182,18 @@ int CModelFileStream::Decompress(DWORD outputLength)
         return -1;
     scratch = (BYTE*)malloc(outputLength);
     int result = CustomModelLzmaDecode(scratch, &outputLength, data, &length, g_modelLzmaProperties, 5);
-    if (result)
+    if (!result)
     {
-        free(scratch);
-        compressed = 1;
+        if (owned)
+            free(data);
+        length = outputLength;
+        data = scratch;
+        owned = 1;
+        compressed = 0;
         return result;
     }
-    if (owned)
-        free(data);
-    length = outputLength;
-    data = scratch;
-    owned = 1;
-    compressed = 0;
+    free(scratch);
+    compressed = 1;
     return result;
 }
 
@@ -412,24 +412,11 @@ DWORD CTxdFile::GetError()
 // 0x000bc340
 CModelFileChunk* CTxdFile::ReadChunk(CModelFileStream* input)
 {
-    if (!input->length || input->ended)
+    if (!input->length)
         return 0;
-    CModelFileChunk* chunk = (CModelFileChunk*)::operator new(0x23);
-    if (chunk)
-    {
-        chunk->stream.data = 0;
-        chunk->stream.length = 0;
-        chunk->stream.position = 0;
-        chunk->stream.ended = 0;
-        chunk->stream.owned = 0;
-        chunk->stream.compressed = 0;
-        chunk->stream.scratchLength = 0;
-        chunk->stream.scratch = 0;
-        chunk->type = 0;
-        chunk->length = 0;
-        chunk->build = 0xffff;
-        chunk->version = 0x1803;
-    }
+    else if (input->ended)
+        return 0;
+    CModelFileChunk* chunk = new CModelFileChunk;
     DWORD word = 0;
     input->Read(&word, 4);
     chunk->type = word;
@@ -442,12 +429,10 @@ CModelFileChunk* CTxdFile::ReadChunk(CModelFileStream* input)
     word = 0;
     input->Read(&word, 2);
     chunk->version = (WORD)word;
-    chunk->stream.length = chunk->length;
-    chunk->stream.data = input->data + input->position;
-    chunk->stream.position = 0;
-    chunk->stream.ended = 0;
-    chunk->stream.owned = 0;
-    DWORD next = input->position + chunk->length;
+    const volatile CModelFileChunk* header = chunk;
+    const DWORD length = header->length;
+    chunk->SetBuffer(input->data + input->position, length);
+    DWORD next = header->length + input->position;
     if (next < input->length)
         input->position = next;
     else
@@ -748,20 +733,14 @@ DWORD CDffFile::LoadCollisionFile(const char* filename)
 // 0x000b9f60
 DWORD CDffFile::VerifyFrameExtension(CModelFileChunk* chunk)
 {
+    CModelFileStream* stream = &chunk->stream;
     while (!chunk->stream.ended)
     {
         DWORD header[3];
-        chunk->stream.Read(header, 12);
-        if (header[0] == 0x253f2fe && header[1] >= 24)
+        stream->Read(header, 12);
+        if (header[0] != 0x11e && header[0] == 0x253f2fe && header[1] >= 24)
             return 0;
-        DWORD next = chunk->stream.position + header[1];
-        if (next < chunk->stream.length)
-            chunk->stream.position = next;
-        else
-        {
-            chunk->stream.position = chunk->stream.length;
-            chunk->stream.ended = 1;
-        }
+        stream->Skip(header[1]);
     }
     return 1;
 }
@@ -813,24 +792,11 @@ DWORD CDffFile::ReadFrames()
 // 0x000b9630
 CModelFileChunk* CDffFile::ReadChunk(CModelFileStream* input)
 {
-    if (!input->length || input->ended)
+    if (!input->length)
         return 0;
-    CModelFileChunk* chunk = (CModelFileChunk*)::operator new(0x23);
-    if (chunk)
-    {
-        chunk->stream.data = 0;
-        chunk->stream.length = 0;
-        chunk->stream.position = 0;
-        chunk->stream.ended = 0;
-        chunk->stream.owned = 0;
-        chunk->stream.compressed = 0;
-        chunk->stream.scratchLength = 0;
-        chunk->stream.scratch = 0;
-        chunk->type = 0;
-        chunk->length = 0;
-        chunk->build = 0xffff;
-        chunk->version = 0x1803;
-    }
+    else if (input->ended)
+        return 0;
+    CModelFileChunk* chunk = new CModelFileChunk;
     DWORD word = 0;
     input->Read(&word, 4);
     chunk->type = word;
@@ -843,12 +809,10 @@ CModelFileChunk* CDffFile::ReadChunk(CModelFileStream* input)
     word = 0;
     input->Read(&word, 2);
     chunk->version = (WORD)word;
-    chunk->stream.length = chunk->length;
-    chunk->stream.data = input->data + input->position;
-    chunk->stream.position = 0;
-    chunk->stream.ended = 0;
-    chunk->stream.owned = 0;
-    DWORD next = input->position + chunk->length;
+    const volatile CModelFileChunk* header = chunk;
+    const DWORD length = header->length;
+    chunk->SetBuffer(input->data + input->position, length);
+    DWORD next = header->length + input->position;
     if (next < input->length)
         input->position = next;
     else
@@ -1227,24 +1191,11 @@ CDffFile::~CDffFile()
 // 0x000baf30
 CModelFileChunk* CModelGeometry::ReadChunk(CModelFileStream* input)
 {
-    if (!input->length || input->ended)
+    if (!input->length)
         return 0;
-    CModelFileChunk* chunk = (CModelFileChunk*)::operator new(0x23);
-    if (chunk)
-    {
-        chunk->stream.data = 0;
-        chunk->stream.length = 0;
-        chunk->stream.position = 0;
-        chunk->stream.ended = 0;
-        chunk->stream.owned = 0;
-        chunk->stream.compressed = 0;
-        chunk->stream.scratchLength = 0;
-        chunk->stream.scratch = 0;
-        chunk->type = 0;
-        chunk->length = 0;
-        chunk->build = 0xffff;
-        chunk->version = 0x1803;
-    }
+    else if (input->ended)
+        return 0;
+    CModelFileChunk* chunk = new CModelFileChunk;
     DWORD word = 0;
     input->Read(&word, 4);
     chunk->type = word;
@@ -1257,12 +1208,10 @@ CModelFileChunk* CModelGeometry::ReadChunk(CModelFileStream* input)
     word = 0;
     input->Read(&word, 2);
     chunk->version = (WORD)word;
-    chunk->stream.length = chunk->length;
-    chunk->stream.data = input->data + input->position;
-    chunk->stream.position = 0;
-    chunk->stream.ended = 0;
-    chunk->stream.owned = 0;
-    DWORD next = input->position + chunk->length;
+    const volatile CModelFileChunk* header = chunk;
+    const DWORD length = header->length;
+    chunk->SetBuffer(input->data + input->position, length);
+    DWORD next = header->length + input->position;
     if (next < input->length)
         input->position = next;
     else
@@ -1963,10 +1912,10 @@ CModelFileChunk* CModelGeometry::BuildChunk()
     CModelFileChunk* chunk = new CModelFileChunk;
     CModelFileChunk* structure = BuildStructure();
     chunk->type = 0xf;
-    ModelAppendChunk(chunk, structure);
+    AppendChunk(chunk, structure);
     if (structure)
         delete structure;
-    ModelAppendChunk(chunk, material);
+    AppendChunk(chunk, material);
     if (secondaryColors)
     {
         CModelFileChunk* secondary = new CModelFileChunk;
@@ -1976,10 +1925,10 @@ CModelFileChunk* CModelGeometry::BuildChunk()
         secondary->stream.Write(secondaryColors, (DWORD)vertexCount * 4);
         secondary->length = secondary->stream.length;
         RemoveExtension(0x253f2f9);
-        ModelAppendChunk(extension, secondary);
+        AppendChunk(extension, secondary);
         delete secondary;
     }
-    ModelAppendChunk(chunk, extension);
+    AppendChunk(chunk, extension);
     return chunk;
 }
 

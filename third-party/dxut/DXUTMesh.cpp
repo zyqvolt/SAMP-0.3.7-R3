@@ -842,10 +842,18 @@ HRESULT CDXUTMeshFile::LoadMesh( LPDIRECT3DDEVICE9 pd3dDevice,
     if( FAILED( hr = pFileData->GetName( strName, &dwNameLength ) ) )
         return hr;
 
-    strName[511] = 0;
+    CHAR strMeshName[512];
+    UINT index = 0;
+    CHAR character;
+    do
+    {
+        character = strName[index];
+        strMeshName[index++] = character;
+    } while( character );
+    strMeshName[511] = '\0';
 
     // Create the mesh
-    pParentFrame->m_pMesh = new CDXUTMesh( strName );
+    pParentFrame->m_pMesh = new CDXUTMesh( strMeshName );
     if( pParentFrame->m_pMesh == NULL )
         return E_OUTOFMEMORY;
     pParentFrame->m_pMesh->Create( pd3dDevice, pFileData );
@@ -947,12 +955,16 @@ HRESULT CDXUTMeshFile::Create( LPDIRECT3DDEVICE9 pd3dDevice, LPCSTR strFilename 
     }
 
     CHAR strPath[MAX_PATH];
-    hr = DXUTFindDXSDKMediaFileCch( strPath, MAX_PATH, strFilename );
-    if( FAILED(hr) )
+    CHAR strResolved[MAX_PATH];
+    DXUTFindDXSDKMediaFileCch( strResolved, MAX_PATH, strFilename );
+    UINT index = 0;
+    CHAR character;
+    do
     {
-        SAFE_RELEASE( pDXFile );
-        return hr;
-    }
+        character = strResolved[index];
+        strPath[index++] = character;
+    } while( character );
+    strPath[MAX_PATH - 1] = '\0';
 
     // Create enum object
     hr = pDXFile->CreateEnumObject( (void*)strPath, D3DXF_FILELOAD_FROMFILE,
