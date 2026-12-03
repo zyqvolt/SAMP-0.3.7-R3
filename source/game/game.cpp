@@ -2245,15 +2245,23 @@ BOOL CGame::UsingGamepad()
     return *(BYTE*)0xba6818 != 0;
 }
 
+// R5 address to verify
+inline BYTE CGame::FindFreePlayerSlot()
+{
+    BYTE player = 2;
+    do
+    {
+        if (g_gameUsedPlayerSlots[player] != 1)
+            return player;
+    }
+    while (++player != 210);
+    return 0;
+}
+
 // 0x000a0110
 CPed* CGame::CreatePed(int model, CVector position, float rotation, DWORD, BOOL playerFlag)
 {
-    BYTE slot = 2;
-    while (g_gameUsedPlayerSlots[slot] == 1)
-    {
-        if (++slot == 210)
-            return 0;
-    }
+    BYTE slot = FindFreePlayerSlot();
     if (!slot)
         return 0;
     CPed* ped = new CPed(slot, model, position.x, position.y, position.z, rotation);
@@ -2277,18 +2285,6 @@ void CGame::SetTimeScale(float scale)
     g_gamePatchValue1546f0 = scale * g_frameScaleMultiplier;
 }
 
-// R5 address to verify
-BYTE CGame::FindFreePlayerSlot()
-{
-    BYTE player = 2;
-    do
-    {
-        if (g_gameUsedPlayerSlots[player] != 1)
-            return player;
-    }
-    while (++player != 210);
-    return 0;
-}
 
 // 0x000a00f0
 BYTE CGame::CountUsedPlayerSlots()
