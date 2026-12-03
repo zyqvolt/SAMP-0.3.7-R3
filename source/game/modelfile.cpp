@@ -890,7 +890,9 @@ CModelMaterialArray::CModelMaterialArray()
 // inline
 void* CModelMaterialArray::Get(DWORD index)
 {
-    return index < count ? items[index] : 0;
+    if (index >= count)
+        return 0;
+    return items[index];
 }
 
 // inline
@@ -909,7 +911,9 @@ CModelMeshArray::CModelMeshArray()
 // inline
 BYTE* CModelMeshArray::Get(DWORD index)
 {
-    return index < count ? items[index] : 0;
+    if (index >= count)
+        return 0;
+    return items[index];
 }
 
 // inline
@@ -1444,14 +1448,18 @@ bool CModelGeometry::ReadMaterials(CModelFileStream* input)
     material = ReadChunk(input);
     if (material->type == 8)
     {
-        DWORD header[3];
-        material->stream.Read(header, 12);
-        if (header[0] == 1)
+        struct
+        {
+            DWORD structure[3];
+            DWORD entry[3];
+        } headers;
+        material->stream.Read(headers.structure, 12);
+        if (headers.structure[0] == 1)
         {
             DWORD count = 0;
             material->stream.Read(&count, 4);
             materialCount = (int)count;
-            material->stream.Skip(header[1] - 4);
+            material->stream.Skip(headers.structure[1] - 4);
             if (materialCount <= 0 || materialCount >= 256)
             {
                 if (!error)
@@ -1460,9 +1468,8 @@ bool CModelGeometry::ReadMaterials(CModelFileStream* input)
             }
             for (int i = 0; i < materialCount; ++i)
             {
-                DWORD materialHeader[3];
-                material->stream.Read(materialHeader, 12);
-                if (materialHeader[0] == 7 && !ReadMaterial(&material->stream))
+                material->stream.Read(headers.entry, 12);
+                if (headers.entry[0] == 7 && !ReadMaterial(&material->stream))
                 {
                     if (!error)
                         error = 0xabe9;
@@ -1524,57 +1531,52 @@ bool CModelGeometry::ReadSkin(CModelFileStream* input)
 bool CModelGeometry::ReadExtensions(CModelFileStream* input)
 {
     extension = ReadChunk(input);
-    if (extension->type != 3)
+    if (extension->type == 3)
     {
-        if (!error)
-            error = 0xabf2;
-        detail = 0;
-        return false;
-    }
-    while (extension->stream.Remaining() > 12)
-    {
-        DWORD header[3];
-        extension->stream.Read(header, 12);
-        switch (header[0])
+        while (extension->stream.Remaining() > 12)
         {
-            case 0x50e:
+            DWORD header[3];
+            extension->stream.Read(header, 12);
+            const DWORD type = header[0];
+            if (type == 0x50e)
             {
-                hasBinMesh = 1;
-                DWORD value = 0;
-                extension->stream.Read(&value, 4);
-                binMeshFlags = value;
-                value = 0;
-                extension->stream.Read(&value, 4);
-                binMeshCount = value;
-                value = 0;
-                extension->stream.Read(&value, 4);
-                binMeshIndexCount = value;
-                if (binMeshCount >= 100000)
-                {
-                    if (!error)
-                        error = 0xabe5;
-                    return false;
-                }
-                for (DWORD i = 0; i < binMeshCount; ++i)
-                {
-                    BYTE* mesh = (BYTE*)calloc(1, 12);
-                    value = 0;
-                    extension->stream.Read(&value, 4);
-                    *(DWORD*)mesh = value;
-                    value = 0;
-                    extension->stream.Read(&value, 4);
-                    *(DWORD*)(mesh + 4) = value;
-                    void* indices = calloc(*(DWORD*)mesh, 4);
-                    *(void**)(mesh + 8) = indices;
-                    extension->stream.Read(indices, *(DWORD*)mesh * 4);
-                    meshes.Insert(mesh);
-                }
-                break;
+            hasBinMesh = 1;
+            DWORD value = 0;
+            extension->stream.Read(&value, 4);
+            binMeshFlags = value;
+            value = 0;
+            extension->stream.Read(&value, 4);
+            binMeshCount = value;
+            value = 0;
+            extension->stream.Read(&value, 4);
+            binMeshIndexCount = value;
+            if (binMeshCount >= 100000)
+            {
+                if (!error)
+                    error = 0xabe5;
+                return false;
             }
-            case 0x253f2fd:
+            for (DWORD i = 0; i < binMeshCount; ++i)
+            {
+                BYTE* mesh = (BYTE*)calloc(1, 12);
+                value = 0;
+                extension->stream.Read(&value, 4);
+                *(DWORD*)mesh = value;
+                value = 0;
+                extension->stream.Read(&value, 4);
+                *(DWORD*)(mesh + 4) = value;
+                void* indices = calloc(*(DWORD*)mesh, 4);
+                *(void**)(mesh + 8) = indices;
+                extension->stream.Read(indices, *(DWORD*)mesh * 4);
+                meshes.Insert(mesh);
+            }
+            }
+            else if (type == 0x253f2fd)
+            {
                 extension->stream.Skip(header[1]);
-                break;
-            case 0x253f2f9:
+            }
+            else if (type == 0x253f2f9)
+            {
                 if (((header[1] - 4) >> 2) == (DWORD)vertexCount)
                 {
                     hasSecondaryColors = 1;
@@ -1589,31 +1591,36 @@ bool CModelGeometry::ReadExtensions(CModelFileStream* input)
                     }
                     extension->stream.Read(secondaryColors, (DWORD)vertexCount * 4);
                 }
-                break;
-            case 0x116:
-            {
-                DWORD previous = extension->stream.position;
-                if (!ReadSkin(&extension->stream) || extension->stream.position - previous != header[1])
-                {
-                    if (!error)
-                        error = 0xabe7;
-                    detail = 0x116;
-                    return false;
-                }
-                break;
             }
-            case 0x105:
-            case 0x253f2f8:
+            else if (type == 0x116)
+            {
+            DWORD previous = extension->stream.position;
+            if (!ReadSkin(&extension->stream) || extension->stream.position - previous != header[1])
+            {
+                if (!error)
+                    error = 0xabe7;
+                detail = 0x116;
+                return false;
+            }
+            }
+            else if (type == 0x105 || type == 0x253f2f8)
+            {
                 extension->stream.Skip(header[1]);
-                break;
-            default:
+            }
+            else
+            {
                 if (!error)
                     error = 0xabe2;
                 detail = header[0];
                 return false;
+            }
         }
+        return true;
     }
-    return true;
+    if (!error)
+        error = 0xabf2;
+    detail = 0;
+    return false;
 }
 
 // 0x000bc030

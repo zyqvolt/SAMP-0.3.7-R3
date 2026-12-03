@@ -871,11 +871,8 @@ BOOL CLocalPlayer::Spawn()
 // 0x000041c0
 void CLocalPlayer::ToggleSpectating(BOOL enabled)
 {
-    if (m_state.spectating && !m_state.wantsAnotherClass)
-    {
-        if (!enabled)
-            Spawn();
-    }
+    if (m_state.spectating && !m_state.wantsAnotherClass && !enabled)
+        Spawn();
     else if (m_state.wantsAnotherClass && !enabled)
     {
         m_state.active = 0;
@@ -1621,20 +1618,8 @@ void CLocalPlayer::ProcessPassengerEntry()
     if (id >= 2000 || !vehicles->m_bNotEmpty[id])
         return;
     CVehicle* vehicle = vehicles->Get(id);
-    BYTE nearEnough = 0;
-    // clang-format off
-    __asm {
-        mov ecx,vehicle
-        call CEntity::GetDistanceToLocalPlayer
-        fcomp dword ptr [g_localPassengerEntryDistance]
-        fnstsw ax
-        test ah,5
-        jp passenger_too_far
-        mov nearEnough,1
-    passenger_too_far:
-    }
-    // clang-format on
-    if (!nearEnough) return;
+    if (!(vehicle->GetDistanceToLocalPlayer() < g_localPassengerEntryDistance))
+        return;
     if ((BYTE)m_state.ped->GetCurrentWeapon() == 46)
         m_state.ped->SetArmedWeapon(0, 0);
     m_state.ped->EnterVehicle(vehicle->m_nHandle, TRUE);
@@ -1645,26 +1630,34 @@ void CLocalPlayer::ProcessPassengerEntry()
 WORD CLocalPlayer::GetAimedPlayer()
 {
     CPed* ped = m_state.ped;
-    if (!ped)
-        return 0xffff;
-    void* target = ped->GetAimedPed();
-    if (!target)
-        return 0xffff;
-    CPlayerPool* players = ((CNetGame*)g_pNetGame)->pools->players;
-    return players ? players->Find(target) : 0xffff;
+    if (ped)
+    {
+        void* target = ped->GetAimedPed();
+        if (target)
+        {
+            CPlayerPool* players = ((CNetGame*)g_pNetGame)->pools->players;
+            if (players)
+                return players->Find(target);
+        }
+    }
+    return 0xffff;
 }
 
 // R5 address to verify
 WORD CLocalPlayer::GetAimedActor()
 {
     CPed* ped = m_state.ped;
-    if (!ped)
-        return 0xffff;
-    void* target = ped->GetAimedPed();
-    if (!target)
-        return 0xffff;
-    CActorPool* actors = ((CNetGame*)g_pNetGame)->pools->actors;
-    return actors ? (WORD)actors->Find(target) : 0xffff;
+    if (ped)
+    {
+        void* target = ped->GetAimedPed();
+        if (target)
+        {
+            CActorPool* actors = ((CNetGame*)g_pNetGame)->pools->actors;
+            if (actors)
+                return (WORD)actors->Find(target);
+        }
+    }
+    return 0xffff;
 }
 
 // 0x00006100

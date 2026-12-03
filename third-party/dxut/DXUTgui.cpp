@@ -8270,11 +8270,15 @@ void CDXUTListBoxDL::UpdateRects()
 {
     DLControlAccess* base = (DLControlAccess*)this;
     base->DLControlAccess::UpdateRects();
-    selectionRect = base->m_rcBoundingBox;
-    selectionRect.right -= scrollBarWidth;
-    InflateRect(&selectionRect, -border, -border);
-    textRect = selectionRect;
-    InflateRect(&textRect, -margin, 0);
+    BOOL (WINAPI *inflate)(LPRECT, int, int) = InflateRect;
+    RECT* selection = &selectionRect;
+    *selection = base->m_rcBoundingBox;
+    selection->right = selection->right - scrollBarWidth;
+    const int inset = -border;
+    inflate(selection, inset, inset);
+    RECT* text = &textRect;
+    *text = *selection;
+    inflate(text, -margin, 0);
     ((CDXUTControl*)&scrollBar)->SetLocation(base->m_rcBoundingBox.right - scrollBarWidth, base->m_rcBoundingBox.top);
     ((CDXUTControl*)&scrollBar)->SetSize(scrollBarWidth, base->m_height);
     DXUTFontNode* font = base->m_pDialog->GetFont(base->GetElement(0)->iFont);
