@@ -319,8 +319,8 @@ void CNetGame::Packet_AuthKey(Packet* packet)
     BYTE responseLength = (BYTE)strlen(response);
     RakNet::BitStream output;
     packetId = 12;
-    output.WriteBits(&packetId, 8, true);
-    output.WriteBits(&responseLength, 8, true);
+    output.Write(packetId);
+    output.Write(responseLength);
     output.Write(response, responseLength);
     rakClient->Send(&output, (PacketPriority)0, (PacketReliability)8, 0);
 }
@@ -345,21 +345,21 @@ void CNetGame::Packet_ConnectionSucceeded(Packet* packet)
     RakNet::BitStream output;
     DWORD version = 4057; // 0xfd9
     BYTE byte = 1;
-    output.WriteBits((BYTE*)&version, 32, true);
-    output.WriteBits(&byte, 8, true);
+    output.Write(version);
+    output.Write(byte);
     byte = (BYTE)length;
-    output.WriteBits(&byte, 8, true);
+    output.Write(byte);
     output.Write(pools->players->localName.c_str(), byte);
-    output.WriteBits((BYTE*)&challenge, 32, true);
+    output.Write(challenge);
     // GTA SA virtual address: 0x00c9236c, original serial seed string.
     NetGenerateGpci(serial, (const char*)0xc9236c, 1001);
     byte = (BYTE)strlen(serial);
-    output.WriteBits(&byte, 8, true);
+    output.Write(byte);
     output.Write(serial, byte);
     byte = 8;
-    output.WriteBits(&byte, 8, true);
+    output.Write(byte);
     output.Write(g_netClientVersion, 8);
-    output.WriteBits((BYTE*)&challenge, 32, true);
+    output.Write(challenge);
     rakClient->RPC(&g_netJoinRpc, &output, (PacketPriority)1, (PacketReliability)8, 0, false);
 }
 
