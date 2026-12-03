@@ -1944,8 +1944,9 @@ float DXUTRankDeviceCombo( CD3DEnumDeviceSettingsCombo* pDeviceSettingsCombo,
     }
     else
     {
-        int nBitDepthDelta = abs( (long) DXUTColorChannelBits(pDeviceSettingsCombo->AdapterFormat) -
-                                  (long) DXUTColorChannelBits(pOptimalDeviceSettings->AdapterFormat) );
+        int nComboColorBits = DXUTColorChannelBits(pDeviceSettingsCombo->AdapterFormat);
+        int nOptimalColorBits = DXUTColorChannelBits(pOptimalDeviceSettings->AdapterFormat);
+        int nBitDepthDelta = abs( nComboColorBits - nOptimalColorBits );
         float fScale = __max(0.9f - (float)nBitDepthDelta*0.2f, 0.0f);
         fCurRanking += fScale * fAdapterFormatWeight;
     }
@@ -4663,6 +4664,10 @@ DXUTDeviceSettings DXUTGetDeviceSettings()
 //--------------------------------------------------------------------------------------
 // Display an custom error msg box 
 //--------------------------------------------------------------------------------------
+#ifdef GetSystemMetrics
+#undef GetSystemMetrics
+#endif
+
 void DXUTDisplayErrorMessage( HRESULT hr )
 {
     CHAR strBuffer[512];

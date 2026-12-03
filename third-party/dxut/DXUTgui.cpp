@@ -5952,10 +5952,10 @@ bool CDXUTIMEEditBox::MsgProc( UINT uMsg, WPARAM wParam, LPARAM lParam )
                 WCHAR wszCompStr[MAX_COMPSTRING_SIZE];
 
                 *trapped = true;
-                if( NULL == ( hImc = _ImmGetContext((*(HWND*)0x00c97c1c) ) ) )
-                {
+                HWND window = *(HWND*)0x00c97c1c;
+                hImc = _ImmGetContext(window);
+                if( !hImc )
                     break;
-                }
 
                 // Get the caret position in composition string
                 if ( lParam & GCS_CURSORPOS )
@@ -6129,7 +6129,9 @@ bool CDXUTIMEEditBox::MsgProc( UINT uMsg, WPARAM wParam, LPARAM lParam )
                     s_CandList.bShowWindow = true;
                     g_inputImeActivityTick = GetTickCount();
                     *trapped = true;
-                    if( NULL == ( hImc = _ImmGetContext((*(HWND*)0x00c97c1c) ) ) )
+                    HWND window = *(HWND*)0x00c97c1c;
+                    hImc = _ImmGetContext(window);
+                    if( !hImc )
                         break;
 
                     LPCANDIDATELIST lpCandList = NULL;
@@ -6900,7 +6902,7 @@ bool CUniBuffer::InsertChar(int index, char value)
 }
 bool CUniBuffer::OverwriteAnsiChar(int index, char value)
 {
-    DWORD wide = 0;
+    WCHAR wide = 0;
     if (m_pendingLeadByte)
     {
         char bytes[3];
@@ -6919,7 +6921,9 @@ bool CUniBuffer::OverwriteAnsiChar(int index, char value)
     }
     MultiByteToWideChar(CP_ACP, 0, &value, 1, (LPWSTR)&wide, 1);
     // Native indexes CUniBuffer objects (stride19), then destroys the temporary.
-    this[index] = CUniBuffer((int)(WCHAR)wide);
+    const CUniBuffer replacement((int)(WCHAR)wide);
+    CUniBuffer& buffer = this[index];
+    buffer = replacement;
     return true;
 }
 
@@ -7337,7 +7341,7 @@ int CDXUTDialogResourceManager::AddFont(const char* face, LONG height, LONG weig
         if (!_strnicmp(node->strFace, face, MAX_PATH - 1) && node->nHeight == height && node->nWeight == weight)
             return i;
     }
-    DXUTFontNode* node = new DXUTFontNode;
+    DXUTFontNode* node = new DXUTFontNode();
     if (!node)
         return -1;
     ZeroMemory(node, sizeof(DXUTFontNode));

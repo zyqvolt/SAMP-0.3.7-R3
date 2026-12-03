@@ -988,11 +988,15 @@ CLocalPlayer::CLocalPlayer()
     m_state.spectateId = 0xffffffff;
     m_state.classSelectionActive = 0;
     ResetData();
-    for (int slot = 0; slot < 13; slot++)
+    BYTE* weapon = m_state.lastWeapons;
+    DWORD* ammo = m_state.lastAmmo;
+    unsigned slots = 13;
+    do
     {
-        m_state.lastWeapons[slot] = 0;
-        m_state.lastAmmo[slot] = 0;
+        *weapon++ = 0;
+        *ammo++ = 0;
     }
+    while (--slots);
     m_state.team = 0xff;
 }
 
@@ -1015,12 +1019,14 @@ STATIC_ASSERT(HIGH_PRIORITY == 1 && RELIABLE_ORDERED == 9 && RELIABLE_SEQUENCED 
 // 0x00003a60
 DWORD CLocalPlayer::HasDataChanged(const void* previous, const void* current, DWORD length)
 {
-    if (GetTickCount() - m_state.lastChangedDataTick > 500 || memcmp(previous, current, length))
-    {
-        m_state.lastChangedDataTick = GetTickCount();
-        return 1;
-    }
-    return 0;
+    if (GetTickCount() - m_state.lastChangedDataTick > 500)
+        goto changed;
+    if (memcmp(previous, current, length) == 0)
+        return 0;
+
+changed:
+    m_state.lastChangedDataTick = GetTickCount();
+    return 1;
 }
 
 // 0x00003730
@@ -1415,30 +1421,38 @@ void CLocalPlayer::SetSurfingEntity(CEntity* entity, DWORD locked)
 // 0x00003ab0
 DWORD CLocalPlayer::GetInCarSendRate()
 {
-    if (!m_state.ped)
-        return 1000;
-    if (((CNetGame*)g_pNetGame)->lanMode)
-        return 15;
-    return g_pGame->CountUsedPlayerSlots() + g_localInCarSendRate;
+    if (m_state.ped)
+    {
+        if (((CNetGame*)g_pNetGame)->lanMode)
+            return 15;
+        return g_pGame->CountUsedPlayerSlots() + g_localInCarSendRate;
+    }
+    return 1000;
 }
 
 // 0x00003af0
 DWORD CLocalPlayer::GetOnFootSendRate()
 {
-    if (!m_state.ped)
-        return 1000;
-    if (((CNetGame*)g_pNetGame)->lanMode)
-        return 15;
-    return g_pGame->CountUsedPlayerSlots() + g_localOnFootSendRate;
+    if (m_state.ped)
+    {
+        if (((CNetGame*)g_pNetGame)->lanMode)
+            return 15;
+        return g_pGame->CountUsedPlayerSlots() + g_localOnFootSendRate;
+    }
+    return 1000;
 }
 
 // 0x00003b30
 DWORD CLocalPlayer::GetSendRate()
 {
     CPed* ped = m_state.ped;
-    if (!ped)
-        return 1000;
-    return ped->IsInVehicle() ? GetInCarSendRate() : GetOnFootSendRate();
+    if (ped)
+    {
+        if (ped->IsInVehicle())
+            return GetInCarSendRate();
+        return GetOnFootSendRate();
+    }
+    return 1000;
 }
 
 // 0x00002fa0

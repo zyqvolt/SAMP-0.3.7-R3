@@ -567,17 +567,20 @@ DWORD CTxdFile::LoadFile(const char* filename)
     root = ReadChunk(&stream);
     if (root)
     {
-        if (root->type != 0x16)
+        if (root->type == 0x16)
+        {
+            ReadChildren(root);
+            if (textureCount != parsedCount)
+            {
+                if (!error)
+                    error = 0xd2f2;
+                return 0;
+            }
+        }
+        else
         {
             if (!error)
                 error = 54000;
-            return 0;
-        }
-        ReadChildren(root);
-        if (textureCount != parsedCount)
-        {
-            if (!error)
-                error = 0xd2f2;
             return 0;
         }
     }
@@ -700,20 +703,23 @@ DWORD CDffFile::LoadFile(const char* filename)
             root = ReadChunk(&stream);
         }
         // Native does not recheck root after skipping the leading chunk.
-        if (root->type != 0x10)
+        if (root->type == 0x10)
+        {
+            if (!ReadChildren(root))
+                return 0;
+            if (extension && extension->length > 0)
+            {
+                CModelFileChunk* chunk = ReadChunk(&extension->stream);
+                if (chunk && chunk->type == 0x253f2ff)
+                    hasCollision = 1;
+                // The collision probe chunk is deliberately not deleted by native.
+            }
+        }
+        else
         {
             if (!error)
                 error = 44000;
             return 0;
-        }
-        if (!ReadChildren(root))
-            return 0;
-        if (extension && extension->length)
-        {
-            CModelFileChunk* chunk = ReadChunk(&extension->stream);
-            if (chunk && chunk->type == 0x253f2ff)
-                hasCollision = 1;
-            // The collision probe chunk is deliberately not deleted by native.
         }
     }
     return 1;
@@ -765,8 +771,9 @@ DWORD CDffFile::ReadFrames()
 {
     if (!frames)
         return 0;
-    frames->stream.position = 0;
-    frames->stream.ended = 0;
+    CModelFileChunk* frameList = frames;
+    frameList->stream.position = 0;
+    frameList->stream.ended = 0;
     DWORD header[3];
     frames->stream.Read(header, 12);
     if (header[0] != 1)
@@ -790,7 +797,7 @@ DWORD CDffFile::ReadFrames()
     CModelFileChunk* chunk = ReadChunk(&frames->stream);
     while (chunk)
     {
-        if (chunk->type == 3 && chunk->length && !VerifyFrameExtension(chunk))
+        if (chunk->type == 3 && chunk->length > 0 && !VerifyFrameExtension(chunk))
         {
             delete chunk;
             if (!error)
@@ -972,7 +979,7 @@ bool CModelMeshArray::Resize(DWORD size)
 }
 
 // 0x0000cac0
-bool CModelGeometryArray::Resize(DWORD size)
+__declspec(noinline) bool CModelGeometryArray::Resize(DWORD size)
 {
     if (!size)
     {
@@ -1435,38 +1442,39 @@ malformed:
 bool CModelGeometry::ReadMaterials(CModelFileStream* input)
 {
     material = ReadChunk(input);
-    if (material->type != 8)
+    if (material->type == 8)
     {
-        if (!error)
-            error = 0xabf3;
-        return false;
-    }
-    DWORD header[3];
-    material->stream.Read(header, 12);
-    if (header[0] == 1)
-    {
-        DWORD count = 0;
-        material->stream.Read(&count, 4);
-        materialCount = (int)count;
-        material->stream.Skip(header[1] - 4);
-        if (materialCount <= 0 || materialCount >= 256)
+        DWORD header[3];
+        material->stream.Read(header, 12);
+        if (header[0] == 1)
         {
-            if (!error)
-                error = 0xabe9;
-            return false;
-        }
-        for (int i = 0; i < materialCount; ++i)
-        {
-            material->stream.Read(header, 12);
-            if (header[0] == 7 && !ReadMaterial(&material->stream))
+            DWORD count = 0;
+            material->stream.Read(&count, 4);
+            materialCount = (int)count;
+            material->stream.Skip(header[1] - 4);
+            if (materialCount <= 0 || materialCount >= 256)
             {
                 if (!error)
                     error = 0xabe9;
                 return false;
             }
+            for (int i = 0; i < materialCount; ++i)
+            {
+                DWORD materialHeader[3];
+                material->stream.Read(materialHeader, 12);
+                if (materialHeader[0] == 7 && !ReadMaterial(&material->stream))
+                {
+                    if (!error)
+                        error = 0xabe9;
+                    return false;
+                }
+            }
         }
+        return true;
     }
-    return true;
+    if (!error)
+        error = 0xabf3;
+    return false;
 }
 
 // 0x000bb090
@@ -1474,9 +1482,11 @@ bool CModelGeometry::ReadSkin(CModelFileStream* input)
 {
     if (vertexCount <= 0)
         return false;
-    BYTE value = 0;
-    input->Read(&value, 1);
-    skin.boneCount = value;
+    BYTE boneCount = 0;
+    input->Read(&boneCount, 1);
+    skin.boneCount = boneCount;
+    DWORD word;
+    BYTE& value = reinterpret_cast<BYTE&>(word);
     value = 0;
     input->Read(&value, 1);
     skin.usedBoneCount = value;
@@ -1496,7 +1506,7 @@ bool CModelGeometry::ReadSkin(CModelFileStream* input)
     input->Read(skin.weights, (DWORD)vertexCount * 16);
     skin.matrices = calloc(skin.boneCount, 64);
     input->Read(skin.matrices, (DWORD)skin.boneCount * 64);
-    DWORD word = 0;
+    word = 0;
     input->Read(&word, 4);
     skin.unknown14 = word;
     word = 0;
@@ -1505,7 +1515,9 @@ bool CModelGeometry::ReadSkin(CModelFileStream* input)
     word = 0;
     input->Read(&word, 4);
     skin.unknown1c = word;
-    return !skin.unknown14 && !skin.unknown18 && !skin.unknown1c;
+    if (skin.unknown14 > 0 || skin.unknown18 > 0 || skin.unknown1c > 0)
+        return false;
+    return true;
 }
 
 // 0x000bb7a0
@@ -1883,11 +1895,11 @@ CModelFileChunk* CModelGeometry::BuildStructure()
 {
     CModelFileChunk* chunk = new CModelFileChunk;
     chunk->type = 1;
-    DWORD value = flags;
-    chunk->stream.Write(&value, 2);
-    value = textureSets;
-    chunk->stream.Write(&value, 2);
-    value = (DWORD)triangleCount;
+    WORD value16 = flags;
+    chunk->stream.Write(&value16, sizeof(value16));
+    value16 = textureSets;
+    chunk->stream.Write(&value16, sizeof(value16));
+    DWORD value = (DWORD)triangleCount;
     chunk->stream.Write(&value, 4);
     value = (DWORD)vertexCount;
     chunk->stream.Write(&value, 4);
@@ -2159,7 +2171,7 @@ DWORD CModelCollisionFile::AddSphere(ModelCollisionSphere* sphere)
 }
 
 // R5 address to verify
-DWORD CModelCollisionFile::AddBox(ModelCollisionBox* box)
+__declspec(noinline) DWORD CModelCollisionFile::AddBox(ModelCollisionBox* box)
 {
     return ((CModelCollisionBoxArray*)(nativeState + 0x78))->Insert(box);
 }
