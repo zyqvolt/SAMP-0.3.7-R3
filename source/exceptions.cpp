@@ -64,15 +64,15 @@ void ClientDumpNetworkState(char* text)
     char line[16384];
     text[0] = 0;
     sprintf(text, "\r\nState Information: Ped Context: %u\r\n", (unsigned)*g_clientCrashPedContext);
-    for (WORD index = 0; index < 1004; ++index)
+    for (WORD index = 0; index != 1004; ++index)
     {
-        if (*(BOOL*)(players + 0x2a + index * 4))
+        if (index < 1004 && *(BOOL*)(players + 0x2a + index * 4))
         {
             BYTE* remote = *(BYTE**)(players + 0x1f8a + index * 4);
             BYTE* player = remote ? *(BYTE**)(remote + 0x10) : 0;
             sprintf(line, "P%u (%u,%u) ", (unsigned)index, (unsigned)player[0x10a], (unsigned)*(WORD*)(player + 0x1e7));
             strcat(text, line);
-            if (index && ((index + 1) % 4) == 0)
+            if (index > 0 && ((index + 1) % 4) == 0)
                 strcat(text, "\r\n");
         }
     }

@@ -46,11 +46,15 @@ void GameQuaternionFromMatrix(const CMatrix* matrix, GameQuaternion* out)
 void GameQuaternionNormalize(GameQuaternion* quaternion)
 {
     D3DXQUATERNION input, output;
-    memcpy(&input.x, &quaternion->x, 12);
     memcpy(&input.w, &quaternion->w, 4);
+    memcpy(&input.x, &quaternion->x, sizeof(float));
+    memcpy(&input.y, &quaternion->y, sizeof(float));
+    memcpy(&input.z, &quaternion->z, sizeof(float));
     D3DXQuaternionNormalize(&output, &input);
     memcpy(&quaternion->w, &output.w, 4);
-    memcpy(&quaternion->x, &output.x, 12);
+    memcpy(&quaternion->x, &output.x, sizeof(float));
+    memcpy(&quaternion->y, &output.y, sizeof(float));
+    memcpy(&quaternion->z, &output.z, sizeof(float));
 }
 
 // The original keeps sx, sz, xz and xy in x87 registers but spills other

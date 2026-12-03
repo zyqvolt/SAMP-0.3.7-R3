@@ -1113,9 +1113,7 @@ void GameUpdateMouse()
 // 0x000a04e0
 void GameDisableMousePointers()
 {
-    *(DWORD*)0xb7340c = 0;
-    *(DWORD*)0xb73410 = 0;
-    *(DWORD*)0xb73414 = 0;
+    memset((void*)0xb7340c, 0, 3 * sizeof(DWORD));
     UnFuck((void*)0x53f47a, 4);
     UnFuck((void*)0x53f49a, 4);
     UnFuck((void*)0x53f4b3, 4);
@@ -1293,13 +1291,13 @@ void GameWaitUnprotect(BYTE* address, SIZE_T size, BYTE expected)
 {
     DWORD oldProtect;
     VirtualProtect(address, size, PAGE_EXECUTE_READWRITE, &oldProtect);
-    if (*address != expected)
+    if (expected != *address)
     {
         do
         {
             Sleep(1);
         }
-        while (*address != expected);
+        while (expected != *address);
         VirtualProtect(address, size, PAGE_EXECUTE_READWRITE, &oldProtect);
     }
 }
@@ -1911,8 +1909,14 @@ DWORD CGame::CreateWeaponPickup(int model, int ammo, float x, float y, float z)
     {
         Scripting::ProcessCommand(&g_gameRequestModelCommand, selected);
         Scripting::ProcessCommand(&g_gameLoadModelsCommand);
-        while (!Scripting::ProcessCommand(&g_gameModelAvailableCommand, selected))
+        goto checkModel;
+        do
+        {
             ::Sleep(5);
+        checkModel:
+            ;
+        }
+        while (!Scripting::ProcessCommand(&g_gameModelAvailableCommand, selected));
     }
     Scripting::ProcessCommand(&g_gameCreateWeaponPickupCommand, selected, 4, ammo, (double)x, (double)y, (double)z, &model);
     return (DWORD)model;
@@ -2184,24 +2188,21 @@ BOOL CGame::UsingGamepad()
 CPed* CGame::CreatePed(int model, CVector position, float rotation, DWORD, BOOL playerFlag)
 {
     BYTE slot = 2;
-    do
+    while (g_gameUsedPlayerSlots[slot] == 1)
     {
-        if (g_gameUsedPlayerSlots[slot] != 1)
-            goto foundSlot;
+        if (++slot == 210)
+            return 0;
     }
-    while (++slot != 210);
-    return 0;
-
-foundSlot:
     if (!slot)
         return 0;
     CPed* ped = new CPed(slot, model, position.x, position.y, position.z, rotation);
     if (ped && ped->m_pGamePed)
     {
-        if (playerFlag)
-            playerFlag = 1;
         g_gameUsedPlayerSlots[slot] = 1;
-        GameSetPlayerFlag(slot, playerFlag);
+        if (playerFlag)
+            GameSetPlayerFlag(slot, TRUE);
+        else
+            GameSetPlayerFlag(slot, FALSE);
     }
     // Native returns an allocated wrapper even when its GTA backend is null.
     return ped;
@@ -2371,16 +2372,17 @@ DWORD CGame::GetRenderedBuildingCount()
 // R5 address to verify
 void GameSetEightByteName(const char* name)
 {
-    volatile DWORD* words = (volatile DWORD*)g_gameEightByteName;
-    words[0] = 0;
-    words[1] = 0;
+    memset(g_gameEightByteName, 0, 8);
     // Native forward copy also retains the clear-before-read alias behavior.
-    char* out = g_gameEightByteName;
+    size_t offset = (size_t)g_gameEightByteName - (size_t)name;
+    char character;
     do
     {
-        *out++ = *name;
+        character = *name;
+        *(char*)((size_t)name + offset) = character;
+        ++name;
     }
-    while (*name++);
+    while (character);
 }
 
 // R5 address to verify
@@ -2388,8 +2390,7 @@ bool GameCopyEightByteName(void* output)
 {
     volatile DWORD* out = (volatile DWORD*)output;
     const volatile DWORD* source = (const volatile DWORD*)g_gameEightByteName;
-    out[0] = 0;
-    out[1] = 0;
+    memset(output, 0, 8);
     out[0] = source[0];
     out[1] = source[1];
     return true;

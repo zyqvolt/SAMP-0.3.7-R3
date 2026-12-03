@@ -79,7 +79,7 @@ CVehicle::~CVehicle()
             m_pLicensePlateTexture->Release();
             m_pLicensePlateTexture = 0;
         }
-        WORD model = *(WORD*)((BYTE*)m_pGameVehicle + 0x22);
+        WORD model = ((EntityBackendPrefix*)m_pGameVehicle)->model;
         if (model != 0x21a && model != 0x219)
         {
             int modelSnapshot = model;
@@ -268,7 +268,7 @@ BOOL CVehicle::IsRC()
         return FALSE;
     if (!GamePoolVehicleGetAt(m_nHandle))
         return FALSE;
-    WORD model = *(WORD*)((BYTE*)m_pGameVehicle + 0x22);
+    short model = *(WORD*)((BYTE*)m_pGameVehicle + 0x22);
     return model == 0x1b9 || model == 0x1d0 || model == 0x1d1 || model == 0x252 || model == 0x1f5 || model == 0x234;
 }
 
@@ -594,14 +594,10 @@ BYTE CVehicle::GetBackendLightsDisabledFlag()
 {
     if (!m_pGameVehicle)
         return 1;
+    BYTE disabled = 1;
     if (GamePoolVehicleGetAt(m_nHandle))
-    {
-        BYTE flags = *((BYTE*)m_pGameVehicle + 0x4a8);
-        flags >>= 3;
-        flags &= 1;
-        return flags;
-    }
-    return 1;
+        disabled = ((BYTE*)m_pGameVehicle)[0x4a8] >> 3 & 1;
+    return disabled;
 }
 
 // 0x000b80b0
@@ -876,7 +872,7 @@ BOOL CVehicle::IsTrailer()
         return FALSE;
     if (!GamePoolVehicleGetAt(m_nHandle))
         return FALSE;
-    WORD model = *(WORD*)((BYTE*)m_pGameVehicle + 0x22);
+    short model = *(WORD*)((BYTE*)m_pGameVehicle + 0x22);
     return model == 0x1b3 || model == 0x1c2 || model == 0x248 || model == 0x24f || model == 0x25e || model == 0x25f || model == 0x260 || model == 0x262 || model == 0x263;
 }
 
@@ -1192,7 +1188,7 @@ BOOL CVehicle::IsTrainPart()
 {
     if (m_pGameVehicle)
     {
-        int model = *(WORD*)((BYTE*)m_pGameVehicle + 0x22);
+        int model = ((EntityBackendPrefix*)m_pGameVehicle)->model;
         if (model == 0x21a || model == 0x23a || model == 0x219 || model == 0x239 || model == 0x1c1)
             return TRUE;
     }

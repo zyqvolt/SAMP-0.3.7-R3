@@ -640,14 +640,22 @@ BOOL CPed::IsDead()
 void* CPed::GetWeaponSlot(DWORD weapon)
 {
     BYTE* ped = (BYTE*)m_pGamePed;
+    BYTE index;
     if (ped)
-        for (BYTE index = 0; index < 13; ++index)
+    {
+        DWORD id = weapon;
+        index = 0;
+        do
         {
-            BYTE* slot = ped + 0x5a0 + index * 0x1c;
-            if (*(DWORD*)slot == weapon)
-                return slot;
+            if (*(DWORD*)(ped + 0x5a0 + index * 0x1c) == id)
+                goto found;
         }
+        while (++index < 13);
+    }
     return 0;
+
+found:
+    return ped + 0x5a0 + index * 0x1c;
 }
 
 // 0x000b0080
@@ -676,8 +684,13 @@ BYTE CPed::GetAim()
 // 0x000ada00
 BOOL CPed::PerformingCustomAnimation()
 {
-    if (!m_pGamePed || !CEntity::DoesExist())
+    if (!m_pGamePed)
+    {
+    unavailable:
         return FALSE;
+    }
+    if (!CEntity::DoesExist())
+        goto unavailable;
     BYTE* tasks = *(BYTE**)((BYTE*)m_pGamePed + 0x47c);
     return *(DWORD*)(tasks + 0x10) != 0;
 }
@@ -752,10 +765,14 @@ void CPed::RemoveWeaponModel(int weapon)
 // 0x000ae480
 DWORD CPed::GetBonePosition(int bone, CVector* position)
 {
-    void* ped = m_pGamePed;
+    void* backend = m_pGamePed;
     // GTA SA virtual addresses: excluded vtable0x00863c40, callee0x005e4280.
-    if (!ped || *(DWORD*)ped == 0x863c40)
-        return 0;
+    if (backend && *(DWORD*)backend != 0x863c40)
+        goto callBackend;
+    return 0;
+
+callBackend:
+    void* ped = backend;
     DWORD result;
     // clang-format off
     __asm { push 0
@@ -1070,7 +1087,9 @@ void CPed::ExitVehicle()
     if (!ped || !GamePoolVehicleGetIndex(*(void**)(ped + 0x58c)))
         return;
     ped = (BYTE*)m_pGamePed;
-    DWORD reference = ped ? GamePoolVehicleGetIndex(*(void**)(ped + 0x58c)) : 0;
+    DWORD reference = (DWORD)ped;
+    if (ped)
+        reference = GamePoolVehicleGetIndex(*(void**)(ped + 0x58c));
     BYTE* vehicle = (BYTE*)GamePoolVehicleGetAt(reference);
     if (!vehicle)
         return;
@@ -1138,8 +1157,8 @@ void CPed::ApplyAnimation(const char* name, const char* library, float speed, DW
 // R5 address to verify
 BOOL CPed::IsPerformingAnimation(const char* name)
 {
-    if (m_pGamePed)
-        return Scripting::ProcessCommand(&g_pedIsPerformingAnimationCommand, m_nHandle, name) != 0;
+    if (m_pGamePed && Scripting::ProcessCommand(&g_pedIsPerformingAnimationCommand, m_nHandle, name))
+        return TRUE;
     return FALSE;
 }
 
@@ -1248,7 +1267,7 @@ DWORD CPed::GetModelTable28()
 {
     if (!m_pGamePed)
         return 0xffffffff;
-    return GameReadPedModelTable28(*(WORD*)((BYTE*)m_pGamePed + 0x22));
+    return GameReadPedModelTable28(((EntityBackendPrefix*)m_pGamePed)->model);
 }
 
 // 0x000ad9e0
@@ -1256,7 +1275,7 @@ DWORD CPed::GetModelTable24()
 {
     if (!m_pGamePed)
         return 0xffffffff;
-    return GameReadPedModelTable24(*(WORD*)((BYTE*)m_pGamePed + 0x22));
+    return GameReadPedModelTable24(((EntityBackendPrefix*)m_pGamePed)->model);
 }
 
 // 0x000adb70
@@ -1449,7 +1468,7 @@ void CPed::EnterVehicle(int vehicle, BOOL passenger)
     if (!backend || !GamePoolPedGetAt(m_nHandle))
         return;
     g_pedVehicleEntryFlag = 1;
-    if (GetCurrentWeapon() == 46)
+    if ((BYTE)GetCurrentWeapon() == 46)
         SetArmedWeapon(0, 0);
     if (passenger)
     {
@@ -2286,7 +2305,7 @@ BOOL CPed::EnablePassengerDrivebyMode()
     BYTE* ped = (BYTE*)m_pGamePed;
     if (!ped || !(*(DWORD*)(ped + 0x46c) & 0x100) || !*(void**)(ped + 0x58c))
         return FALSE;
-    DWORD weapon = GetCurrentWeapon() & 0xff;
+    DWORD weapon = (BYTE)GetCurrentWeapon();
     if (weapon == 46)
     {
         SetArmedWeapon(0, 0);
@@ -2961,9 +2980,13 @@ DWORD CPed::GetFightingStyle()
 // 0x000ae4d0
 DWORD CPed::GetTransformedBonePosition(DWORD first, DWORD second)
 {
-    void* ped = m_pGamePed;
-    if (!ped || *(DWORD*)ped == 0x863c40)
-        return 0;
+    void* backend = m_pGamePed;
+    if (backend && *(DWORD*)backend != 0x863c40)
+        goto callBackend;
+    return 0;
+
+callBackend:
+    void* ped = backend;
     DWORD result;
     // clang-format off
     // GTA SA virtual address: thiscall backend(second,first,0).
@@ -3491,11 +3514,12 @@ BOOL CPed::FireWeapon()
 // 0x000aef90
 void CPed::DrawBoneIds()
 {
+    int bone = 0;
     if (!g_deviceLabel)
         return;
     g_deviceLabel->Begin();
     CMatrix matrix;
-    for (int bone = 0; bone < 64; bone++)
+    for (; bone != 64; ++bone)
     {
         GetBoneMatrixById(&matrix, bone);
         CVector position;
@@ -3830,15 +3854,18 @@ int __stdcall GameGetWeaponModel(int weapon)
 WORD CPed::GetCurrentWeaponTotalAmmo()
 {
     BYTE* ped = (BYTE*)m_pGamePed;
-    if (!ped)
-        return 0;
-    DWORD slot = (DWORD)ped + 0x5a0 + (DWORD)ped[0x718] * 28;
-    if (!slot)
+    if (ped)
+    {
+        DWORD slot = (DWORD)ped + 0x5a0 + (DWORD)ped[0x718] * 28;
+        if (slot)
+        {
+            DWORD weapon = *(DWORD*)slot;
+            if (weapon > 15 && weapon != 46)
+                return *(WORD*)(slot + 0xc);
+        }
         return 0xffff;
-    DWORD weapon = *(DWORD*)slot;
-    if (weapon <= 15 || weapon == 46)
-        return 0xffff;
-    return *(WORD*)(slot + 0xc);
+    }
+    return 0;
 }
 
 // 0x000b12f0

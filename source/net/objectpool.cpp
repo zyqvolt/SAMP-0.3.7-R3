@@ -353,9 +353,8 @@ void DrawObjectPoolCollisionDebug()
         g_objectPoolRayDebugObject->SetCollisionFlag(FALSE);
         g_objectPoolRayDebugObject->Add();
     }
-    CVector position;
-    memcpy(&position, g_objectPoolRayEnd.words, 12);
-    g_objectPoolRayDebugObject->Teleport(position);
+    const CVector& position = *(const CVector*)g_objectPoolRayEnd.words;
+    g_objectPoolRayDebugObject->Teleport(position.x, position.y, position.z);
 }
 
 // R5 address to verify

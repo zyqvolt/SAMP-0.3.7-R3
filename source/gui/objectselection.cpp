@@ -161,18 +161,12 @@ void CObjectSelection::SendNotification()
     CMatrix matrix;
     object->GetMatrix(&matrix);
     RakNet::BitStream stream;
-    DWORD value = 0;
-    stream.WriteBits((const BYTE*)&value, 32, true);
-    value = objectId;
-    stream.WriteBits((const BYTE*)&value, 16, true);
-    value = object->GetModelIndex();
-    stream.WriteBits((const BYTE*)&value, 32, true);
-    memcpy(&value, &matrix.position.x, 4);
-    stream.WriteBits((const BYTE*)&value, 32, true);
-    memcpy(&value, &matrix.position.y, 4);
-    stream.WriteBits((const BYTE*)&value, 32, true);
-    memcpy(&value, &matrix.position.z, 4);
-    stream.WriteBits((const BYTE*)&value, 32, true);
+    stream.Write((DWORD)0);
+    stream.Write(objectId);
+    stream.Write((DWORD)object->GetModelIndex());
+    stream.Write(matrix.position.x);
+    stream.Write(matrix.position.y);
+    stream.Write(matrix.position.z);
     (*(RakClientInterface**)g_pNetGame)->RPC(&g_objectSelectionRpc, &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
 }
 

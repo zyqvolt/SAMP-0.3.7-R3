@@ -22,6 +22,7 @@
 #include "net/netrpc.h"
 #include "net/objectpool.h"
 #include "net/pickuppool.h"
+#include "net/playerinfo.h"
 #include "net/playerpool.h"
 #include "net/remoteplayer.h"
 #include "net/scriptrpc.h"
@@ -374,9 +375,12 @@ void CNetGame::Packet_ConnectionLost(Packet* packet)
     if (pools->players)
         for (DWORD i = 0; i != 1004; ++i)
         {
-            CPlayerPool* players = pools->players;
-            if (players->connected[(WORD)i])
-                players->Delete((WORD)i, 0);
+            if ((WORD)i < 1004)
+            {
+                CPlayerPool* players = pools->players;
+                if (players->connected[(WORD)i])
+                    players->Delete((WORD)i, 0);
+            }
         }
     if (g_renderAudioStream)
         g_renderAudioStream->Stop(true);
@@ -720,6 +724,17 @@ void CNetGame::Packet_IncarSync(Packet* packet)
 STATIC_ASSERT(offsetof(Packet, length) == 8);
 STATIC_ASSERT(offsetof(Packet, data) == 16);
 
+static __forceinline CRemotePlayer* GetSyncPlayer(CPlayerPool* pool, WORD player)
+{
+    if (player <= 1004)
+    {
+        CPlayerInfo* info = *(CPlayerInfo**)((BYTE*)pool + offsetof(CPlayerPool, players) + player * sizeof(CPlayerInfo*));
+        if (info)
+            return info->remote;
+    }
+    return 0;
+}
+
 // 0x00009a40
 void CNetGame::Packet_UnoccupiedSync(Packet* packet)
 {
@@ -728,11 +743,12 @@ void CNetGame::Packet_UnoccupiedSync(Packet* packet)
     if (gameState != StateConnected)
         return;
     WORD player;
-    UnoccupiedSyncData data = {0};
+    UnoccupiedSyncData data;
+    memset(&data, 0, sizeof(data));
     stream.ReadBits(&packetId, 8, true);
     stream.ReadBits((BYTE*)&player, 16, true);
     stream.Read((char*)&data, 67);
-    CRemotePlayer* remote = pools->players->GetPlayer(player);
+    CRemotePlayer* remote = GetSyncPlayer(*(CPlayerPool* volatile*)&pools->players, player);
     if (remote)
         remote->UpdateUnoccupied(&data);
 }
@@ -749,7 +765,7 @@ void CNetGame::Packet_TrailerSync(Packet* packet)
     stream.ReadBits(&packetId, 8, true);
     stream.ReadBits((BYTE*)&player, 16, true);
     stream.Read((char*)&data, 54);
-    CRemotePlayer* remote = pools->players->GetPlayer(player);
+    CRemotePlayer* remote = GetSyncPlayer(*(CPlayerPool* volatile*)&pools->players, player);
     if (remote)
         remote->UpdateTrailer(&data);
 }
@@ -767,11 +783,15 @@ void CNetGame::Packet_BulletSync(Packet* packet)
     stream.ReadBits((BYTE*)&player, 16, true);
     stream.Read((char*)&data, 40);
     CPlayerPool* players = pools->players;
-    if (player < 1004 && players->connected[player])
+    if ((WORD)player < 1004)
     {
-        CRemotePlayer* remote = players->GetPlayer((WORD)player);
-        if (remote)
-            remote->UpdateBullet(&data);
+        unsigned offset = (WORD)player * sizeof(DWORD);
+        if (*(DWORD*)((BYTE*)players + offsetof(CPlayerPool, connected) + offset))
+        {
+            CPlayerInfo* info = *(CPlayerInfo**)((BYTE*)players + offsetof(CPlayerPool, players) + offset);
+            if (info && info->remote)
+                info->remote->UpdateBullet(&data);
+        }
     }
 }
 
@@ -787,7 +807,7 @@ void CNetGame::Packet_AimSync(Packet* packet)
     stream.ReadBits(&packetId, 8, true);
     stream.ReadBits((BYTE*)&player, 16, true);
     stream.Read((char*)&data, 31);
-    CRemotePlayer* remote = pools->players->GetPlayer(player);
+    CRemotePlayer* remote = GetSyncPlayer(*(CPlayerPool* volatile*)&pools->players, player);
     if (remote)
         remote->UpdateAim(&data);
 }
@@ -804,7 +824,7 @@ void CNetGame::Packet_PassengerSync(Packet* packet)
     stream.ReadBits(&packetId, 8, true);
     stream.ReadBits((BYTE*)&player, 16, true);
     stream.Read((char*)&data, 24);
-    CRemotePlayer* remote = pools->players->GetPlayer(player);
+    CRemotePlayer* remote = GetSyncPlayer(*(CPlayerPool* volatile*)&pools->players, player);
     if (remote)
         remote->UpdatePassenger(&data);
 }

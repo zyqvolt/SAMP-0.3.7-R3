@@ -1139,9 +1139,9 @@ void CRemotePlayer::UpdateIncarRotation()
         for (int i = 0; i < 3; ++i)
         {
             if (values[i] > g_pedDrunkShakeScale)
-                values[i] = g_pedDrunkShakeScale;
+                values[i] = 0.02f;
             else if (values[i] < g_remoteTurnSpeedMinimum)
-                values[i] = g_remoteTurnSpeedMinimum;
+                values[i] = -0.02f;
         }
         m_state.vehicle->SetTurnSpeed(turnSpeed);
     }
@@ -1272,14 +1272,13 @@ void CRemotePlayer::UpdateOnfoot(const void* data, DWORD timestamp)
     if (timestamp && (int)(timestamp - m_state.lastNetworkTimestamp) < 0)
         return;
     m_state.lastNetworkTimestamp = timestamp;
-    for (int i = 0; i < 68; i += 4)
-        *(DWORD*)((BYTE*)&m_state.onfoot + i) = *(const DWORD*)(input + i);
+    memcpy(&m_state.onfoot, input, 68);
     m_state.reportedHealth = (float)sync->health;
     m_state.reportedArmour = (float)sync->armour;
     m_state.updateType = 16;
     m_state.lastUpdateTick = GetTickCount();
     m_state.specialAction = sync->specialAction;
-    if (*(int*)&m_state.onfoot.animation < 0)
+    if (*(DWORD*)&m_state.onfoot.animation & 0x80000000u)
         m_state.onfoot.animation = 0;
     CPed* ped = m_state.ped;
     if (ped && ped->IsInVehicle() && m_state.specialAction != 3 && m_state.specialAction != 4 && !m_state.ped->HasLeaveCarTask())
@@ -1517,72 +1516,29 @@ DWORD CRemotePlayer::GetColorAsRGBA()
 }
 
 // 0x000160a0
-__declspec(naked) float CRemotePlayer::GetDistanceToPlayer(CRemotePlayer* other)
+float CRemotePlayer::GetDistanceToPlayer(CRemotePlayer* other)
 {
-    // clang-format off
-    __asm {
-        mov ecx,dword ptr [ecx+4]
-        sub esp,80h
-        test ecx,ecx
-        jnz have_ped
-        fld g_remoteAbsentDistance
-        add esp,80h
-        ret 4
-    have_ped:
-        lea eax,[esp]
-        push eax
-        call CEntity::GetMatrix
-        mov edx,dword ptr [esp+84h]
-        lea ecx,[esp+40h]
-        push ecx
-        mov ecx,dword ptr [edx+4]
-        call CEntity::GetMatrix
-        fld dword ptr [esp+38h]
-        fsub dword ptr [esp+78h]
-        fld dword ptr [esp+34h]
-        fsub dword ptr [esp+74h]
-        fld dword ptr [esp+30h]
-        fsub dword ptr [esp+70h]
-        fld st(0)
-        fmul st,st(1)
-        fld st(2)
-        fmul st,st(3)
-        faddp st(1),st
-        fld st(3)
-        fmul st,st(4)
-        faddp st(1),st
-        fsqrt
-        fstp st(3)
-        fstp st(0)
-        fstp st(0)
-        add esp,80h
-        ret 4
-    }
-    // clang-format on
+    CPed* ped = m_state.ped;
+    if (!ped)
+        return g_remoteAbsentDistance;
+    CMatrix current, target;
+    ped->GetMatrix(&current);
+    other->m_state.ped->GetMatrix(&target);
+    const float z = current.position.z - target.position.z;
+    const float y = current.position.y - target.position.y;
+    const float x = current.position.x - target.position.x;
+    return sqrtf(x * x + y * y + z * z);
 }
 
 // 0x00016120
-__declspec(naked) float CRemotePlayer::GetDistanceToLocalPlayer()
+float CRemotePlayer::GetDistanceToLocalPlayer()
 {
-    // clang-format off
-    __asm {
-        mov eax,ecx
-        mov ecx,dword ptr [eax+4]
-        test ecx,ecx
-        jnz select_entity
-        fld g_remoteAbsentDistance
-        ret
-    select_entity:
-        cmp byte ptr [eax+1ah],13h
-        jne selected
-        mov eax,dword ptr [eax+8]
-        test eax,eax
-        jz selected
-        mov ecx,eax
-    selected:
-        jmp CEntity::GetDistanceToLocalPlayer
-    }
-    // clang-format on
+    CEntity* entity = m_state.ped;
+    if (!entity)
+        return g_remoteAbsentDistance;
+    if (m_state.playerState == 19 && m_state.vehicle)
+        entity = m_state.vehicle;
+    return entity->GetDistanceToLocalPlayer();
 }
 
 // 0x000161a0
@@ -1621,7 +1577,7 @@ void CRemotePlayer::ChangeState(BYTE newState, BYTE oldState)
         return;
     CVehiclePool* vehicles = *(CVehiclePool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x0);
     WORD id = vehicles->Find(ped->GetVehicle());
-    if (id != *(WORD*)((BYTE*)this + 2))
+    if (id != m_state.vehicleId)
         return;
     CMatrix matrix;
     ped->GetMatrix(&matrix);

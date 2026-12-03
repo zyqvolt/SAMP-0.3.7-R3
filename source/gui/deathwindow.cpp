@@ -123,9 +123,7 @@ void CDeathWindow::ResetFonts()
     }
     int height = FontGetDeathWindowHeight();
     D3DXCreateSprite(device, &sprite);
-    const char* face = FontGetFace();
-    int weight = FontGetWeight();
-    D3DXCreateFontA(device, height, 0, weight, 1, FALSE, 1, 0, 0, 0, face, &font);
+    D3DXCreateFontA(device, height, 0, FontGetWeight(), 1, FALSE, 1, 0, 0, 0, FontGetFace(), &font);
     if (font)
         font->DrawTextA(0, g_deathLongestNick, -1, &longest, 0x400, 0xff000000);
     longestNickWidth = longest.right - longest.left;

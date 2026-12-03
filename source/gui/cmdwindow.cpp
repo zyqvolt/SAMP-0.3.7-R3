@@ -3,6 +3,7 @@
 #include "config.h"
 #include "gui/chatwindow.h"
 #include "main.h"
+#include "net/netgame.h"
 #include "runutil.h"
 
 #include <BitStream.h>
@@ -261,16 +262,6 @@ void CInput::ProcessInput()
     }
 }
 
-// Partial view: only the independently observed client field is described.
-#pragma pack(push, 1)
-struct InputNetGameView
-{
-    unsigned char unknown[0x2c];
-    RakClientInterface* client;
-};
-#pragma pack(pop)
-STATIC_ASSERT(offsetof(InputNetGameView, client) == 0x2c);
-
 // Native 0x1011c310 contains the 32-bit numeric RPC identifier 50.
 
 // The input length excludes the trailing NUL.
@@ -283,8 +274,7 @@ void CInput::Send(const char* text)
         int length = (int)strlen(text);
         stream.Write(length);
         stream.Write(text, length);
-        InputNetGameView* netGame = (InputNetGameView*)g_pNetGame;
-        netGame->client->RPC(&g_inputCommandRpcId, &stream, HIGH_PRIORITY, RELIABLE, 0, false);
+        ((CNetGame*)g_pNetGame)->rakClient->RPC(&g_inputCommandRpcId, &stream, HIGH_PRIORITY, RELIABLE, 0, false);
     }
 }
 

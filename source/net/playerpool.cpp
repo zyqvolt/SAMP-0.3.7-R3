@@ -185,22 +185,25 @@ CPlayerPool::CPlayerPool()
 BOOL CPlayerPool::Create(WORD id, const char* name, DWORD npc)
 {
     CPlayerInfo* info = new CPlayerInfo(name, npc);
-    if (id > 1004)
-        return FALSE;
-    BYTE* state = (BYTE*)this;
-    CPlayerInfo** slot = (CPlayerInfo**)(state + 0x1f8a + id * 4);
-    *slot = info;
-    if (!info)
-        return FALSE;
-    info->remote->m_state.id = id;
-    if (npc)
+    if (id <= 1004)
     {
-        CRemotePlayer* remote = *slot ? (*slot)->remote : 0;
-        remote->m_state.isNpc = 1;
+        BYTE* state = (BYTE*)this;
+        CPlayerInfo** slot = (CPlayerInfo**)(state + 0x1f8a + id * 4);
+        *slot = info;
+        if (info)
+        {
+            info->remote->m_state.id = id;
+            if (npc)
+            {
+                CRemotePlayer* remote = *slot ? (*slot)->remote : 0;
+                remote->m_state.isNpc = 1;
+            }
+            *(DWORD*)(state + 0x2a + id * 4) = 1;
+            UpdateLargestId();
+            return TRUE;
+        }
     }
-    *(DWORD*)(state + 0x2a + id * 4) = 1;
-    UpdateLargestId();
-    return TRUE;
+    return FALSE;
 }
 
 // 0x00014090
@@ -387,14 +390,13 @@ WORD CPlayerPool::Find(void* ped)
         {
             CPlayerInfo* entry = players[player];
             CRemotePlayer* remote = entry ? entry->remote : 0;
-            // Native dereferences remote+4 even for inconsistent/null records.
+            // Native reads the ped pointer without guarding a null remote record.
             CPed* wrapper = remote->m_state.ped;
             if (wrapper && wrapper->m_pGamePed && wrapper->m_pGamePed == ped)
             {
                 entry = players[player];
-                if (!entry)
-                    return *(WORD*)0;
-                return entry->remote->m_state.id;
+                remote = entry ? entry->remote : 0;
+                return remote->m_state.id;
             }
         }
     }

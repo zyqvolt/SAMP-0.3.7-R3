@@ -174,21 +174,22 @@ void Commands::SavePosition(char* params)
     if (ped->IsInVehicle())
     {
         BYTE* vehicle = (BYTE*)ped->GetVehicle();
-        Scripting::ProcessCommand(&g_commandGetVehicleAngle, GamePoolVehicleGetIndex(vehicle), &angle);
+        DWORD vehicleIndex = GamePoolVehicleGetIndex(vehicle);
+        Scripting::ProcessCommand(&g_commandGetVehicleAngle, vehicleIndex, &angle);
         BYTE* matrix = *(BYTE**)(vehicle + 0x14);
-        fprintf(file, "AddStaticVehicle(%u,%.4f,%.4f,%.4f,%.4f,%u,%u); // %s\n", (int)*(WORD*)(vehicle + 0x22), *(float*)(matrix + 0x30), *(float*)(matrix + 0x34),
+        fprintf(file, "AddStaticVehicle(%u,%.4f,%.4f,%.4f,%.4f,%u,%u); // %s\n", (unsigned)((EntityBackendPrefix*)vehicle)->model, *(float*)(matrix + 0x30), *(float*)(matrix + 0x34),
                 *(float*)(matrix + 0x38), angle, (unsigned)vehicle[0x434], (unsigned)vehicle[0x435], params);
         fclose(file);
         g_pChat->AddInfoMessage("-> InCar position saved");
     }
     else
     {
+        DWORD actorIndex = ped->m_nHandle;
         BYTE* backend = (BYTE*)ped->m_pGamePed;
-        Scripting::ProcessCommand(&g_commandGetActorAngle, ped->m_nHandle, &angle);
+        Scripting::ProcessCommand(&g_commandGetActorAngle, actorIndex, &angle);
         BYTE* matrix = *(BYTE**)(backend + 0x14);
-        double heading = angle, z = *(float*)(matrix + 0x38), y = *(float*)(matrix + 0x34), x = *(float*)(matrix + 0x30);
-        int model = ped->GetModelIndex();
-        fprintf(file, "AddPlayerClass(%u,%.4f,%.4f,%.4f,%.4f,0,0,0,0,0,0); // %s\n", model, x, y, z, heading, params);
+        fprintf(file, "AddPlayerClass(%u,%.4f,%.4f,%.4f,%.4f,0,0,0,0,0,0); // %s\n", ped->GetModelIndex(), *(float*)(matrix + 0x30), *(float*)(matrix + 0x34),
+                *(float*)(matrix + 0x38), angle, params);
         fclose(file);
         g_pChat->AddInfoMessage("-> OnFoot position saved");
     }
@@ -211,7 +212,7 @@ void Commands::SavePositionOnly(char* params)
         DWORD vehicleIndex = GamePoolVehicleGetIndex(vehicle);
         Scripting::ProcessCommand(&g_commandGetVehicleAngle, vehicleIndex, &angle);
         BYTE* matrix = *(BYTE**)(vehicle + 0x14);
-        fprintf(file, "%u,%.4f,%.4f,%.4f,%.4f,%u,%u ; %s\n", (int)*(WORD*)(vehicle + 0x22), *(float*)(matrix + 0x30), *(float*)(matrix + 0x34), *(float*)(matrix + 0x38), angle,
+        fprintf(file, "%u,%.4f,%.4f,%.4f,%.4f,%u,%u ; %s\n", (unsigned)((EntityBackendPrefix*)vehicle)->model, *(float*)(matrix + 0x30), *(float*)(matrix + 0x34), *(float*)(matrix + 0x38), angle,
                 (unsigned)vehicle[0x434], (unsigned)vehicle[0x435], params);
         fclose(file);
         g_pChat->AddDebugMessage("-> InCar pos saved");

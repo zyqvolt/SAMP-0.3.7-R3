@@ -193,17 +193,23 @@ void CAudioStream::ReadMetadata()
         }
         return;
     }
-    tags = BASS_ChannelGetTags(g_audioStreamHandle, 2);
-    if (!tags)
+    const char* comments = BASS_ChannelGetTags(g_audioStreamHandle, 2);
+    if (!comments)
         return;
+    char first = *comments;
+    const char* tag = comments;
     const char *artist = 0, *title = 0;
-    while (*tags)
+    if (first)
     {
-        if (!_strnicmp(tags, g_audioStreamArtistMarker, 7))
-            artist = tags + 7;
-        if (!_strnicmp(tags, g_audioStreamTitleMarker, 6))
-            title = tags + 6;
-        tags += strlen(tags) + 1;
+        do
+        {
+            if (!_strnicmp(tag, g_audioStreamArtistMarker, 7))
+                artist = tag + 7;
+            if (!_strnicmp(tag, g_audioStreamTitleMarker, 6))
+                title = tag + 6;
+            tag += strlen(tag) + 1;
+        }
+        while (*tag);
     }
     if (artist)
         _snprintf(g_audioStreamTitle, 256, g_audioStreamInfoFormat, artist, title);

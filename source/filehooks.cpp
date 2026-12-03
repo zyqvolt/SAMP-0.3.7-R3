@@ -151,7 +151,7 @@ HANDLE WINAPI Arch_CreateFileA(LPCSTR name, DWORD access, DWORD share, LPSECURIT
     if (index != 0xffffffff)
     {
         HANDLE handle = ArchiveCreateRecord(index);
-        char fileName[MAX_PATH];
+        char fileName[MAX_PATH + 4];
         DWORD digest[5];
         strcpy(fileName, ArchiveFileNameOnly((char*)name));
         ArchiveLowercaseName(fileName);
@@ -290,9 +290,12 @@ DWORD ArchiveHashLowercaseName(const char* name)
     const char* end = name + strlen(name);
     while (name < end)
     {
-        int value = *name;
-        if (value >= 'A' && value <= 'Z')
-            value |= 0x20;
+        char current = *name;
+        int value;
+        if (current <= 'Z' && current >= 'A')
+            value = (int)current | 0x20;
+        else
+            value = current;
         hash += (DWORD)value;
         hash *= 0x401;
         hash ^= (DWORD)((LONG)hash >> 6);
