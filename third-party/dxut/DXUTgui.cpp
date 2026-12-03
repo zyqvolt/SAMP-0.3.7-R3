@@ -2894,6 +2894,7 @@ CDXUTSlider::CDXUTSlider( CDXUTDialog *pDialog )
     m_nValue = 50;
 
     m_bPressed = false;
+    m_bColorOverride = false;
 }
 
 

@@ -28,9 +28,8 @@ CRenderPanel::CRenderPanel(IDirect3DDevice9* device)
 // R5 address to verify
 void CDXUTSlider::SetColorOverride(D3DXCOLOR color)
 {
-    BYTE* slider = (BYTE*)this;
-    slider[0x76] = 1;
-    memcpy(slider + 0x77, &color, sizeof(color));
+    m_bColorOverride = true;
+    m_colorOverride = color;
 }
 
 // 0x000716a0

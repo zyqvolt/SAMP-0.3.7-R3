@@ -790,6 +790,11 @@ protected:
 
     bool m_bPressed;
     RECT m_rcButton;
+
+    // SA-MP: per-slider texture colour override (CRenderPanel), object is 0x87 bytes
+    bool m_bColorOverride;   // 0x76
+    D3DXCOLOR m_colorOverride; // 0x77
+    friend class CRenderPanel;
 };
 
 
