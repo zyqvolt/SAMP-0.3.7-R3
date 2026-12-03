@@ -722,12 +722,6 @@
 				RelativePath="game\scripting.h">
 			</File>
 			<File
-				RelativePath="game\skinnedmesh.cpp">
-			</File>
-			<File
-				RelativePath="game\skinnedmesh.h">
-			</File>
-			<File
 				RelativePath="game\task.cpp">
 				<FileConfiguration
 					Name="Release|Win32">
