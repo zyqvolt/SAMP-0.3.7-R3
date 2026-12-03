@@ -731,21 +731,16 @@ void CPed::StopDancing()
 // 0x000ad8f0
 float CPed::GetAimZ()
 {
-    volatile struct
+    if (m_pGamePed)
     {
-        BYTE* state;
-        union
-        {
-            DWORD bits;
-            float value;
-        } z;
-    } aim;
-    BYTE* ped = (BYTE*)m_pGamePed;
-    if (ped)
-    {
-        aim.state = *(BYTE**)(ped + 0x480);
-        aim.z.bits = *(DWORD*)(aim.state + 0x54);
-        return aim.z.value;
+        DWORD state = *(DWORD*)((BYTE*)m_pGamePed + 0x480);
+        float z;
+        // clang-format off
+        _asm mov eax, state
+        _asm mov ebx, [eax+0x54]
+        _asm mov z, ebx
+        // clang-format on
+        return z;
     }
     return g_objectScaleLowerBound;
 }
@@ -876,12 +871,16 @@ void CPed::HoldObject(DWORD object)
 }
 
 // 0x000ad930
-void CPed::SetAimZ(volatile float value)
+void CPed::SetAimZ(float value)
 {
     if (!_isnan(value) && !(value > g_vehicleTrainSpeedMaximum) && !(value < g_vehicleTrainSpeedMinimum) && m_pGamePed)
     {
-        BYTE* volatile state = *(BYTE**)((BYTE*)m_pGamePed + 0x480);
-        *(DWORD*)(state + 0x54) = *(volatile DWORD*)&value;
+        DWORD state = *(DWORD*)((BYTE*)m_pGamePed + 0x480);
+        // clang-format off
+        _asm mov eax, state
+        _asm mov ebx, value
+        _asm mov [eax+0x54], ebx
+        // clang-format on
     }
 }
 
@@ -3294,13 +3293,25 @@ __forceinline void CPed::UpdateBoneMatrices()
 }
 
 // 0x000ae330
+// SA-MP inlined validity check: wrapper present and still in GTA's ped pool.
+static inline DWORD IsPedValid(CPed* ped)
+{
+    if (!ped->m_pGamePed)
+        return 0;
+    return (DWORD)GamePoolPedGetAt(ped->m_nHandle);
+}
+
 const char* CPed::GetBackendShoppingName()
 {
-    if (!m_pGamePed || !GamePoolPedGetAt(m_nHandle))
+    if (!IsPedValid(this))
         return 0;
-    BYTE* volatile ped = (BYTE*)m_pGamePed;
-    const char* volatile name = 0;
-    name = *(const char**)(ped + 0x78c);
+    DWORD ped = (DWORD)m_pGamePed;
+    const char* name = 0;
+    // clang-format off
+    _asm mov eax, ped
+    _asm mov ebx, [eax+0x78c]
+    _asm mov name, ebx
+    // clang-format on
     return name;
 }
 
