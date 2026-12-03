@@ -6849,21 +6849,6 @@ const wchar_t* InputMaskWideText(const wchar_t* text)
     return g_inputMaskedText;
 }
 
-// Accesses the linked DXUT's actual IMM state; no duplicate context or flags.
-class InputImeAccess : public CDXUTIMEEditBox
-{
-public:
-    static void ResetDefaultContext(HWND window)
-    {
-        _ImmDisableTextFrameService((DWORD)-1);
-        s_hImcDef = _ImmGetContext(window);
-        _ImmReleaseContext(window, s_hImcDef);
-    }
-};
-__declspec(noinline) void InputResetIme()
-{
-    InputImeAccess::ResetDefaultContext(GetGameHwnd());
-}
 void InputEnableIme(bool enable)
 {
     CDXUTIMEEditBox::EnableImeSystem(enable);
@@ -6923,7 +6908,7 @@ HRESULT CDXUTDialogResourceManager::OnCreateDevice(IDirect3DDevice9* device)
     result = D3DXCreateSprite(device, &m_pSprite);
     if (FAILED(result))
         return result;
-    InputResetIme();
+    CDXUTIMEEditBox::StaticOnCreateDevice();
     return S_OK;
 }
 HRESULT CDXUTDialogResourceManager::OnResetDevice()

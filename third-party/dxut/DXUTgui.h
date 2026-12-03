@@ -1164,7 +1164,6 @@ inline bool InputImeRecent(DWORD now, DWORD start)
 }
 
 void InputEnableIme(bool);
-void InputResetIme();
 
 #include <DXUT.h>
 #include <DXUTmisc.h>

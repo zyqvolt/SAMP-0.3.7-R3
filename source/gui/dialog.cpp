@@ -561,7 +561,7 @@ void CDialog::ResetDialogControls(CDXUTDialog* parent)
     if (g_pConfig->GetIntValue("ime"))
     {
         InputEnableIme(true);
-        InputResetIme();
+        CDXUTIMEEditBox::StaticOnCreateDevice();
     }
     input->GetElement(0)->TextureColor.Init(0xf0050505, 0xc8808080, 0);
     input->SetTextColor(0xffffffff);
