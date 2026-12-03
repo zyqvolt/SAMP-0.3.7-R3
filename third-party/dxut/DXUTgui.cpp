@@ -4078,11 +4078,10 @@ bool CDXUTEditBox::MsgProc( UINT uMsg, WPARAM wParam, LPARAM lParam )
                     } else
                     {
                         // Insert the char
-                        int nCaret = m_nCaret;
                         if( wChar > 255 )
-                            inserted = m_Buffer.InsertChar( nCaret, wChar );
+                            inserted = m_Buffer.InsertChar( m_nCaret, wChar );
                         else
-                            inserted = m_Buffer.InsertChar( nCaret, (char)wChar );
+                            inserted = m_Buffer.InsertChar( m_nCaret, (char)wChar );
                     }
                     if( inserted )
                     {
