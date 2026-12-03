@@ -1886,6 +1886,13 @@ void CGame::Sleep(int elapsed, int limit)
 }
 
 // 0x000a1c10
+static inline void GameApplyTimeScale(float scale)
+{
+    *(float*)0xb7cb5c = scale;
+    *(float*)0xb7cb58 = scale;
+    g_gamePatchValue1546f0 = scale * g_frameScaleMultiplier;
+}
+
 void CGame::ProcessFrameLimiter()
 {
     DWORD now = RakNet::GetTime();
@@ -1903,11 +1910,7 @@ void CGame::ProcessFrameLimiter()
     if ((LONG)(now - g_frameSampleTick) > 250)
     {
         LONG frames = (LONG)(g_frameSampleCount * 4u - 4u);
-        float scale = frames > 16 ? g_frameScaleNumerator / frames : g_frameScaleMultiplier;
-        g_frameScale = scale;
-        *(float*)0xb7cb5c = scale;
-        *(float*)0xb7cb58 = scale;
-        g_gamePatchValue1546f0 = scale * g_frameScaleMultiplier;
+        GameApplyTimeScale(g_frameScale = frames > 16 ? g_frameScaleNumerator / frames : g_frameScaleMultiplier);
         g_frameSampleTick = RakNet::GetTime();
         g_frameSampleCount = 0;
     }
