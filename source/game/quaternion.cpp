@@ -538,7 +538,6 @@ void GameQuaternionComponentsToMatrix(float w, float x, float y, float z, float*
     *m12 = offDiagonal12;
 }
 
-// Native scalar x,y,z,w inputs; double output order and x87 spill boundaries matter.
 // Half cross-product and half(1+dot), then normalization; no opposite fallback.
 // 0x000b69f0
 __declspec(naked) void GameQuaternionFromVectorsHalf(GameQuaternion* out, const CVector* from, const CVector* to)
