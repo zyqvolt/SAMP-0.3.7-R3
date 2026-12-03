@@ -28,11 +28,12 @@ public:
     // R5 address to verify
     void SetPing(DWORD value);
 
-    int score;
-    DWORD npc;
-    CRemotePlayer* remote;
-    DWORD ping;
-    std::string name;
+    DWORD unknown00; // R5: not touched by the constructor
+    int score;       // 0x04
+    DWORD npc;       // 0x08
+    DWORD ping;      // 0x0c
+    CRemotePlayer* remote; // 0x10
+    std::string name;      // 0x14
     // R5 address to verify
     void SetName(const char* text);
     // 0x000141b0
@@ -42,7 +43,7 @@ public:
 };
 #pragma pack(pop)
 STATIC_ASSERT(sizeof(std::string) == 28);
-STATIC_ASSERT(offsetof(CPlayerInfo, name) == 0x10);
-STATIC_ASSERT(sizeof(CPlayerInfo) == 0x2c);
+STATIC_ASSERT(offsetof(CPlayerInfo, name) == 0x14);
+STATIC_ASSERT(sizeof(CPlayerInfo) == 0x30); // R5 allocates 0x30
 
 #endif // PLAYERINFO_H
