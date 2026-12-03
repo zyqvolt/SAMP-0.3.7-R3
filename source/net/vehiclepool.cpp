@@ -401,20 +401,6 @@ WORD CVehiclePool::Find(void* gameObject)
     return 0xffff;
 }
 
-// 0x00001120
-CVehicle* CVehiclePool::Get(WORD id)
-{
-    return id < 2000 && m_bNotEmpty[id] ? m_pObjects[id] : 0;
-}
-
-// Native returns the raw state DWORD; do not normalize it to bool.
-// 0x00001150
-BOOL CVehiclePool::DoesExist(WORD id)
-{
-    if (id >= 2000)
-        return FALSE;
-    return m_bNotEmpty[id];
-}
 
 // 0x0001ee20
 bool CVehiclePool::TestCollisionShapes(const GameEntityCollisionShape* first, const GameEntityCollisionShape* second)
@@ -484,4 +470,10 @@ WORD CVehiclePool::FindInLine(DWORD unused, const CVector* origin, const CVector
     if (!entity)
         return 0xffff;
     return Find(entity);
+}
+
+// 0x00001120
+CVehicle* CVehiclePool::Get(WORD id)
+{
+    return id < 2000 && m_bNotEmpty[id] ? m_pObjects[id] : 0;
 }

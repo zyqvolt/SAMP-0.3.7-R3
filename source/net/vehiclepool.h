@@ -91,7 +91,12 @@ public:
     BYTE unknownDC54[0x9c40];
     DWORD licensePlatesReady;
     // 0x00001150
-    BOOL DoesExist(WORD id);
+    BOOL DoesExist(WORD id)
+    {
+        if (id >= 2000)
+            return FALSE;
+        return m_bNotEmpty[id];
+    }
     // 0x0001eb90
     WORD Find(void* gameObject);
     // 0x00001120
