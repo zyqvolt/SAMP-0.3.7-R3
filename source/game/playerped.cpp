@@ -1866,7 +1866,7 @@ void CPed::ProcessDrunk()
         }
         --m_drunkLevel;
     }
-    else if (level <= 2000 && !m_nPlayerNumber)
+    else if (2000 >= level && !m_nPlayerNumber)
     {
         if (level > 0)
             m_drunkLevel = (DWORD)(level - 1);
