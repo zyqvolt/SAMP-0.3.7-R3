@@ -179,75 +179,45 @@ void CPlayerTags::DrawHealthBar(const CVector* position, float health, float arm
 {
     CVector point;
     memcpy(&point, position, 12);
-    float* height = &point.z;
-    // clang-format off
-    __asm {
-        fld distance
-        fmul g_playerTagDistanceHeight
-        mov eax,height
-        fadd dword ptr [eax]
-        fadd g_chatBubbleHeightLift
-        fstp dword ptr [eax]
-    }
-    // clang-format on
+    point.z += distance * g_playerTagDistanceHeight;
+    point.z += g_chatBubbleHeightLift;
     D3DVIEWPORT9 viewport;
     device->GetViewport(&viewport);
     D3DXMATRIX identity;
     D3DXMatrixIdentity(&identity);
     D3DXVECTOR3 projected;
     D3DXVec3Project(&projected, (D3DXVECTOR3*)&point, &viewport, (D3DXMATRIX*)&g_deviceProjectionMatrix, (D3DXMATRIX*)&g_deviceViewMatrix, &identity);
-    BYTE visible, acceptedHealth;
-    float* depth = &projected.z;
-    // clang-format off
-    __asm {
-        mov eax,depth
-        fld dword ptr [eax]
-        fcomp g_quaternionMatrixOne
-        fnstsw ax
-        test ah,41h
-        setnz visible
-    }
-    // clang-format on
-    if (!visible) return;
-    // clang-format off
-    __asm {
-        fld health
-        fcomp g_objectScaleLowerBound
-        fnstsw ax
-        test ah,5
-        setp acceptedHealth
-    }
-    // clang-format on
-    // Both gates accept unordered operands; only ordered negative health is rejected.
-    if (!acceptedHealth) return;
-    float x = (float)(int)projected.x, y = (float)(int)projected.y;
+    if (projected.z > g_quaternionMatrixOne)
+        return;
+    if (health < g_objectScaleLowerBound)
+        return;
+    projected.x = (float)(int)projected.x;
+    projected.y = (float)(int)projected.y;
     PlayerTagVertex *border = g_playerTagVertices, *background = border + 4, *fill = border + 8;
-    for (int i = 0; i < 4; i++)
-    {
+    int i;
+    for (i = 0; i < 4; i++)
         fill[i].color = 0xffb92228;
+    for (i = 0; i < 4; i++)
         background[i].color = 0xff4b0b14;
-    }
-    border[0].x = border[1].x = x - g_playerTagOuterLeft;
-    border[0].y = border[3].y = y + g_playerTagOuterTop;
-    border[1].y = border[2].y = y + g_playerTagOuterBottom;
-    border[2].x = border[3].x = x + g_playerTagOuterRight;
-    background[0].x = background[1].x = fill[0].x = fill[1].x = x - g_playerTagHalfWidth;
-    background[0].y = background[3].y = fill[0].y = fill[3].y = y + g_playerTagHalfWidth;
-    background[1].y = background[2].y = fill[1].y = fill[2].y = y + g_playerTagInnerBottom;
-    background[2].x = background[3].x = x + g_playerTagHalfWidth;
+    border[0].x = projected.x - g_playerTagOuterLeft;
+    border[0].y = projected.y + g_playerTagOuterTop;
+    border[1].x = projected.x - g_playerTagOuterLeft;
+    border[1].y = projected.y + g_playerTagOuterBottom;
+    border[2].x = projected.x + g_playerTagOuterRight;
+    border[2].y = projected.y + g_playerTagOuterBottom;
+    border[3].x = projected.x + g_playerTagOuterRight;
+    border[3].y = projected.y + g_playerTagOuterTop;
+    background[0].x = fill[0].x = projected.x - g_playerTagHalfWidth;
+    background[0].y = fill[0].y = projected.y + g_playerTagHalfWidth;
+    background[1].x = fill[1].x = projected.x - g_playerTagHalfWidth;
+    background[1].y = fill[1].y = projected.y + g_playerTagInnerBottom;
+    background[2].x = projected.x + g_playerTagHalfWidth;
+    background[2].y = fill[2].y = projected.y + g_playerTagInnerBottom;
+    background[3].x = projected.x + g_playerTagHalfWidth;
+    background[3].y = fill[3].y = projected.y + g_playerTagHalfWidth;
     if (health > g_vehicleTrainSpeedMaximum)
-        health = g_vehicleTrainSpeedMaximum;
-    float right;
-    // clang-format off
-    __asm {
-        fld health
-        fmul g_playerTagFillScale
-        fsub g_playerTagHalfWidth
-        fadd x
-        fstp right
-    }
-    // clang-format on
-    fill[2].x = fill[3].x = right;
+        health = 100.0f;
+    fill[2].x = fill[3].x = health * g_playerTagFillScale - g_playerTagHalfWidth + projected.x;
     if (armour > g_objectScaleLowerBound)
     {
         for (i = 0; i < 4; i++)
@@ -264,10 +234,9 @@ void CPlayerTags::DrawHealthBar(const CVector* position, float health, float arm
     if (armour > g_objectScaleLowerBound)
     {
         for (i = 0; i < 4; i++)
-        {
             fill[i].color = 0xffc8c8c8;
+        for (i = 0; i < 4; i++)
             background[i].color = 0xff282828;
-        }
         for (i = 0; i < 4; i++)
         {
             border[i].y -= g_playerTagArmourOffset;
@@ -275,17 +244,8 @@ void CPlayerTags::DrawHealthBar(const CVector* position, float health, float arm
             fill[i].y -= g_playerTagArmourOffset;
         }
         if (armour > g_vehicleTrainSpeedMaximum)
-            armour = g_vehicleTrainSpeedMaximum;
-        // clang-format off
-        __asm {
-            fld armour
-            fmul g_playerTagFillScale
-            fsub g_playerTagHalfWidth
-            fadd x
-            fstp right
-        }
-        // clang-format on
-        fill[2].x = fill[3].x = right;
+            armour = 100.0f;
+        fill[2].x = fill[3].x = armour * g_playerTagFillScale - g_playerTagHalfWidth + projected.x;
         device->SetFVF(0x44);
         device->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, border, sizeof(PlayerTagVertex));
         device->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, background, sizeof(PlayerTagVertex));
@@ -298,7 +258,8 @@ void CPlayerTags::DrawLabel(const CVector* position, const char* text, DWORD col
 {
     CVector point;
     memcpy(&point, position, 12);
-    point.z = distance * g_playerTagDistanceHeight + point.z + g_chatBubbleHeightLift;
+    point.z += distance * g_playerTagDistanceHeight;
+    point.z += g_chatBubbleHeightLift;
     D3DVIEWPORT9 viewport;
     device->GetViewport(&viewport);
     D3DXMATRIX identity;
