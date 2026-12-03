@@ -1375,6 +1375,25 @@ HRESULT CDXUTDialog::DrawSprite( CDXUTElement* pElement, RECT* prcDest )
 
 
 //--------------------------------------------------------------------------------------
+HRESULT CDXUTDialog::CalcTextRect( const char* strText, CDXUTElement* pElement, RECT* prcDest, int nCount )
+{
+    HRESULT hr = S_OK;
+
+    DXUTFontNode* pFontNode = GetFont( pElement->iFont );
+    if( pFontNode == NULL )
+        return E_FAIL;
+
+    DWORD dwTextFormat = pElement->dwTextFormat | DT_CALCRECT;
+    // Since we are only computing the rectangle, we don't need a sprite.
+    hr = pFontNode->pFont->DrawTextA( NULL, strText, nCount, prcDest, dwTextFormat, pElement->FontColor.Current );
+    if( FAILED(hr) )
+        return hr;
+
+    return S_OK;
+}
+
+
+//--------------------------------------------------------------------------------------
 HRESULT CDXUTDialog::CalcTextRect( LPCWSTR strText, CDXUTElement* pElement, RECT* prcDest, int nCount )
 {
     HRESULT hr = S_OK;
@@ -4830,21 +4849,21 @@ void CDXUTEditBox::ParseFloatArray( float *pNumbers, int nCount )
 
 void CDXUTEditBox::SetTextFloatArray( const float *pNumbers, int nCount )
 {
-    WCHAR wszBuffer[512] = {0};
-    WCHAR wszTmp[64];
+    char wszBuffer[512] = {0};
+    char wszTmp[64];
     
     if( pNumbers == NULL )
         return;
         
     for( int i = 0; i < nCount; ++i )
     {
-        StringCchPrintfW( wszTmp, 64, L"%.4f ", pNumbers[i] );
-        StringCchCatW( wszBuffer, 512, wszTmp );
+        StringCchPrintfA( wszTmp, 64, "%.4f ", pNumbers[i] );
+        StringCchCatA( wszBuffer, 512, wszTmp );
     }
 
     // Don't want the last space
-    if( nCount > 0 && wcslen(wszBuffer) > 0 )
-        wszBuffer[wcslen(wszBuffer)-1] = 0;
+    if( nCount > 0 && strlen(wszBuffer) > 0 )
+        wszBuffer[strlen(wszBuffer)-1] = 0;
 
     SetText( wszBuffer );
 }
@@ -8257,7 +8276,6 @@ void CDXUTListBoxDL::SetSubItemText(int row, int column, const char* value)
         return;
     memset(items[row]->subitems[column], 0, 128);
     strncpy(items[row]->subitems[column], value, 128);
-    items[row]->subitems[column][128] = 0;
 }
 
 DXUTListBoxItemDL* CDXUTListBoxDL::GetItem(int row)
