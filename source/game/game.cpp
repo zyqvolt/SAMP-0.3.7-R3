@@ -1456,11 +1456,14 @@ void CGame::StartGame()
 // 0x000b45a0
 DWORD __stdcall GameGetModelData1c(int model)
 {
-    BYTE* volatile info = (BYTE*)GameGetModelInfo(model);
-    volatile int& result = model;
-    result = 0;
-    result = *(DWORD*)(info + 0x1c);
-    return (DWORD)result;
+    DWORD info = (DWORD)GameGetModelInfo(model);
+    DWORD result = 0;
+    // clang-format off
+    _asm mov eax, info
+    _asm mov edx, [eax+0x1c]
+    _asm mov result, edx
+    // clang-format on
+    return result;
 }
 
 // 0x000a0940
@@ -1520,21 +1523,24 @@ BOOL __stdcall GameHasModelInfoForObject(int model)
 
 // Vtable slot semantics remain unknown; do not relabel this as model type.
 // Both successful lookup checks are native, including the second null guard.
+static inline bool IsValidModel(int model)
+{
+    if (g_pGame && GameGetModelInfo(model))
+        return true;
+    return false;
+}
+
 // 0x000b6250
 DWORD __cdecl GameQueryModelVirtual2c(int model)
 {
     void* vtable;
     void* info;
     DWORD result = 0;
-    if (g_pGame && GameGetModelInfo(model))
-    {
-        info = GameGetModelInfo(model);
-        if (info)
-            goto query;
-    }
-    return 0;
-
-query:
+    if (!IsValidModel(model))
+        return 0;
+    info = GameGetModelInfo(model);
+    if (!info)
+        return 0;
     vtable = *(void**)info;
     // clang-format off
     __asm {
@@ -1547,64 +1553,38 @@ query:
     return result;
 }
 
+static inline bool IsPedModelInfo(int model)
+{
+    if (model < 0 || model > 30000)
+        return false;
+    void* info = GameGetModelInfo(model);
+    if (info && *(DWORD*)info == 0x85bdc0) // CPedModelInfo vtable
+        return true;
+    return false;
+}
+
 // 0x000b4100
 DWORD __cdecl GameReadPedModelTable28(int model)
 {
-    void* info;
-    if (model < 0 || model > 30000)
-        goto unavailable;
-    info = GameGetModelInfo(model);
-    // GTA SA virtual address: observed model-info first-word identity0x0085bdc0.
-    if (info && *(DWORD*)info == 0x85bdc0)
-        goto found;
-
-unavailable:
-    return 0;
-
-found:
-    // Keep the second lookup and native extra pointer indirection unchecked.
-    BYTE* table = *(BYTE**)GameGetModelInfo(model);
-    return *(DWORD*)(table + 0x28);
+    if (!IsPedModelInfo(model))
+        return 0;
+    return *(DWORD*)(*(BYTE**)GameGetModelInfo(model) + 0x28);
 }
 
 // R5 address to verify
 DWORD __cdecl GameReadPedModelTable2c(int model)
 {
-    void* info;
-    if (model < 0 || model > 30000)
-        goto unavailable;
-    info = GameGetModelInfo(model);
-    // GTA SA virtual address: observed model-info first-word identity0x0085bdc0.
-    if (info && *(DWORD*)info == 0x85bdc0)
-        goto found;
-
-unavailable:
-    return 0;
-
-found:
-    // Keep the second lookup and native extra pointer indirection unchecked.
-    BYTE* table = *(BYTE**)GameGetModelInfo(model);
-    return *(DWORD*)(table + 0x2c);
+    if (!IsPedModelInfo(model))
+        return 0;
+    return *(DWORD*)(*(BYTE**)GameGetModelInfo(model) + 0x2c);
 }
 
 // 0x000b4180
 DWORD __cdecl GameReadPedModelTable24(int model)
 {
-    void* info;
-    if (model < 0 || model > 30000)
-        goto unavailable;
-    info = GameGetModelInfo(model);
-    // GTA SA virtual address: observed model-info first-word identity0x0085bdc0.
-    if (info && *(DWORD*)info == 0x85bdc0)
-        goto found;
-
-unavailable:
-    return 0;
-
-found:
-    // Keep the second lookup and native extra pointer indirection unchecked.
-    BYTE* table = *(BYTE**)GameGetModelInfo(model);
-    return *(DWORD*)(table + 0x24);
+    if (!IsPedModelInfo(model))
+        return 0;
+    return *(DWORD*)(*(BYTE**)GameGetModelInfo(model) + 0x24);
 }
 
 // Preserve the second lookup: its result is deliberately not null-checked again.
@@ -1625,22 +1605,31 @@ float __cdecl GameSetModelCollisionRadius(int model, float radius)
 }
 
 // Publish one raw DWORD at a time, preserving alias order and NaN payload bits.
+// CColModel* of a model (CBaseModelInfo +0x14); no null check, as in the native.
+static inline DWORD GetModelColModel(int model)
+{
+    DWORD info = (DWORD)GameGetModelInfo(model);
+    DWORD result = 0;
+    // clang-format off
+    _asm mov eax, info
+    _asm mov edx, [eax+0x14]
+    _asm mov result, edx
+    // clang-format on
+    return result;
+}
+
 // 0x000b6410
 BOOL __cdecl GameGetModelCollisionCentre(int model, CVector* centre)
 {
-    if (GameGetModelInfo(model))
-    {
-        BYTE* info = (BYTE*)GameGetModelInfo(model);
-        BYTE* collision = *(BYTE**)(info + 0x14);
-        if (collision)
-        {
-            *(DWORD*)&centre->x = *(DWORD*)(collision + 0x18);
-            *(DWORD*)&centre->y = *(DWORD*)(collision + 0x1c);
-            *(DWORD*)&centre->z = *(DWORD*)(collision + 0x20);
-            return TRUE;
-        }
-    }
-    return FALSE;
+    if (!GameGetModelInfo(model))
+        return FALSE;
+    BYTE* collision = (BYTE*)GetModelColModel(model);
+    if (!collision)
+        return FALSE;
+    *(DWORD*)&centre->x = *(DWORD*)(collision + 0x18);
+    *(DWORD*)&centre->y = *(DWORD*)(collision + 0x1c);
+    *(DWORD*)&centre->z = *(DWORD*)(collision + 0x20);
+    return TRUE;
 }
 
 // Native exposes only AL; no meaning is assigned to individual flag bits.
@@ -1724,11 +1713,7 @@ DWORD __stdcall GameGetModelTxdIndex(int model)
 // 0x000b46d0
 void* __stdcall GameGetModelCollision(int model)
 {
-    BYTE* volatile info = (BYTE*)GameGetModelInfo(model);
-    volatile int& result = model;
-    result = 0;
-    result = *(DWORD*)(info + 0x14);
-    return (void*)result;
+    return (void*)GetModelColModel(model);
 }
 
 // 0x000b4700
@@ -1963,24 +1948,25 @@ void CGame::EnableHUD(BOOL enabled)
 }
 
 // 0x000a12d0
+static inline DWORD IsModelValidAndLoaded(int model)
+{
+    if (model > 20000 || model < 0)
+        return TRUE;
+    return Scripting::ProcessCommand(&g_gameModelAvailableCommand, model);
+}
+
 DWORD CGame::CreateWeaponPickup(int model, int ammo, float x, float y, float z)
 {
-    int selected = model;
-    if (selected <= 20000 && selected >= 0 && !Scripting::ProcessCommand(&g_gameModelAvailableCommand, selected))
+    if (!IsModelValidAndLoaded(model))
     {
-        Scripting::ProcessCommand(&g_gameRequestModelCommand, selected);
+        Scripting::ProcessCommand(&g_gameRequestModelCommand, model);
         Scripting::ProcessCommand(&g_gameLoadModelsCommand);
-        goto checkModel;
-        do
-        {
+        while (!IsModelValidAndLoaded(model))
             ::Sleep(5);
-        checkModel:
-            ;
-        }
-        while (!Scripting::ProcessCommand(&g_gameModelAvailableCommand, selected));
     }
-    Scripting::ProcessCommand(&g_gameCreateWeaponPickupCommand, selected, 4, ammo, (double)x, (double)y, (double)z, &model);
-    return (DWORD)model;
+    DWORD pickup;
+    Scripting::ProcessCommand(&g_gameCreateWeaponPickupCommand, model, 4, ammo, (double)x, (double)y, (double)z, &pickup);
+    return pickup;
 }
 
 // 0x000b41f0
