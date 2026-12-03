@@ -282,8 +282,12 @@ void __stdcall GameSetNativeDebugFlag18DC20(BYTE value)
 // 0x0009de40
 float GameDebugGroundHeight(const CVector* position)
 {
+    const volatile DWORD* source = (const volatile DWORD*)position;
+    DWORD x = source[0];
+    DWORD y = source[1];
     CVector end;
-    memcpy(&end, position, 8);
+    *(DWORD*)&end.x = x;
+    *(DWORD*)&end.y = y;
     end.z = -100.0f;
     BYTE collision[52];
     GameProcessLineOfSightRaw(position, &end, collision, (void**)&position, 1, 0, 0, 1, 1, 1, 0, 0);
@@ -539,10 +543,19 @@ void GameDebugExportWorldPlacements()
 // R5 address to verify
 void GameDebugBindRasterResult()
 {
-    void* volatile& source = g_debugRasterSource;
     void* volatile& result = g_debugRasterResult;
-    source = *(void**)0xc402d8;
-    result = ((void*(__cdecl*)(void*))0x7f37c0)(source);
+    // clang-format off
+    __asm {
+        mov eax,0xc402d8
+        mov ebx,[eax]
+        mov dword ptr [g_entityCollisionScratch+0x1028],ebx
+        push dword ptr [g_entityCollisionScratch+0x1028]
+        mov edx,0x7f37c0
+        call edx
+        pop edx
+        mov dword ptr [g_entityCollisionScratch+0x102c],eax
+    }
+    // clang-format on
     if (!result)
         g_pChat->AddDebugMessage(g_debugRasterMissingText);
     // Native live result reloads: raw GTA globals, including publication of NULL.

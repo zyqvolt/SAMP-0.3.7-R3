@@ -163,12 +163,26 @@ void __cdecl AudioStreamSwapNegateYZ(const CVector* input, CVector* output)
 // 0x00066560
 BOOL CAudioStream::Stop(bool wait)
 {
-    if (!initialized || !g_audioStreamRadioActive)
-        return FALSE;
+    if (initialized)
+    {
+        if (g_audioStreamRadioActive)
+            goto started;
+    }
+    return FALSE;
+
+started:
     g_audioStreamStopRequested = 1;
     if (wait)
-        while (*(volatile BYTE*)&g_audioStreamRadioActive)
-            Sleep(2);
+    {
+        void(WINAPI * sleep)(DWORD) = Sleep;
+        while (true)
+        {
+            if (*(volatile BYTE*)&g_audioStreamRadioActive)
+                sleep(2);
+            else
+                break;
+        }
+    }
     BASS_StreamFree(g_audioStreamHandle);
     g_audioStreamHandle = 0;
     return TRUE;

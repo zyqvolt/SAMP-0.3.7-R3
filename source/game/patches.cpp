@@ -459,7 +459,7 @@ void GameApplyInGamePatches()
 }
 
 // 0x00002100
-void GameInstallEventOpcodes()
+__declspec(noinline) void GameInstallEventOpcodes()
 {
     *(DWORD*)0x47bf54 = (DWORD)GameSetEventOpcode;
     *(DWORD*)0x47bf88 = (DWORD)GamePlayerDriverOpcode;
@@ -604,20 +604,7 @@ void _patch(DWORD address, BYTE* data, int byteCount)
 {
     DWORD oldProtection, ignoredProtection;
     VirtualProtect((void*)address, byteCount, PAGE_EXECUTE_READWRITE, &oldProtection);
-    // clang-format off
-    // Native forward DWORD/byte copy, including its behavior for overlap.
-    __asm {
-        mov esi,data
-        mov edi,address
-        mov edx,byteCount
-        mov ecx,edx
-        shr ecx,2
-        rep movsd
-        mov ecx,edx
-        and ecx,3
-        rep movsb
-    }
-    // clang-format on
+    memcpy((void*)address, data, byteCount);
     VirtualProtect((void*)address, byteCount, oldProtection, &ignoredProtection);
 }
 
@@ -736,11 +723,9 @@ void GameApplyDebugInitializationPatches()
     BOOL(WINAPI * protect)(LPVOID, SIZE_T, DWORD, PDWORD) = VirtualProtect;
     DWORD ignoredProtection;
     protect((void*)0x704e8a, 5, PAGE_EXECUTE_READWRITE, &ignoredProtection);
-    *(DWORD*)0x704e8a = 0x90909090;
-    *(BYTE*)0x704e8e = 0x90;
+    memset((void*)0x704e8a, 0x90, 5);
     protect((void*)0x609a4e, 6, PAGE_EXECUTE_READWRITE, &ignoredProtection);
-    *(DWORD*)0x609a4e = 0x90909090;
-    *(WORD*)0x609a52 = 0x9090;
+    memset((void*)0x609a4e, 0x90, 6);
     GamePrepareHooks();
     GameRelocateScanList();
     GameRelocatePedModels();

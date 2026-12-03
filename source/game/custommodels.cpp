@@ -702,9 +702,17 @@ BOOL GameRegisterCustomObject(int base, int model, const char* name, const char*
 // 0x000b45d0
 void __stdcall GamePublishPedClump(int model, void* clump)
 {
-    BYTE* info = (BYTE*)GameGetModelInfo(model);
-    *(void**)(info + 0x1c) = clump;
-    ((void(__fastcall*)(void*, void*, void*))(*(DWORD**)info)[16])(info, 0, clump);
+    model = (int)GameGetModelInfo(model);
+    // clang-format off
+    __asm {
+        mov ecx,model
+        mov edx,clump
+        mov [ecx+0x1c],edx
+        push clump
+        mov edx,[ecx]
+        call dword ptr [edx+0x40]
+    }
+    // clang-format on
 }
 
 // 0x000b38a0
@@ -1809,20 +1817,25 @@ DWORD GameLoadAtomicStream(void* stream, int model)
 void* GameLoadPedDff(const char* path)
 {
     void* stream = GameRwStreamOpen(2, 1, path);
-    if (!stream)
-        return 0;
-    // GTA SA virtual address, restored to the native fixed byte, not a snapshot.
-    BYTE* patch = (BYTE*)0x41b1d0;
-    UnFuck(patch, 1);
-    *patch = 0xc3;
-    g_gameCustomStreamRead = true;
-    void* clump = 0;
-    if (GameRwFindChunk(stream, 0x10, 0, 0))
-        clump = GameRwReadClump(stream);
-    GameRwStreamClose(stream, 0);
-    *patch = 0x64;
-    g_gameCustomStreamRead = false;
-    return clump;
+    if (stream)
+    {
+        // GTA SA virtual address, restored to the native fixed byte.
+        UnFuck((void*)0x41b1d0, 1);
+        *(BYTE*)0x41b1d0 = 0xc3;
+        g_gameCustomStreamRead = true;
+        if (GameRwFindChunk(stream, 0x10, 0, 0))
+        {
+            void* clump = GameRwReadClump(stream);
+            GameRwStreamClose(stream, 0);
+            *(BYTE*)0x41b1d0 = 0x64;
+            g_gameCustomStreamRead = false;
+            return clump;
+        }
+        GameRwStreamClose(stream, 0);
+        *(BYTE*)0x41b1d0 = 0x64;
+        g_gameCustomStreamRead = false;
+    }
+    return 0;
 }
 
 // 0x000b1fc0
@@ -1831,20 +1844,20 @@ BOOL GameLoadObjectDff(const char* path, int model)
     void* stream = GameRwStreamOpen(2, 1, path);
     if (!stream)
         return FALSE;
-    BYTE* patch = (BYTE*)0x41b1d0;
-    UnFuck(patch, 1);
-    *patch = 0xc3;
+    UnFuck((void*)0x41b1d0, 1);
+    *(BYTE*)0x41b1d0 = 0xc3;
     g_gameCustomStreamRead = true;
-    if (!GameLoadAtomicStream(stream, model))
+    DWORD loaded = GameLoadAtomicStream(stream, model);
+    if (!loaded)
     {
         // Native failure leaves the stream open.
-        *patch = 0x64;
-        g_gameCustomStreamRead = false;
-        return FALSE;
+        *(BYTE*)0x41b1d0 = 0x64;
+        *(BYTE*)&g_gameCustomStreamRead = (BYTE)loaded;
+        return loaded;
     }
     GameRwStreamClose(stream, 0);
     GameSetModelField8(model, 0);
-    *patch = 0x64;
+    *(BYTE*)0x41b1d0 = 0x64;
     g_gameCustomStreamRead = false;
     return TRUE;
 }

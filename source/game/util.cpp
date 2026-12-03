@@ -401,7 +401,20 @@ CVector* GameTransformRwPoint(CVector* out, const CVector* point, const CMatrix*
 {
     if (g_gameVersion == 2)
         g_rwPointTransformBackend = (GameRwPointTransformBackend)0x7eddd0;
-    return g_rwPointTransformBackend(out, point, 1, matrix);
+    // clang-format off
+    __asm {
+        push matrix
+        push 1
+        push point
+        push out
+        mov edx,g_rwPointTransformBackend
+        call edx
+        pop edx
+        pop edx
+        pop edx
+        pop edx
+    }
+    // clang-format on
 }
 
 // Raw register-preserving native ABI; shared fields are existing arena views.

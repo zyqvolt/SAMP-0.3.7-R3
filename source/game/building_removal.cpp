@@ -31,7 +31,15 @@ void GameHideObjectEntity(void* entity)
 void GameHideBuildingEntity(void* entity)
 {
     if (entity)
-        GameHideObjectEntity(entity);
+    {
+        BYTE* object = static_cast<BYTE*>(entity);
+        const float z = *reinterpret_cast<float*>(object + 0x0c);
+        object[0x2f] = 1;
+        *reinterpret_cast<float*>(object + 0x0c) = z - g_buildingRemovalDrop;
+        BYTE* matrix = *reinterpret_cast<BYTE**>(object + 0x14);
+        if (matrix)
+            *reinterpret_cast<float*>(matrix + 0x38) -= g_buildingRemovalDrop;
+    }
 }
 
 // 0x0009d0c0

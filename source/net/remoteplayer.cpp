@@ -1524,7 +1524,7 @@ void CRemotePlayer::EnterVehicle(WORD id, BOOL passenger)
 {
     BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
     CVehiclePool* vehicles = *(CVehiclePool**)(pools + 0x0);
-    CVehicle* vehicle = vehicles->Get(id);
+    CVehicle* vehicle = id < 2000 && vehicles->m_bNotEmpty[id] ? vehicles->m_pObjects[id] : 0;
     CPed* ped = m_state.ped;
     if (!ped || !vehicle || ped->IsInVehicle())
         return;

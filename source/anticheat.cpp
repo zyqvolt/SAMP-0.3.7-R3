@@ -51,13 +51,15 @@ unsigned long g_clientD3D9ImageSize; // CheckDuplicateD3D9Dlls (legacy)
 // 0x0009d850
 DWORD* GameIntegrityVehicleArray()
 {
-    return **(DWORD***)0xb74494;
+    DWORD* volatile array = **(DWORD***)0xb74494;
+    return array;
 }
 
 // 0x0009d870
 DWORD* GameIntegrityPedArray()
 {
-    return **(DWORD***)0xb74490;
+    DWORD* volatile array = **(DWORD***)0xb74490;
+    return array;
 }
 
 // 0x0009d890

@@ -4056,8 +4056,10 @@ void GameDisablePedRemoteCall()
 {
     // GTA SA virtual address: five-byte call site; page remains writable.
     UnFuck((void*)0x5e92f4, 5);
-    *(DWORD*)0x5e92f4 = 0x90909090;
-    *(BYTE*)0x5e92f8 = 0x90;
+    BYTE* site = (BYTE*)0x5e92f4;
+    DWORD nops = 0x90909090;
+    memcpy(site, &nops, sizeof(nops));
+    memcpy(site + sizeof(nops), &nops, 1);
 }
 
 // R5 address to verify

@@ -185,19 +185,19 @@ extern "C" void __cdecl _CIasin();
 void GameQuaternionSlerp(GameQuaternion* out, const GameQuaternion* from, const GameQuaternion* to, float amount)
 {
     D3DXQUATERNION first, second, result;
-    memcpy(&first.w, &from->w, 4);
-    memcpy(&first.x, &from->x, 12);
-    memcpy(&second.w, &to->w, 4);
-    memcpy(&second.x, &to->x, 12);
+    first.w = from->w;
+    first.x = from->x;
+    first.y = from->y;
+    first.z = from->z;
+    second.w = to->w;
+    second.x = to->x;
+    second.y = to->y;
+    second.z = to->z;
     D3DXQuaternionSlerp(&result, &first, &second, amount);
-    // clang-format off
-    __asm {
-        mov eax,out
-        fld result.w
-        fstp dword ptr [eax]
-    }
-    // clang-format on
-    memcpy(&out->x, &result.x, 12);
+    *(volatile float*)&out->w = result.w;
+    out->x = result.x;
+    out->y = result.y;
+    out->z = result.z;
 }
 
 // Euler inputs are radians. Native FSIN/FCOS and mixed float/x87 intermediates

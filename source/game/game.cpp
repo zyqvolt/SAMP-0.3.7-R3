@@ -1516,17 +1516,24 @@ BOOL __stdcall GameHasModelInfoForObject(int model)
 // 0x000b6250
 DWORD __cdecl GameQueryModelVirtual2c(int model)
 {
-    if (!g_pGame || !GameGetModelInfo(model))
-        return 0;
-    void* info = GameGetModelInfo(model);
-    if (!info)
-        return 0;
-    DWORD result;
+    void* vtable;
+    void* info;
+    DWORD result = 0;
+    if (g_pGame && GameGetModelInfo(model))
+    {
+        info = GameGetModelInfo(model);
+        if (info)
+            goto query;
+    }
+    return 0;
+
+query:
+    vtable = *(void**)info;
     // clang-format off
     __asm {
+        mov edx,vtable
         mov ecx,info
-        mov edx,dword ptr [ecx]
-        call dword ptr [edx + 0x2c]
+        call dword ptr [edx+0x2c]
         mov result,eax
     }
     // clang-format on
@@ -1972,12 +1979,25 @@ DWORD CGame::CreateWeaponPickup(int model, int ammo, float x, float y, float z)
 // 0x000b41f0
 int __cdecl GameCameraSphereQuery(const void* sphere)
 {
-    void* camera = *(void**)0xc1703c;
+    void* camera;
+    DWORD address;
+    int result = 0;
+    camera = *(void**)0xc1703c;
     if (!camera)
-        return 0;
-    typedef int(__cdecl * Query)(void*, const void*);
-    Query query = (Query)(g_gameVersion == 1 ? 0x7ee2d0 : 0x7ee310);
-    return query(camera, sphere);
+        return result;
+    address = g_gameVersion == 1 ? 0x7ee2d0 : 0x7ee310;
+    // clang-format off
+    __asm {
+        push sphere
+        push camera
+        mov edx,address
+        call edx
+        pop edx
+        pop edx
+        mov result,eax
+    }
+    // clang-format on
+    return result;
 }
 
 // 0x000b65d0
