@@ -29,8 +29,10 @@ The first line prints the total matching bytes. **It must never go down.**
    (statement order, types, temporaries, inlining, loop shape, signedness, `if` vs `?:`, etc.).
 2. Work only in the files you were given. Struct/class layout lives in headers: a header change affects many
    functions, so rebuild everything (`R5_FULL=1 tools/progress/check.sh ...`) and run the full compare.
-3. Do not touch compiler options, `.vcproj` files, `tools/progress/` or submodules (`third-party/RakNet`, `zlib`,
-   `lzma`, `ttmath`).
+3. Do not touch compiler options, `.vcproj` files, `tools/progress/` or the `zlib`, `lzma`, `ttmath` submodules.
+   `third-party/RakNet` is our fork (github.com/zyqvolt/RakNet, branch `samp-r5`, the SA-MP client build of
+   RakNet): it may be edited like the client sources. Commit inside the submodule, push to the fork, then
+   commit the new submodule pointer in this repo.
 4. A "guessed original" with low similarity (< 0.5) may be the wrong function: check calls, constants and strings.
 5. Keep a note per function you finish or give up on (name, result, what changed / why it can't match yet).
 6. Typical causes of a mismatch: struct field offsets (header layout), argument/local order, `int` vs `BYTE`/`short`,
