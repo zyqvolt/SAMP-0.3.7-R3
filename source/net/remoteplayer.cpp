@@ -1386,9 +1386,3 @@ CPed* CRemotePlayer::GetPed()
 {
     return m_state.ped;
 }
-
-// R5 address to verify
-CVehicle* CRemotePlayer::GetVehicle()
-{
-    return m_state.vehicle;
-}

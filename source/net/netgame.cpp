@@ -152,7 +152,8 @@ CNetGame::CNetGame(const char* host, int port, const char* nickname, const char*
     RegisterRPCs(rakClient);
     RegisterScriptRPCs(rakClient);
     rakClient->SetPassword(password);
-    memset(mapIcons, 0, sizeof(mapIcons));
+    for (size_t icon = 0; icon != sizeof(mapIcons) / sizeof(mapIcons[0]); ++icon)
+        mapIcons[icon] = 0;
     g_pGame->EnableClock(false);
     g_pGame->EnableZoneDisplaying(0);
     settings->deathDropMoney = 0;
@@ -312,7 +313,7 @@ void CNetGame::Packet_AuthKey(Packet* packet)
     if (state < 1 || state > 6)
         return;
     BYTE length = 0;
-    char challenge[260], response[256];
+    char response[260], challenge[260];
     input.ReadBits(&packetId, 8, true);
     input.ReadBits(&length, 8, true);
     input.Read(challenge, length);
@@ -320,8 +321,7 @@ void CNetGame::Packet_AuthKey(Packet* packet)
     NetGenerateAuthKey(response, challenge);
     BYTE responseLength = (BYTE)strlen(response);
     RakNet::BitStream output;
-    packetId = 12;
-    output.Write(packetId);
+    output.Write((BYTE)12);
     output.Write(responseLength);
     output.Write(response, responseLength);
     rakClient->Send(&output, (PacketPriority)0, (PacketReliability)8, 0);

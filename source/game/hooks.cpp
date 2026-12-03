@@ -5529,7 +5529,11 @@ __declspec(naked) void GameHookProcessPedControl()
         }
         memcpy((void*)0x6884c4, g_hookPedRestoreA, 6);
         memcpy((void*)0x688200, g_hookPedRestoreB, 6);
-        ((void(__fastcall*)(void*, void*))0x60ea90)((void*)g_hookCameraPed, 0);
+        // clang-format off
+        __asm mov ecx, g_hookCameraPed
+        __asm mov edx, 0x60ea90
+        __asm call edx
+        // clang-format on
         memset((void*)0x6884c4, 0x90, 6);
         memset((void*)0x688200, 0x90, 6);
     }

@@ -68,8 +68,6 @@ public:
     BYTE GetTeam();
     // R5 address to verify
     CPed* GetPed();
-    // R5 address to verify
-    CVehicle* GetVehicle();
 
     // R5 address to verify
     BYTE GetState();
