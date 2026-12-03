@@ -340,25 +340,25 @@ WORD CVehiclePool::FindNearestToLocalPlayer()
 // 0x0001ec70
 WORD CVehiclePool::FindNearestToPoint(float x, float y, float z)
 {
-    WORD selected = 0xffff;
     float best = 20000.0f;
-    if (m_nLargestId < 0)
-        return selected;
+    WORD selected = 0xffff;
     WORD id = 0;
-    do
+    if (m_nLargestId >= 0)
     {
-        if (m_bNotEmpty[id] && stateBD14[id])
+        do
         {
-            CVehicle* vehicle = m_pObjects[id];
-            float distance = vehicle->GetDistanceToPoint(x, y, z);
-            if (distance < best)
+            if (m_bNotEmpty[id] && stateBD14[id])
             {
-                best = distance;
-                selected = id;
+                float distance = m_pObjects[id]->GetDistanceToPoint(x, y, z);
+                if (distance < best)
+                {
+                    best = distance;
+                    selected = id;
+                }
             }
         }
+        while ((int)(WORD)++id <= m_nLargestId);
     }
-    while ((int)(WORD)++id <= m_nLargestId);
     return selected;
 }
 // 0x0001ed10
