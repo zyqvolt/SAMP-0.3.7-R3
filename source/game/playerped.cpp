@@ -3722,10 +3722,10 @@ void CPed::GiveWeapon(int weapon, int ammo)
     // clang-format off
     // GTA SA virtual address: backend GiveWeapon(weapon,ammo,1), thiscall.
     __asm {
+        mov ecx,ped
         push 1
         push ammo
         push weapon
-        mov ecx,ped
         mov edx,5e6080h
         call edx
     }
