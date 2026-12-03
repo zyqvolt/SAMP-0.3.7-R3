@@ -1783,7 +1783,7 @@ extern "C" void __cdecl _CIasin();
 // R5 address to verify
 float GameAsin(float value)
 {
-    return (float)asin(value);
+    return asinf(value);
 }
 
 // Raw GTA backend, sequential position publication and live matrix reloads.
