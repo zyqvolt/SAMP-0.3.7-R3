@@ -17,15 +17,15 @@ const char g_spawnVersionText[] = "SA-MP 0.3.7-R5";
 SpawnScreenVertex::SpawnScreenVertex() {}
 
 // R5 address to verify
-SpawnScreenVertex::SpawnScreenVertex(const CVector& position, float w, DWORD color, float tu, float tv)
+SpawnScreenVertex::SpawnScreenVertex(const D3DXVECTOR3& position, float w, DWORD color, float tu, float tv)
 {
-    memcpy(&x, &position.x, 4);
-    memcpy(&y, &position.y, 4);
-    memcpy(&z, &position.z, 4);
-    memcpy(&rhw, &w, 4);
+    x = position.x;
+    y = position.y;
+    z = position.z;
+    rhw = w;
     this->color = color;
-    memcpy(&u, &tu, 4);
-    memcpy(&v, &tv, 4);
+    u = tu;
+    v = tv;
 }
 
 // 0x00070f30
@@ -50,47 +50,22 @@ void CSpawnScreen::Draw()
     if (!fonts || !spawnText)
         return;
     FontSize measured = fonts->GetTextScreenSize(spawnText, 0);
-    // GTA SA virtual address: screen height 0x00C17048. Integer arithmetic wraps.
-    LONG bottom = (LONG)(*(DWORD*)0xc17048 - 30), top = (LONG)((DWORD)bottom - (DWORD)measured.cy);
-    RECT textRect = {20, top, (LONG)(20u + (DWORD)measured.cx), bottom};
+    // GTA SA virtual address: screen height 0x00C17048.
+    LONG bottom = *(int*)0xc17048 - 30;
+    LONG top = bottom - measured.cy;
+    RECT textRect = {20, top, measured.cx + 20, bottom};
     fonts->DrawText(0, spawnText, textRect, 0xffffffff, TRUE);
-    int imageTop = (int)((DWORD)top - 103), imageBottom = (int)((DWORD)imageTop + 73);
+    int imageTop = top - 103;
+    int imageBottom = imageTop + 73;
     if (texture)
     {
         SpawnScreenVertex vertices[4];
-        float topY, bottomY;
-        // clang-format off
-        __asm {
-            fild imageTop
-            fsub g_textDrawHalf
-            fild imageBottom
-            fadd g_textDrawHalf
-            fstp bottomY
-            fstp topY
-        }
-        // clang-format on
-        for (int i = 0; i < 4; ++i)
-        {
-            vertices[i].z = 0.1f;
-            vertices[i].rhw = 1.0f;
-            vertices[i].color = 0xffffffff;
-        }
-        vertices[0].x = 19.5f;
-        vertices[0].y = bottomY;
-        vertices[0].u = 0;
-        vertices[0].v = 1;
-        vertices[1].x = 19.5f;
-        vertices[1].y = topY;
-        vertices[1].u = 0;
-        vertices[1].v = 0;
-        vertices[2].x = 205.5f;
-        vertices[2].y = bottomY;
-        vertices[2].u = 1;
-        vertices[2].v = 1;
-        vertices[3].x = 205.5f;
-        vertices[3].y = topY;
-        vertices[3].u = 1;
-        vertices[3].v = 0;
+        float topY = imageTop - g_textDrawHalf;
+        float bottomY = imageBottom + g_textDrawHalf;
+        vertices[0] = SpawnScreenVertex(D3DXVECTOR3(19.5f, bottomY, 0.1f), 1.0f, 0xffffffff, 0.0f, 1.0f);
+        vertices[1] = SpawnScreenVertex(D3DXVECTOR3(19.5f, topY, 0.1f), 1.0f, 0xffffffff, 0.0f, 0.0f);
+        vertices[2] = SpawnScreenVertex(D3DXVECTOR3(205.5f, bottomY, 0.1f), 1.0f, 0xffffffff, 1.0f, 1.0f);
+        vertices[3] = SpawnScreenVertex(D3DXVECTOR3(205.5f, topY, 0.1f), 1.0f, 0xffffffff, 1.0f, 0.0f);
         states[0]->Capture();
         states[1]->Apply();
         device->SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);

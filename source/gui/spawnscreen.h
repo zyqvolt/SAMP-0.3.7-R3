@@ -19,7 +19,7 @@ struct SpawnScreenVertex
     SpawnScreenVertex();
     // Copies raw float words, including NaN payloads.
     // R5 address to verify
-    SpawnScreenVertex(const CVector& position, float w, DWORD color, float tu, float tv);
+    SpawnScreenVertex(const D3DXVECTOR3& position, float w, DWORD color, float tu, float tv);
 };
 class CSpawnScreen
 {
