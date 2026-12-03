@@ -592,12 +592,15 @@ void CVehicle::EnableLights(BYTE enabled)
 // 0x000b7eb0
 BYTE CVehicle::GetBackendLightsDisabledFlag()
 {
-    if (!m_pGameVehicle)
+    // GTA SA CVehicle flags byte at +0x4a8, bit 3 (lights disabled)
+    struct VehicleFlags4a8
+    {
+        BYTE low : 3;
+        BYTE lightsDisabled : 1;
+    };
+    if (!m_pGameVehicle || !GamePoolVehicleGetAt(m_nHandle))
         return 1;
-    BYTE disabled = 1;
-    if (GamePoolVehicleGetAt(m_nHandle))
-        disabled = ((BYTE*)m_pGameVehicle)[0x4a8] >> 3 & 1;
-    return disabled;
+    return ((VehicleFlags4a8*)((BYTE*)m_pGameVehicle + 0x4a8))->lightsDisabled;
 }
 
 // 0x000b80b0
@@ -1093,18 +1096,19 @@ void __stdcall GameRemoveDriverByState598(void* vehicle)
 {
     if (!vehicle)
         return;
-    void* driver = *(void**)((BYTE*)vehicle + 0x460);
-    if (!driver)
+    void* ped = *(void**)((BYTE*)vehicle + 0x460);
+    if (!ped)
         return;
-    DWORD state = *(DWORD*)((BYTE*)driver + 0x598);
+    DWORD state = *(DWORD*)((BYTE*)ped + 0x598);
     if (!state || state == 1)
         return;
+    void* driver = ped;
     // clang-format off
     __asm {
         mov ecx,driver
-        mov eax,dword ptr [ecx]
+        mov ebx,dword ptr [ecx]
         push 1
-        call dword ptr [eax]
+        call dword ptr [ebx]
     }
     // clang-format on
     *(void**)((BYTE*)vehicle + 0x460) = 0;
