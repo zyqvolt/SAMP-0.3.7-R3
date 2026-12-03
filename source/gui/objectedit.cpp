@@ -61,15 +61,8 @@ WORD CObjectEdit::GetObjectId()
     return objectId;
 }
 
-static inline CNetGame* GetObjectEditNetGame()
-{
-    return (CNetGame*)g_pNetGame;
-}
-
-static inline CObjectPool* GetObjectEditPool(CNetGame* game)
-{
-    return game->pools->objects;
-}
+#define GetObjectEditNetGame() ((CNetGame*)g_pNetGame)
+#define GetObjectEditPool(game) ((game)->pools->objects)
 
 // 0x00073550
 BOOL CObjectEdit::MsgProc(UINT message, WPARAM, LPARAM)
