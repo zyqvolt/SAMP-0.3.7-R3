@@ -1612,22 +1612,6 @@ DWORD __cdecl GameReadPedModelTable24(int model)
     return *(DWORD*)(*(BYTE**)GameGetModelInfo(model) + 0x24);
 }
 
-// Preserve the second lookup: its result is deliberately not null-checked again.
-// 0x000b63b0
-float __cdecl GameSetModelCollisionRadius(int model, float radius)
-{
-    if (GameGetModelInfo(model))
-    {
-        BYTE* info = (BYTE*)GameGetModelInfo(model);
-        BYTE* collision = *(BYTE**)(info + 0x14);
-        if (collision)
-        {
-            *(float*)(collision + 0x24) = radius;
-            return radius;
-        }
-    }
-    return g_objectScaleLowerBound;
-}
 
 // Publish one raw DWORD at a time, preserving alias order and NaN payload bits.
 // CColModel* of a model (CBaseModelInfo +0x14); no null check, as in the native.
@@ -1641,6 +1625,18 @@ static inline DWORD GetModelColModel(int model)
     _asm mov result, edx
     // clang-format on
     return result;
+}
+
+// 0x000b63b0
+float __cdecl GameSetModelCollisionRadius(int model, float radius)
+{
+    if (!GameGetModelInfo(model))
+        return g_objectScaleLowerBound;
+    BYTE* collision = (BYTE*)GetModelColModel(model);
+    if (!collision)
+        return g_objectScaleLowerBound;
+    *(float*)(collision + 0x24) = radius;
+    return radius;
 }
 
 // 0x000b6410
