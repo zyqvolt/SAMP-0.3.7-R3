@@ -6,7 +6,7 @@ on every push to `0.3.7-R5`).
 
 | Script | What it does |
 | --- | --- |
-| `setup-toolchain.sh <dir>` | Downloads and unpacks VC++ .NET 2003, Platform SDK Feb 2003 and DirectX SDK Apr 2005 (MD5-checked, nothing is installed). |
+| `setup-toolchain.sh <dir>` | Downloads and unpacks VC++ .NET 2003, Platform SDK Feb 2003, DirectX SDK Apr 2005 and VC++ 6.0 SP6 (for Detours) (MD5-checked, nothing is installed). |
 | `get-original.sh <dir>` | Unpacks the original R5 `samp.dll` from the R5-2 installer with 7-Zip (SHA-256 checked, never run). |
 | `build.py <repo> <toolchain>` | Builds `sa-mp.sln` Release with the same cl/lib/link options as the `.vcproj` files, under Wine. Writes `samp.dll`, `samp.map`, `samp.pdb`. |
 | `compare.py <original> <built> <map>` | Finds each rebuilt function's bytes in the original `.text` and writes the decompilati.onl report. |

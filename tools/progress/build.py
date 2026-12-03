@@ -30,7 +30,14 @@ ENV["LIB"] = ";".join(win(p) for p in (f"{VS}/Vc7/lib", f"{TOOLS}/sdk/lib", f"{D
 DX_DIR = r"C:\Program Files (x86)\Microsoft DirectX 9.0 SDK (April 2005)"
 
 
-def run(tool, args, cwd):
+# Detours 1.5 was linked into R5 as a prebuilt VC6 SP6 library (Rich header: Utc12 C++ build 9782).
+# When <tools>/vc6 exists (VC6 RTM + SP6 cl/c1/c1xx + processor-pack c2), Detours is compiled with it.
+VC6 = os.path.join(TOOLS, "vc6")
+VC6_PROJECTS = {"detours"} if os.path.isdir(VC6) else set()
+ENV6 = dict(ENV, INCLUDE=win(f"{VC6}/Include"), LIB=win(f"{VC6}/Lib"))
+
+
+def run(tool, args, cwd, vc6=False):
     if tool == "rc":  # rc.exe takes no response file
         p = subprocess.run(["wine", f"{VS}/Vc7/bin/rc.exe"] + args, cwd=cwd, env=ENV,
                            capture_output=True, text=True, errors="replace")
@@ -40,8 +47,9 @@ def run(tool, args, cwd):
     rsp = os.path.join(cwd, f"_{tool}.rsp")
     with open(rsp, "w", encoding="cp1252", newline="\r\n") as f:
         f.write("\n".join(args) + "\n")
-    p = subprocess.run(["wine", f"{VS}/Vc7/bin/{tool}.exe", "@" + os.path.basename(rsp)],
-                       cwd=cwd, env=ENV, capture_output=True, text=True, errors="replace")
+    exe = f"{VC6}/Bin/{tool}.exe" if vc6 else f"{VS}/Vc7/bin/{tool}.exe"
+    p = subprocess.run(["wine", exe, "@" + os.path.basename(rsp)],
+                       cwd=cwd, env=ENV6 if vc6 else ENV, capture_output=True, text=True, errors="replace")
     os.remove(rsp)
     out = p.stdout + p.stderr
     errors = [l for l in out.splitlines() if " error " in l or "fatal error" in l]
@@ -148,9 +156,12 @@ def project(path):
     todo = {k: [f for f in v if stale(f)] for k, v in groups.items()}
     count = sum(len(v) for v in todo.values())
     print(f"[{name}] compiling {count} of {len(objs)} files", flush=True)
+    if name in VC6_PROJECTS and count:  # VC6 cannot reuse a VC7-format program database
+        for f in os.listdir(intdir) if os.path.isdir(intdir) else []:
+            if f.endswith((".pdb", ".idb")): os.remove(os.path.join(intdir, f))
     for flags, files in todo.items():
         if files:
-            run("cl", list(flags) + ['/Fo"' + win(intdir) + '\\\\"'] + files, pdir)
+            run("cl", list(flags) + ['/Fo"' + win(intdir) + '\\\\"'] + files, pdir, vc6=name in VC6_PROJECTS)
     if count == 0 and cfg.get("ConfigurationType") == "4" and \
             os.path.exists(expand(tools["VCLibrarianTool"]["OutputFile"], name, intdir, outdir)):
         return
