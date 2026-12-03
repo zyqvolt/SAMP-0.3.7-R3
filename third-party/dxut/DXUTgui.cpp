@@ -1099,7 +1099,7 @@ HRESULT CDXUTDialog::InitControl( CDXUTControl* pControl )
 
 
 //--------------------------------------------------------------------------------------
-HRESULT CDXUTDialog::AddControl( CDXUTControl* pControl )
+__declspec(noinline) HRESULT CDXUTDialog::AddControl( CDXUTControl* pControl )
 {
     HRESULT hr = S_OK;
 
@@ -1500,7 +1500,8 @@ void CDXUTDialog::FocusDefaultControl()
         if( pControl->m_bIsDefault )
         {
             // Remove focus from the current control
-            ClearFocus();
+            void (*clearFocus)() = &CDXUTDialog::ClearFocus;
+            clearFocus();
 
             // Give focus to the default control
             s_pControlFocus = pControl;
@@ -1560,7 +1561,7 @@ bool CDXUTDialog::OnCycleFocus( bool bForward )
 //--------------------------------------------------------------------------------------
 
 //--------------------------------------------------------------------------------------
-CDXUTControl::CDXUTControl( CDXUTDialog *pDialog )
+__declspec(noinline) CDXUTControl::CDXUTControl( CDXUTDialog *pDialog )
 {
     m_Type = DXUT_CONTROL_BUTTON;
     m_pDialog = pDialog;
@@ -1585,6 +1586,8 @@ CDXUTControl::CDXUTControl( CDXUTDialog *pDialog )
 }
 
 
+
+template __declspec(noinline) HRESULT CGrowableArray<CDXUTElement*>::SetSize(int);
 
 CDXUTControl::~CDXUTControl()
 {
@@ -1899,7 +1902,7 @@ void CDXUTButton::Render( IDirect3DDevice9* pd3dDevice, float fElapsedTime )
 //--------------------------------------------------------------------------------------
 
 //--------------------------------------------------------------------------------------
-CDXUTCheckBox::CDXUTCheckBox( CDXUTDialog *pDialog )
+__declspec(noinline) CDXUTCheckBox::CDXUTCheckBox( CDXUTDialog *pDialog )
 {
     m_Type = DXUT_CONTROL_CHECKBOX;
     m_pDialog = pDialog;
@@ -2067,7 +2070,7 @@ void CDXUTCheckBox::Render( IDirect3DDevice9* pd3dDevice, float fElapsedTime )
 //--------------------------------------------------------------------------------------
 
 //--------------------------------------------------------------------------------------
-CDXUTRadioButton::CDXUTRadioButton( CDXUTDialog *pDialog )
+__declspec(noinline) CDXUTRadioButton::CDXUTRadioButton( CDXUTDialog *pDialog )
 {
     m_Type = DXUT_CONTROL_RADIOBUTTON;
     m_pDialog = pDialog;
@@ -2201,6 +2204,8 @@ CDXUTComboBox::CDXUTComboBox( CDXUTDialog *pDialog ) :
 
 
 //--------------------------------------------------------------------------------------
+template __declspec(noinline) HRESULT CGrowableArray<DXUTComboBoxItem*>::SetSize(int);
+
 CDXUTComboBox::~CDXUTComboBox()
 {
     RemoveAllItems();
@@ -2718,6 +2723,8 @@ HRESULT CDXUTComboBox::AddItem( const CHAR* strText, void* pData )
 
 
 //--------------------------------------------------------------------------------------
+template __declspec(noinline) HRESULT CGrowableArray<DXUTComboBoxItem*>::Remove(int);
+
 void CDXUTComboBox::RemoveItem( UINT index )
 {
     DXUTComboBoxItem* pItem = m_Items.GetAt( index );
@@ -3146,7 +3153,7 @@ CDXUTScrollBar::CDXUTScrollBar( CDXUTDialog *pDialog )
 
 
 //--------------------------------------------------------------------------------------
-CDXUTScrollBar::~CDXUTScrollBar()
+__declspec(noinline) CDXUTScrollBar::~CDXUTScrollBar()
 {
 }
 
@@ -3450,7 +3457,7 @@ void CDXUTScrollBar::Render( IDirect3DDevice9* pd3dDevice, float fElapsedTime )
 
 
 //--------------------------------------------------------------------------------------
-void CDXUTScrollBar::SetTrackRange( int nStart, int nEnd )
+__declspec(noinline) void CDXUTScrollBar::SetTrackRange( int nStart, int nEnd )
 {
     m_nStart = nStart; m_nEnd = nEnd;
     Cap();
@@ -4898,7 +4905,7 @@ CDXUTIMEEditBox::~CDXUTIMEEditBox()
 
 
 //--------------------------------------------------------------------------------------
-void CDXUTIMEEditBox::SendKey( BYTE nVirtKey )
+__declspec(noinline) void CDXUTIMEEditBox::SendKey( BYTE nVirtKey )
 {
     keybd_event( nVirtKey, 0, 0,               0 );
     keybd_event( nVirtKey, 0, KEYEVENTF_KEYUP, 0 );
@@ -5766,12 +5773,14 @@ bool CDXUTIMEEditBox::HandleMouse( UINT uMsg, POINT pt, WPARAM wParam, LPARAM lP
                 // Now generate keypress events to move the comp string cursor
                 // to the click point.  First, if the candidate window is displayed,
                 // send Esc to close it.
-                HIMC hImc = _ImmGetContext((*(HWND*)0x00c97c1c) );
+                HWND window = *(HWND*)0x00c97c1c;
+                HIMC hImc = _ImmGetContext(window);
                 if( !hImc )
                     return true;
 
                 _ImmNotifyIME( hImc, NI_CLOSECANDIDATE, 0, 0 );
-                _ImmReleaseContext((*(HWND*)0x00c97c1c), hImc );
+                window = *(HWND*)0x00c97c1c;
+                _ImmReleaseContext(window, hImc);
 
                 switch( GetPrimaryLanguage() )
                 {
@@ -6817,7 +6826,7 @@ HRESULT CUniBuffer::Analyse()
 
 
 //--------------------------------------------------------------------------------------
-CUniBuffer::CUniBuffer( int nInitialSize )
+__declspec(noinline) CUniBuffer::CUniBuffer( int nInitialSize )
 {
     CUniBuffer::Initialize();  // ensure static vars are properly init'ed first
 
@@ -6835,7 +6844,7 @@ CUniBuffer::CUniBuffer( int nInitialSize )
 
 
 //--------------------------------------------------------------------------------------
-CUniBuffer::~CUniBuffer()
+__declspec(noinline) CUniBuffer::~CUniBuffer()
 {
     delete[] m_pwszBuffer;
     if( m_Analysis )
@@ -6855,7 +6864,7 @@ WCHAR& CUniBuffer::operator[]( int n )  // No param checking
 
 
 //--------------------------------------------------------------------------------------
-void CUniBuffer::Clear()
+__declspec(noinline) void CUniBuffer::Clear()
 {
     *m_pwszBuffer = L'\0';
     m_bAnalyseRequired = true;
@@ -7004,7 +7013,7 @@ bool CUniBuffer::SetText(const char* text)
 {
     if (lstrlenA(text) > 1024)
         return false;
-    wchar_t converted[2048];
+    wchar_t converted[2050];
     InputBufferAnsiToWide(text, converted, 2048);
     SetText(converted); // Native ignores wide SetText's result.
     return true;
@@ -7036,7 +7045,7 @@ bool CUniBuffer::SetText( LPCWSTR wszText )
 
 
 //--------------------------------------------------------------------------------------
-HRESULT CUniBuffer::CPtoX( int nCP, BOOL bTrail, int *pX )
+__declspec(noinline) HRESULT CUniBuffer::CPtoX( int nCP, BOOL bTrail, int *pX )
 {
     assert( pX );
     *pX = 0;  // Default
@@ -7286,7 +7295,7 @@ void DXUTBlendColor::Blend( UINT iState, float fElapsedTime, float fRate )
 
 
 //--------------------------------------------------------------------------------------
-void CDXUTElement::SetTexture( UINT iTexture, RECT* prcTexture, D3DCOLOR defaultTextureColor )
+__declspec(noinline) void CDXUTElement::SetTexture( UINT iTexture, RECT* prcTexture, D3DCOLOR defaultTextureColor )
 {
     this->iTexture = iTexture;
     
@@ -7300,7 +7309,7 @@ void CDXUTElement::SetTexture( UINT iTexture, RECT* prcTexture, D3DCOLOR default
     
 
 //--------------------------------------------------------------------------------------
-void CDXUTElement::SetFont( UINT iFont, D3DCOLOR defaultFontColor, DWORD dwTextFormat )
+__declspec(noinline) void CDXUTElement::SetFont( UINT iFont, D3DCOLOR defaultFontColor, DWORD dwTextFormat )
 {
     this->iFont = iFont;
     this->dwTextFormat = dwTextFormat;
@@ -7545,7 +7554,7 @@ HRESULT CDXUTDialogResourceManager::CreateTexture(UINT iTexture)
 #include "dxstdafx.h"
 #include "render/fontrender.h"
 
-void CDXUTDialog::InitFont()
+__declspec(noinline) void CDXUTDialog::InitFont()
 {
     int height = FontGetDialogHeight();
     int weight = FontGetWeight();
@@ -7945,6 +7954,8 @@ CDXUTListBoxDL::CDXUTListBoxDL(CDXUTDialog* parent) : CDXUTControl(0), scrollBar
     margin = 5;
     columnWidths[0] = columnWidths[1] = columnWidths[2] = 0;
 }
+
+template __declspec(noinline) HRESULT CGrowableArray<DXUTListBoxItemDL*>::SetSize(int);
 
 CDXUTListBoxDL::~CDXUTListBoxDL()
 {
