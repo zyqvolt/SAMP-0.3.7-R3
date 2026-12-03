@@ -102,5 +102,13 @@ The first line of the full compare is the total. **It must never go down** in yo
    `unsigned char* rpcData = parameters->input; int rpcBits = parameters->numberOfBitsOfData;
    RakNet::BitStream stream((char*)rpcData, rpcBits / 8 + 1, false);`.
 5. **Types:** GTA model ids at `+0x22` are `WORD` (movzx). `bool` returns compiled as `mov al, 1`.
-6. **Structs** were carried over from R3/DL in several places; R5 layouts are documented by `STATIC_ASSERT`s in
+6. **Small inline helpers shape the layout.** When R5 puts the `return 0` block right after the checks and the last
+   test jumps *forward* to the work, or keeps a loop-invariant test inside a non-rotated loop, the original called a
+   small `inline` helper (SA-MP style `IsModelLoaded`, `IsValidModel`, `IsPedModel`). Write the helper
+   (`static inline`, and remember `/Ob1` files only inline what is marked `inline`).
+   Plain `goto` rewrites or swapped conditions don't reproduce it.
+7. **Output through a pointer:** if R5 passes `&param` as an out-argument but keeps using the parameter's value from a
+   register, the original used a separate local (`DWORD handle; f(..., &handle); return handle;`), which the compiler
+   placed in the dead parameter's stack slot. Taking `&param` yourself forces memory reloads.
+8. **Structs** were carried over from R3/DL in several places; R5 layouts are documented by `STATIC_ASSERT`s in
    the headers. If an offset disagrees with R5 in many functions, report it instead of working around it.
