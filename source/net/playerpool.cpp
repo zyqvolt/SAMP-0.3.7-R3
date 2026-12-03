@@ -109,44 +109,18 @@ WORD CPlayerPool::FindInRay(float maxCameraDistance, const CVector* origin, cons
         CPed* ped = remote->m_state.ped;
         if (!ped || !ped->DoesExist())
             continue;
-        BYTE nearer;
-        // clang-format off
-        __asm {
-            mov ecx,ped
-            call CEntity::GetDistanceToCamera
-            fcomp maxCameraDistance
-            fnstsw ax
-            test ah,5
-            setnp nearer
-        }
-        // clang-format on
-        if (!nearer) continue;
+        if (!(ped->GetDistanceToCamera() < maxCameraDistance))
+            continue;
         CVector centre;
         ped->GetBoundCentre(&centre);
         if (!GameTestEntityLineSphere(&from.point, &to.point, ped->m_pGameEntity, &centre, 1.5f, 1))
             continue;
-        // clang-format off
-        __asm {
-            mov eax,origin
-            push dword ptr [eax+8]
-            push dword ptr [eax+4]
-            push dword ptr [eax]
-            mov ecx,ped
-            call CEntity::GetDistanceToPoint
-            fcom closest
-            fnstsw ax
-            test ah,5
-            jp player_ray_not_closer
-            fstp closest
-            mov nearer,1
-            jmp player_ray_distance_done
-        player_ray_not_closer:
-            fstp st(0)
-            mov nearer,0
-        player_ray_distance_done:
+        float distance = ped->GetDistanceToPoint(origin->x, origin->y, origin->z);
+        if (distance < closest)
+        {
+            closest = distance;
+            selected = (WORD)i;
         }
-        // clang-format on
-        if (nearer) selected = (WORD)i;
     }
     return selected;
 }
@@ -534,25 +508,27 @@ void CPlayerPool::SetPing(WORD id, DWORD value)
 DWORD GetCachedActivePlayerCount()
 {
     CPlayerPool* pool = ((CNetGame*)g_pNetGame)->pools->players;
-    if (g_activePlayerCountCountdown)
+    DWORD countdown = g_activePlayerCountCountdown;
+    WORD id = 0;
+    if (countdown)
     {
-        --g_activePlayerCountCountdown;
+        g_activePlayerCountCountdown = countdown - 1;
         return g_cachedActivePlayerCount;
     }
-    g_activePlayerCountCountdown = 30;
-    g_cachedActivePlayerCount = 0;
-    if (!pool)
-        return 0;
-    int largest = pool->largestId;
     DWORD count = 0;
-    for (WORD id = 0; (int)id <= largest; ++id)
+    g_activePlayerCountCountdown = 30;
+    g_cachedActivePlayerCount = count;
+    if (!pool)
+        return count;
+    int largest = pool->largestId;
+    for (; (int)id <= largest; ++id)
     {
         if (id < 1004 && pool->connected[id])
         {
             CPlayerInfo* info = pool->players[id];
             CRemotePlayer* remote = info ? info->remote : 0;
             // The native body deliberately has no null-remote guard here.
-            if (*(void**)((BYTE*)remote + 0x1dd) && remote->GetState())
+            if (*(void**)((BYTE*)remote + 0x1dd) && remote->m_state.playerState)
                 g_cachedActivePlayerCount = ++count;
         }
     }

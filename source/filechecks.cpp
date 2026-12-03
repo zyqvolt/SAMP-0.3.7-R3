@@ -39,38 +39,49 @@ void ArchiveNameSha1::Reset()
 void ArchiveNameSha1::ProcessBlock()
 {
     DWORD words[80];
-    for (int i = 0; i < 16; i++)
-        words[i] = ((DWORD)block[i * 4] << 24) | ((DWORD)block[i * 4 + 1] << 16) | ((DWORD)block[i * 4 + 2] << 8) | block[i * 4 + 3];
+    for (int i = 0; i < 16; ++i)
+    {
+        const BYTE* word = block + i * 4;
+        DWORD value = ((DWORD)word[0] << 8) | word[1];
+        value = (value << 8) | word[2];
+        words[i] = (value << 8) | word[3];
+    }
     for (int j = 16; j < 80; j++)
     {
-        DWORD value = words[j - 3] ^ words[j - 8] ^ words[j - 14] ^ words[j - 16];
-        words[j] = (value << 1) | (value >> 31);
+        DWORD value = words[j - 16] ^ words[j - 3] ^ words[j - 14] ^ words[j - 8];
+        words[j] = (value >> 31) | (value << 1);
     }
     DWORD a = state[0], b = state[1], c = state[2], d = state[3], e = state[4];
-    for (int round = 0; round < 80; round++)
+    for (int round = 0; round < 20; ++round)
     {
-        DWORD f, k;
-        if (round < 20)
-        {
-            f = (b & c) | (~b & d);
-            k = 0x5a827999;
-        }
-        else if (round < 40)
-        {
-            f = b ^ c ^ d;
-            k = 0x6ed9eba1;
-        }
-        else if (round < 60)
-        {
-            f = (b & c) | (b & d) | (c & d);
-            k = 0x8f1bbcdc;
-        }
-        else
-        {
-            f = b ^ c ^ d;
-            k = 0xca62c1d6;
-        }
-        DWORD next = ((a << 5) | (a >> 27)) + f + e + words[round] + k;
+        DWORD next = ((a << 5) | (a >> 27)) + ((b & c) | (~b & d)) + e + words[round] + 0x5a827999;
+        e = d;
+        d = c;
+        c = (b << 30) | (b >> 2);
+        b = a;
+        a = next;
+    }
+    for (int round = 20; round < 40; ++round)
+    {
+        DWORD next = ((a << 5) | (a >> 27)) + (b ^ c ^ d) + e + words[round] + 0x6ed9eba1;
+        e = d;
+        d = c;
+        c = (b << 30) | (b >> 2);
+        b = a;
+        a = next;
+    }
+    for (int round = 40; round < 60; ++round)
+    {
+        DWORD next = ((a << 5) | (a >> 27)) + ((b & c) | (b & d) | (c & d)) + e + words[round] + 0x8f1bbcdc;
+        e = d;
+        d = c;
+        c = (b << 30) | (b >> 2);
+        b = a;
+        a = next;
+    }
+    for (int round = 60; round < 80; ++round)
+    {
+        DWORD next = ((a << 5) | (a >> 27)) + (b ^ c ^ d) + e + words[round] + 0xca62c1d6;
         e = d;
         d = c;
         c = (b << 30) | (b >> 2);

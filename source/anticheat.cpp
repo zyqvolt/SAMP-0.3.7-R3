@@ -49,21 +49,23 @@ unsigned long g_clientD3D9BaseEncoded; // CheckDuplicateD3D9Dlls (legacy)
 unsigned long g_clientD3D9ImageSize; // CheckDuplicateD3D9Dlls (legacy)
 
 // 0x0009d850
-DWORD* GameIntegrityVehicleArray()
+__declspec(noinline) DWORD* GameIntegrityVehicleArray()
 {
-    DWORD* volatile array = **(DWORD***)0xb74494;
+    DWORD** entries = *(DWORD** volatile*)0xb74494;
+    DWORD* volatile array = *entries;
     return array;
 }
 
 // 0x0009d870
-DWORD* GameIntegrityPedArray()
+__declspec(noinline) DWORD* GameIntegrityPedArray()
 {
-    DWORD* volatile array = **(DWORD***)0xb74490;
+    DWORD** entries = *(DWORD** volatile*)0xb74490;
+    DWORD* volatile array = *entries;
     return array;
 }
 
 // 0x0009d890
-DWORD GameIntegrityXor(const DWORD* data, DWORD count)
+__declspec(noinline) DWORD GameIntegrityXor(const DWORD* data, DWORD count)
 {
     DWORD value = 0;
     for (DWORD i = 0; i != count; ++i)
@@ -76,46 +78,50 @@ void GameDeviceIntegrityCycle()
 {
     DWORD vehicles = 0, peds = 0;
     DWORD* data;
-    if (g_integrityPending)
+    if (!g_integrityPending)
     {
         data = GameIntegrityVehicleArray();
         if (data)
-            vehicles = GameIntegrityXor(data, 2000);
+            g_integrityVehicleChecksum = GameIntegrityXor(data, 2000);
+        else
+            g_integrityVehicleChecksum = 0;
         data = GameIntegrityPedArray();
         if (data)
-            peds = GameIntegrityXor(data, 500);
-        if (g_integrityVehicleChecksum)
-        {
-            if (g_integrityVehicleChecksum != vehicles)
-            {
-                ++g_clientIntegrityFailures;
-                if (GameIntegrityMismatch(12, 1, 6, 12, 17, 2, 50) != 69)
-                    exit(0);
-            }
-            if (!g_integritySuppressCount)
-                ++g_integrityComparisons;
-        }
-        if (g_integrityPedChecksum)
-        {
-            if (g_integrityPedChecksum != peds)
-            {
-                ++g_clientIntegrityFailures;
-                if (GameIntegrityMismatch(11, 1, 6, 12, 17, 2, 50) != 69)
-                    exit(0);
-            }
-            if (!g_integritySuppressCount)
-                ++g_integrityComparisons;
-        }
-        g_integrityPending = 0;
-    }
-    else
-    {
-        data = GameIntegrityVehicleArray();
-        g_integrityVehicleChecksum = data ? GameIntegrityXor(data, 2000) : 0;
-        data = GameIntegrityPedArray();
-        g_integrityPedChecksum = data ? GameIntegrityXor(data, 500) : 0;
+            g_integrityPedChecksum = GameIntegrityXor(data, 500);
+        else
+            g_integrityPedChecksum = 0;
         g_integrityPending = 1;
+        return;
     }
+    data = GameIntegrityVehicleArray();
+    if (data)
+        vehicles = GameIntegrityXor(data, 2000);
+    data = GameIntegrityPedArray();
+    if (data)
+        peds = GameIntegrityXor(data, 500);
+    if (g_integrityVehicleChecksum)
+    {
+        if (g_integrityVehicleChecksum != vehicles)
+        {
+            ++g_clientIntegrityFailures;
+            if (GameIntegrityMismatch(12, 1, 6, 12, 17, 2, 50) != 69)
+                exit(0);
+        }
+        if (!g_integritySuppressCount)
+            ++g_integrityComparisons;
+    }
+    if (g_integrityPedChecksum)
+    {
+        if (g_integrityPedChecksum != peds)
+        {
+            ++g_clientIntegrityFailures;
+            if (GameIntegrityMismatch(11, 1, 6, 12, 17, 2, 50) != 69)
+                exit(0);
+        }
+        if (!g_integritySuppressCount)
+            ++g_integrityComparisons;
+    }
+    g_integrityPending = 0;
 }
 
 // 0x000c46b0
@@ -242,8 +248,7 @@ DWORD __stdcall GameIntegrityMismatch(DWORD code, DWORD a, DWORD b, DWORD c, DWO
     if (g_pNetGame && g_pGame)
     {
         UnFuck((void*)0x541df5, 5);
-        *(DWORD*)0x541df5 = 0x90909090;
-        *(BYTE*)0x541df9 = 0x90;
+        memset((void*)0x541df5, 0x90, 5);
         GameDisableMouseCalls();
         GameClearMouseDelta();
         GameUpdateMouse();

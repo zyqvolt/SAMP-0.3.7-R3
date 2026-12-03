@@ -161,9 +161,17 @@ BYTE CLocalPlayer::GetSpecialAction()
         return 2;
     if (GetPed()->DoesDancing())
     {
-        DWORD style = *(DWORD*)((BYTE*)GetPed() + 0x2d6);
-        if (style <= 3)
-            return (BYTE)(style + 5);
+        switch (*(DWORD*)((BYTE*)GetPed() + 0x2d6))
+        {
+        case 0:
+            return 5;
+        case 1:
+            return 6;
+        case 2:
+            return 7;
+        case 3:
+            return 8;
+        }
     }
     if (GetPed()->DoesHandsUp())
         return 10;
@@ -190,7 +198,7 @@ BYTE CLocalPlayer::GetSpecialAction()
     }
     if (GetPed()->HasDanceState())
         return 24;
-    return GetPed()->HasDanceStyle() ? 25 : 0;
+    return (BYTE)(GetPed()->HasDanceStyle() ? -1 : 0) & 25;
 }
 
 // 0x00004f00
@@ -217,24 +225,7 @@ void CLocalPlayer::SendOnfootData()
     int keepPrevious = 1;
     for (int i = 0; i < 4; ++i)
     {
-        // Push the native float words unchanged, including exceptional bit patterns.
-        DWORD first = ((DWORD*)current)[i], second = ((DWORD*)previous)[i];
-        int close = 0;
-        // clang-format off
-        __asm {
-            push second
-            push first
-            call FloatOffset
-            add esp,8
-            fcomp dword ptr [g_localQuaternionSyncThreshold]
-            fnstsw ax
-            test ah,5
-            jp onfoot_component_different
-            mov close,1
-        onfoot_component_different:
-        }
-        // clang-format on
-        if (!close)
+        if (!(FloatOffset(current[i], previous[i]) < g_localQuaternionSyncThreshold))
         {
             keepPrevious = 0;
             break;
@@ -242,24 +233,8 @@ void CLocalPlayer::SendOnfootData()
     }
     if (keepPrevious)
         memcpy(&data.rotation, previous, 16);
-    CLocalPlayer* self = this;
-    DWORD health, armour;
-    // clang-format off
-    __asm {
-        mov ecx,self
-        mov ecx,[ecx]
-        call CPed::GetHealth
-        call _ftol2
-        mov health,eax
-        mov ecx,self
-        mov ecx,[ecx]
-        call CPed::GetArmour
-        call _ftol2
-        mov armour,eax
-    }
-    // clang-format on
-    data.health = (BYTE)health;
-    data.armour = (BYTE)armour;
+    data.health = (BYTE)(LONG)GetPed()->GetHealth();
+    data.armour = (BYTE)(LONG)GetPed()->GetArmour();
     data.weaponAim |= (BYTE)(GetPed()->GetCurrentWeapon() & 0x3f);
     data.specialAction = GetSpecialAction();
     data.speed = speed;
@@ -320,24 +295,7 @@ void CLocalPlayer::SendIncarData()
     int keepPrevious = 1;
     for (int i = 0; i < 4; ++i)
     {
-        // Push the native float words unchanged, including exceptional bit patterns.
-        DWORD first = ((DWORD*)current)[i], second = ((DWORD*)previous)[i];
-        int close = 0;
-        // clang-format off
-        __asm {
-            push second
-            push first
-            call FloatOffset
-            add esp,8
-            fcomp dword ptr [g_localQuaternionSyncThreshold]
-            fnstsw ax
-            test ah,5
-            jp incar_component_different
-            mov close,1
-        incar_component_different:
-        }
-        // clang-format on
-        if (!close)
+        if (!(FloatOffset(current[i], previous[i]) < g_localQuaternionSyncThreshold))
         {
             keepPrevious = 0;
             break;
@@ -348,24 +306,8 @@ void CLocalPlayer::SendIncarData()
     data.position = matrix.position;
     data.speed = speed;
     data.health = vehicle->GetHealth();
-    CLocalPlayer* self = this;
-    DWORD health, armour;
-    // clang-format off
-    __asm {
-        mov ecx,self
-        mov ecx,[ecx]
-        call CPed::GetHealth
-        call _ftol2
-        mov health,eax
-        mov ecx,self
-        mov ecx,[ecx]
-        call CPed::GetArmour
-        call _ftol2
-        mov armour,eax
-    }
-    // clang-format on
-    data.pedHealth = (BYTE)health;
-    data.armour = (BYTE)armour;
+    data.pedHealth = (BYTE)(LONG)GetPed()->GetHealth();
+    data.armour = (BYTE)(LONG)GetPed()->GetArmour();
     data.weaponAim |= (BYTE)(GetPed()->GetCurrentWeapon() & 0x3f);
     data.trailer = 0;
     CVehicle* trailer = vehicle->GetTrailer();
@@ -496,24 +438,8 @@ void CLocalPlayer::SendPassengerData()
     data.leftRight = leftRight;
     data.upDown = upDown;
     data.keys = keys;
-    CLocalPlayer* self = this;
-    DWORD health, armour;
-    // clang-format off
-    __asm {
-        mov ecx,self
-        mov ecx,[ecx]
-        call CPed::GetHealth
-        call _ftol2
-        mov health,eax
-        mov ecx,self
-        mov ecx,[ecx]
-        call CPed::GetArmour
-        call _ftol2
-        mov armour,eax
-    }
-    // clang-format on
-    data.health = (BYTE)health;
-    data.armour = (BYTE)armour;
+    data.health = (BYTE)(LONG)GetPed()->GetHealth();
+    data.armour = (BYTE)(LONG)GetPed()->GetArmour();
     data.seatFlags = (BYTE)(GetPed()->GetVehicleSeatIndex() & 0x3f);
     if (GetPed()->HasDanceState())
         data.seatFlags |= 0x80;
@@ -604,20 +530,7 @@ bool CLocalPlayer::ProcessUnoccupiedSync(WORD id, CVehicle* vehicle)
     bool clear = driver && (*(DWORD*)(driver + 0x46c) & 0x100);
     if (!clear)
     {
-        int outsideRange = 0;
-        // clang-format off
-        __asm {
-            mov ecx,vehicle
-            call CEntity::GetDistanceToLocalPlayer
-            fcomp dword ptr [g_localUnoccupiedRange]
-            fnstsw ax
-            test ah,41h
-            jne distance_accepted
-            mov outsideRange,1
-        distance_accepted:
-        }
-        // clang-format on
-        clear = outsideRange || vehicle->IsStationary() || vehicle->GetTractor() != 0;
+        clear = vehicle->GetDistanceToLocalPlayer() > g_localUnoccupiedRange || vehicle->IsStationary() || vehicle->GetTractor() != 0;
     }
     if (clear)
     {
@@ -656,30 +569,14 @@ bool CLocalPlayer::ProcessUnoccupiedSync(WORD id, CVehicle* vehicle)
         }
         if (!ped || !ped->DoesExist())
             continue;
-        int better = 0;
-        // clang-format off
-        __asm {
-            push vehicle
-            mov ecx,ped
-            call CPed::GetDistanceToEntity
-            cmp index,0
-            je seed_distance
-            fcom dword ptr [best]
-            fnstsw ax
-            test ah,5
-            jp reject_distance
-            fstp dword ptr [best]
-            mov better,1
-            jmp distance_done
-        seed_distance:
-            fstp dword ptr [best]
-            jmp distance_done
-        reject_distance:
-            fstp st(0)
-        distance_done:
+        float distance = ped->GetDistanceToEntity(vehicle);
+        if (index == 0)
+            best = distance;
+        else if (distance < best)
+        {
+            best = distance;
+            closest = index;
         }
-        // clang-format on
-        if (better) closest = index;
     }
     if (closest == players->localId && best <= g_localUnoccupiedRange)
     {
@@ -1945,36 +1842,64 @@ void CLocalPlayer::DrawCameraTargetLabels()
         return;
     char text[257] = {0};
     g_deviceLabel->Begin();
-    const char* formats[4] = {g_localCameraTargetObjectText, g_localCameraTargetVehicleText, g_localCameraTargetPlayerText, g_localCameraTargetActorText};
-    for (int kind = 0; kind < 4; ++kind)
+    CMatrix matrix;
+    CVector position;
+    if (m_state.cameraTargets[0] != 0xffff)
     {
-        WORD id = m_state.cameraTargets[kind];
-        if (id == 0xffff)
-            continue;
-        sprintf(text, formats[kind], (unsigned)id);
+        sprintf(text, g_localCameraTargetObjectText, (unsigned)m_state.cameraTargets[0]);
         CNetGamePools* pools = ((CNetGame*)g_pNetGame)->pools;
-        id = m_state.cameraTargets[kind];
-        CEntity* entity = 0;
-        if (kind == 0)
-            entity = pools->objects->Get(id);
-        else if (kind == 1)
-            entity = pools->vehicles->Get(id);
-        else if (kind == 2)
+        CEntity* entity = pools->objects->Get(m_state.cameraTargets[0]);
+        if (entity)
         {
-            CRemotePlayer* remote = pools->players->GetPlayer(id);
-            if (remote)
-                entity = remote->m_state.ped;
+            entity->GetMatrix(&matrix);
+            if (g_deviceObjectEdit)
+                ((CObjectEdit*)g_deviceObjectEdit)->RenderAxes(&matrix, 1.0f);
+            position = matrix.position;
+            g_deviceLabel->Draw(&position, text, 0xffd47b75, TRUE, FALSE);
         }
-        else
-            entity = pools->actors->Get(id);
-        if (!entity)
-            continue;
-        CMatrix matrix;
-        entity->GetMatrix(&matrix);
-        if (g_deviceObjectEdit)
-            ((CObjectEdit*)g_deviceObjectEdit)->RenderAxes(&matrix, 1.0f);
-        CVector position = matrix.position;
-        g_deviceLabel->Draw(&position, text, 0xffd47b75, TRUE, FALSE);
+    }
+    if (m_state.cameraTargets[1] != 0xffff)
+    {
+        sprintf(text, g_localCameraTargetVehicleText, (unsigned)m_state.cameraTargets[1]);
+        CNetGamePools* pools = ((CNetGame*)g_pNetGame)->pools;
+        CEntity* entity = pools->vehicles->Get(m_state.cameraTargets[1]);
+        if (entity)
+        {
+            entity->GetMatrix(&matrix);
+            if (g_deviceObjectEdit)
+                ((CObjectEdit*)g_deviceObjectEdit)->RenderAxes(&matrix, 1.0f);
+            position = matrix.position;
+            g_deviceLabel->Draw(&position, text, 0xffd47b75, TRUE, FALSE);
+        }
+    }
+    if (m_state.cameraTargets[2] != 0xffff)
+    {
+        sprintf(text, g_localCameraTargetPlayerText, (unsigned)m_state.cameraTargets[2]);
+        CNetGamePools* pools = ((CNetGame*)g_pNetGame)->pools;
+        CRemotePlayer* remote = pools->players->GetPlayer(m_state.cameraTargets[2]);
+        CEntity* entity = remote ? remote->m_state.ped : 0;
+        if (entity)
+        {
+            entity->GetMatrix(&matrix);
+            if (g_deviceObjectEdit)
+                ((CObjectEdit*)g_deviceObjectEdit)->RenderAxes(&matrix, 1.0f);
+            position = matrix.position;
+            g_deviceLabel->Draw(&position, text, 0xffd47b75, TRUE, FALSE);
+        }
+    }
+    if (m_state.cameraTargets[3] != 0xffff)
+    {
+        sprintf(text, g_localCameraTargetActorText, (unsigned)m_state.cameraTargets[3]);
+        CNetGamePools* pools = ((CNetGame*)g_pNetGame)->pools;
+        CEntity* entity = pools->actors->Get(m_state.cameraTargets[3]);
+        if (entity)
+        {
+            entity->GetMatrix(&matrix);
+            if (g_deviceObjectEdit)
+                ((CObjectEdit*)g_deviceObjectEdit)->RenderAxes(&matrix, 1.0f);
+            position = matrix.position;
+            g_deviceLabel->Draw(&position, text, 0xffd47b75, TRUE, FALSE);
+        }
     }
     g_deviceLabel->End();
 }
@@ -2251,31 +2176,30 @@ DWORD CLocalPlayer::IsSpectating()
 BYTE CLocalPlayer::GetAimTargetOffset(WORD* id, CVector* offset)
 {
     CVector hit;
-    void* entity = m_state.ped->GetCameraAimHit(&hit);
+    CPed* ped = m_state.ped;
+    CVector& position = hit;
+    BYTE kind = 0;
+    WORD selected = 0xffff;
+    void* entity = ped->GetCameraAimHit(&position);
     if (!entity)
         return 0;
     CNetGamePools* pools = ((CNetGame*)g_pNetGame)->pools;
     CObjectPool* objects = pools->objects;
     CPlayerPool* players = pools->players;
     CVehiclePool* vehicles = pools->vehicles;
-    BYTE kind = 0;
-    WORD selected = players->Find(entity);
-    if (selected != 0xffff)
+    WORD found = players->Find(entity);
+    if (found != 0xffff)
         kind = 1;
-    else
+    else if ((found = vehicles->Find(entity)) != 0xffff)
+        kind = 2;
+    else if ((found = objects->GetId(entity)) != 0xffff)
+        kind = 3;
+    if (found != 0xffff)
     {
-        selected = vehicles->Find(entity);
-        if (selected != 0xffff)
-            kind = 2;
-        else
-        {
-            selected = objects->GetId(entity);
-            if (selected != 0xffff)
-                kind = 3;
-        }
+        selected = found;
+        if (!selected)
+            return 0;
     }
-    if (selected == 0)
-        return 0;
     offset->x = hit.x - (*(CMatrix**)((BYTE*)entity + 0x14))->position.x;
     offset->y = hit.y - (*(CMatrix**)((BYTE*)entity + 0x14))->position.y;
     offset->z = hit.z - (*(CMatrix**)((BYTE*)entity + 0x14))->position.z;

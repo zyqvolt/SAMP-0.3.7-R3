@@ -39,20 +39,24 @@ void ClientSendCrashReport()
 void ClientDumpMemory(const BYTE* data, int count, char* text, BOOL asDwords)
 {
     char line[16384];
-    for (int offset = 0; offset < count; offset += 16)
+    if (asDwords)
     {
-        const BYTE* p = data + offset;
-        if (asDwords)
+        for (int offset = 0; offset < count; offset += 16)
         {
-            const DWORD* words = (const DWORD*)p;
+            const DWORD* words = (const DWORD*)(data + offset);
             sprintf(line, "+%04X: 0x%08X   0x%08X   0x%08X   0x%08X\r\n", offset, words[0], words[1], words[2], words[3]);
+            strcat(text, line);
         }
-        else
+    }
+    else
+    {
+        for (int offset = 0; offset < count; offset += 16)
         {
-            sprintf(line, "+%04X: %02X %02X %02X %02X   %02X %02X %02X %02X   %02X %02X %02X %02X   %02X %02X %02X %02X\r\n", offset, p[0], p[1], p[2], p[3], p[4], p[5], p[6],
-                    p[7], p[8], p[9], p[10], p[11], p[12], p[13], p[14], p[15]);
+            const BYTE* p = data + offset;
+            sprintf(line, "+%04X: %02X %02X %02X %02X   %02X %02X %02X %02X   %02X %02X %02X %02X   %02X %02X %02X %02X\r\n",
+                    offset, p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9], p[10], p[11], p[12], p[13], p[14], p[15]);
+            strcat(text, line);
         }
-        strcat(text, line);
     }
 }
 
@@ -120,14 +124,9 @@ void ClientConstructCrashText(BOOL includeModules)
             "0.3.7-R5",
             c->Eip, g_clientModule, c->Eax, c->Ebx, c->Ecx, c->Edx, c->Esi, c->Edi, c->Ebp, c->Esp, c->EFlags);
 
-    ClientDumpMemory((const BYTE*)c->Esp, 640, g_clientCrashText, TRUE);
+    ClientDumpMemory((const BYTE*)g_clientExceptionContext->Esp, 640, g_clientCrashText, TRUE);
     sprintf(text, "\r\nSCM Op: 0x%X, lDbg: %d LastRendObj: %u\r\n", g_scriptLastOpcode, g_scriptLocalDebug, (unsigned)g_clientCrashLastRenderedObject);
     strcat(g_clientCrashText, text);
-    if (g_scriptLocalDebug && g_scriptLastOpcode == 0x6e7)
-    {
-        sprintf(text, "Vehicle component: %u\r\n", (unsigned)g_scriptVehicleComponent);
-        strcat(g_clientCrashText, text);
-    }
     const char* version = g_gameVersion == 1 ? "US 1.0" : g_gameVersion == 2 ? "EU 1.0" : "UNKNOWN";
     sprintf(text, "\r\nGame Version: %s\r\n", version);
     strcat(g_clientCrashText, text);

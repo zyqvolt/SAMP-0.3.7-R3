@@ -173,16 +173,15 @@ BOOL WINAPI Arch_ReadFile(HANDLE file, LPVOID buffer, DWORD requested, LPDWORD r
     int slot;
     if (ArchiveIsCustomHandle((DWORD)file) && (slot = ArchiveFindRecord(file)) != -1)
     {
-        ArchiveFileRecord& record = g_archiveOpenRecords[slot];
-        DWORD size = record.size;
+        DWORD size = g_archiveOpenRecords[slot].size;
         HANDLE event = 0;
         if (overlapped)
         {
-            record.position = overlapped->Offset;
-            record.current = (BYTE*)((DWORD)record.start + overlapped->Offset);
+            g_archiveOpenRecords[slot].position = overlapped->Offset;
+            g_archiveOpenRecords[slot].current = (BYTE*)((DWORD)g_archiveOpenRecords[slot].start + overlapped->Offset);
             event = overlapped->hEvent;
         }
-        if (record.position >= size)
+        if (g_archiveOpenRecords[slot].position >= size)
         {
             if (read)
                 *read = 0;
@@ -191,19 +190,29 @@ BOOL WINAPI Arch_ReadFile(HANDLE file, LPVOID buffer, DWORD requested, LPDWORD r
             SetLastError(ERROR_HANDLE_EOF);
             return TRUE;
         }
-        DWORD end = record.position + requested, count = requested;
-        bool eof = end >= size;
-        if (eof)
-            count = requested - (end - size);
-        memcpy(buffer, record.current, count);
-        record.current += count;
-        record.position += count;
-        if (read)
-            *read = count;
-        if (event)
-            SetEvent(event);
-        if (eof)
+        DWORD end = g_archiveOpenRecords[slot].position + requested;
+        if (end >= size)
+        {
+            DWORD count = requested - (end - size);
+            memcpy(buffer, g_archiveOpenRecords[slot].current, count);
+            g_archiveOpenRecords[slot].current += count;
+            g_archiveOpenRecords[slot].position += count;
+            if (read)
+                *read = count;
+            if (event)
+                SetEvent(event);
             SetLastError(ERROR_HANDLE_EOF);
+        }
+        else
+        {
+            memcpy(buffer, g_archiveOpenRecords[slot].current, requested);
+            g_archiveOpenRecords[slot].current += requested;
+            g_archiveOpenRecords[slot].position += requested;
+            if (read)
+                *read = requested;
+            if (event)
+                SetEvent(event);
+        }
         return TRUE;
     }
     typedef BOOL(WINAPI * Original)(HANDLE, LPVOID, DWORD, LPDWORD, LPOVERLAPPED);
@@ -230,23 +239,22 @@ DWORD WINAPI Arch_SetFilePointer(HANDLE file, LONG distance, PLONG high, DWORD m
     int slot;
     if (ArchiveIsCustomHandle((DWORD)file) && (slot = ArchiveFindRecord(file)) != -1)
     {
-        ArchiveFileRecord& record = g_archiveOpenRecords[slot];
         if (method == FILE_BEGIN)
         {
-            record.position = distance;
-            record.current = (BYTE*)((DWORD)record.start + (DWORD)distance);
+            g_archiveOpenRecords[slot].position = distance;
+            g_archiveOpenRecords[slot].current = (BYTE*)((DWORD)g_archiveOpenRecords[slot].start + (DWORD)distance);
         }
         else if (method == FILE_CURRENT)
         {
-            record.position += distance;
-            record.current = (BYTE*)((DWORD)record.current + (DWORD)distance);
+            g_archiveOpenRecords[slot].position += distance;
+            g_archiveOpenRecords[slot].current = (BYTE*)((DWORD)g_archiveOpenRecords[slot].current + (DWORD)distance);
         }
         else if (method == FILE_END)
         {
-            record.position = record.size;
-            record.current = (BYTE*)((DWORD)record.start + record.size);
+            g_archiveOpenRecords[slot].position = g_archiveOpenRecords[slot].size;
+            g_archiveOpenRecords[slot].current = (BYTE*)((DWORD)g_archiveOpenRecords[slot].start + g_archiveOpenRecords[slot].size);
         }
-        return record.position;
+        return g_archiveOpenRecords[slot].position;
     }
     typedef DWORD(WINAPI * Original)(HANDLE, LONG, PLONG, DWORD);
     return ((Original)g_archiveRealSetFilePointer)(file, distance, high, method);
@@ -278,12 +286,19 @@ DWORD WINAPI Arch_GetFileType(HANDLE file)
 // R5 address to verify
 BOOL ArchiveIsIdeOrIplExtension(const char* extension)
 {
-    if (((BYTE)extension[0] & 0xdf) != 'I')
-        return FALSE;
-    if (((BYTE)extension[1] & 0xdf) == 'D')
-        return ((BYTE)extension[2] & 0xdf) == 'E';
-    if (((BYTE)extension[1] & 0xdf) == 'P')
-        return ((BYTE)extension[2] & 0xdf) == 'L';
+    const char first = *extension++;
+    if (((BYTE)first & 0xdf) == 'I')
+    {
+        const unsigned int second = (BYTE)*extension;
+        if ((((signed char)second | 0x20) + 7) == 'k')
+            return (((BYTE)extension[1] & 0xdf) - 'E') == 0;
+        if ((second & 0xdf) - 0x11 == 0x3f)
+        {
+            const int suffix = (extension[1] | 0x20) - 'k';
+            if (suffix == 1)
+                return suffix;
+        }
+    }
     return FALSE;
 }
 
@@ -349,8 +364,16 @@ void ArchiveCheckFileDigest(DWORD hash, HANDLE file)
             MD5Init(&context);
             BYTE buffer[1024], digest[16];
             DWORD read;
-            while (Arch_ReadFile(file, buffer, 1024, &read, 0) && read)
-                MD5Update(&context, buffer, read);
+            if (Arch_ReadFile(file, buffer, 1024, &read, 0))
+            {
+                do
+                {
+                    if (!read)
+                        break;
+                    MD5Update(&context, buffer, read);
+                }
+                while (Arch_ReadFile(file, buffer, 1024, &read, 0));
+            }
             MD5Final(digest, &context);
             LONG high = 0;
             Arch_SetFilePointer(file, 0, &high, FILE_BEGIN);

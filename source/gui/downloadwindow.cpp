@@ -387,7 +387,10 @@ void CDownloadWindow::UpdateRecord(BYTE type, DWORD id, BYTE status, DWORD downl
     }
     else
     {
-        record = GetRecord(index);
+        if ((DWORD)index >= state[1])
+            record = 0;
+        else
+            record = ((DownloadRecord**)state[0])[index];
         DWORD previousDownloaded = record->downloaded;
         currentStatus = status;
         record->status = currentStatus;

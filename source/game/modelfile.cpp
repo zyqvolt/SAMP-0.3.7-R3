@@ -1015,27 +1015,70 @@ CModelGeometry::CModelGeometry()
 // 0x0000dbb0
 CModelGeometry::~CModelGeometry()
 {
-    // These plugin buffer roles remain opaque; only the native ownership is established.
-    void** buffers[] = {&normals,
-                        &vertices,
-                        &triangles,
-                        &uv,
-                        &colors,
-                        &secondaryColors,
-                        (void**)(opaque75 + 4),
-                        (void**)(opaque75 + 8),
-                        (void**)(opaque75 + 12),
-                        (void**)(opaque75 + 16),
-                        (void**)(opaque75 + 32),
-                        (void**)(opaque75 + 36),
-                        (void**)(opaque75 + 40)};
-    for (unsigned i = 0; i < sizeof(buffers) / sizeof(buffers[0]); ++i)
+    if (normals)
     {
-        if (*buffers[i])
-        {
-            free(*buffers[i]);
-            *buffers[i] = 0;
-        }
+        free(normals);
+        normals = 0;
+    }
+    if (vertices)
+    {
+        free(vertices);
+        vertices = 0;
+    }
+    if (triangles)
+    {
+        free(triangles);
+        triangles = 0;
+    }
+    if (uv)
+    {
+        free(uv);
+        uv = 0;
+    }
+    if (colors)
+    {
+        free(colors);
+        colors = 0;
+    }
+    if (secondaryColors)
+    {
+        free(secondaryColors);
+        secondaryColors = 0;
+    }
+    if (*(void**)(opaque75 + 4))
+    {
+        free(*(void**)(opaque75 + 4));
+        *(void**)(opaque75 + 4) = 0;
+    }
+    if (*(void**)(opaque75 + 8))
+    {
+        free(*(void**)(opaque75 + 8));
+        *(void**)(opaque75 + 8) = 0;
+    }
+    if (*(void**)(opaque75 + 12))
+    {
+        free(*(void**)(opaque75 + 12));
+        *(void**)(opaque75 + 12) = 0;
+    }
+    if (*(void**)(opaque75 + 16))
+    {
+        free(*(void**)(opaque75 + 16));
+        *(void**)(opaque75 + 16) = 0;
+    }
+    if (*(void**)(opaque75 + 32))
+    {
+        free(*(void**)(opaque75 + 32));
+        *(void**)(opaque75 + 32) = 0;
+    }
+    if (*(void**)(opaque75 + 36))
+    {
+        free(*(void**)(opaque75 + 36));
+        *(void**)(opaque75 + 36) = 0;
+    }
+    if (*(void**)(opaque75 + 40))
+    {
+        free(*(void**)(opaque75 + 40));
+        *(void**)(opaque75 + 40) = 0;
     }
     DWORD materialCount = materials.count;
     for (DWORD j = 0; j != materialCount; ++j)

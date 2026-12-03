@@ -47,29 +47,23 @@ void GameRemoveLodBuildings(float x, float y, float z, float radius)
 {
     // GTA SA virtual addresses: count0x00c73f98, inline18-byte records0x00c73fa0.
     int count = *(int*)0xc73f98;
-    BYTE* record = (BYTE*)0xc73fa0;
-    for (int i = 0; i < count; i++, record += 18)
+    short* record = (short*)0xc73fa4;
+    if (count > 0)
     {
-        float px = (float)*(short*)record * g_buildingLodCoordinateScale;
-        float py = (float)*(short*)(record + 2) * g_buildingLodCoordinateScale;
-        float pz = (float)*(short*)(record + 4) * g_buildingLodCoordinateScale;
-        BYTE inside;
-        // clang-format off
-        __asm {
-            push z
-            push y
-            push x
-            push pz
-            push py
-            push px
-            call GameDistanceBetweenPoints
-            fcomp radius
-            fnstsw ax
-            test ah,5
-            setnp inside
-        }
-        // clang-format on
-        if (inside) for (int word = 0; word < 6; word++)((short*)record)[word] = 0;
+        do
+        {
+            if (GameDistanceBetweenPoints(record[-2] * g_buildingLodCoordinateScale, record[-1] * g_buildingLodCoordinateScale,
+                                          record[0] * g_buildingLodCoordinateScale, x, y, z) < radius)
+            {
+                record[-2] = 0;
+                record[-1] = 0;
+                record[0] = 0;
+                record[1] = 0;
+                record[2] = 0;
+                record[3] = 0;
+            }
+            record += 9;
+        } while (--count);
     }
 }
 
@@ -78,48 +72,51 @@ void GameRemoveBuildingsInRange(int model, float x, float y, float z, float radi
 {
     BYTE* pool = (BYTE*)GamePoolBuildingGetArray();
     GameRemoveLodBuildings(x, y, z, 500.0f);
-    for (int kind = 0; kind < 3; kind++)
+    for (int count = 20000; count; --count, pool += 0x38)
     {
-        if (kind == 1)
-            pool = (BYTE*)GamePoolDummyGetArray();
-        else if (kind == 2)
-            pool = (BYTE*)GamePoolObjectGetArray();
-        int count = kind == 0 ? 20000 : kind == 1 ? 16000 : 3100;
-        int stride = kind == 2 ? 0x19c : 0x38;
-        for (int i = 0; i < count; i++, pool += stride)
+        DWORD vtable = *(DWORD*)pool;
+        // GTA SA virtual address0x00863c40 identifies the skipped backend type.
+        if (!vtable || vtable == 0x863c40)
+            continue;
+        if ((int)*(WORD*)(pool + 0x22) != model && model != -1)
+            continue;
+        BYTE* matrix = *(BYTE**)(pool + 0x14);
+        float* point = (float*)(matrix ? matrix + 0x30 : pool + 4);
+        if (GameDistanceBetweenPoints(point[0], point[1], point[2], x, y, z) <= radius)
         {
-            DWORD vtable = *(DWORD*)pool;
-            // GTA SA virtual address0x00863c40 identifies the skipped backend type.
-            if (!vtable || vtable == 0x863c40)
-                continue;
-            if ((int)*(WORD*)(pool + 0x22) != model && model != -1)
-                continue;
-            BYTE* matrix = *(BYTE**)(pool + 0x14);
-            float* point = (float*)(matrix ? matrix + 0x30 : pool + 4);
-            BYTE inside;
-            // clang-format off
-            __asm {
-                push z
-                push y
-                push x
-                mov edx,point
-                push dword ptr [edx+8]
-                push dword ptr [edx+4]
-                push dword ptr [edx]
-                call GameDistanceBetweenPoints
-                fcomp radius
-                fnstsw ax
-                test ah,41h
-                setnp inside
-            }
-            // clang-format on
-            if (inside)
-            {
-                if (kind == 2)
-                    GameHideObjectEntity(pool);
-                else
-                    GameHideBuildingEntity(pool);
-            }
+            GameHideBuildingEntity(pool);
+        }
+    }
+    pool = (BYTE*)GamePoolDummyGetArray();
+    for (int count = 4000; count; --count, pool += 0x38)
+    {
+        DWORD vtable = *(DWORD*)pool;
+        // GTA SA virtual address0x00863c40 identifies the skipped backend type.
+        if (!vtable || vtable == 0x863c40)
+            continue;
+        if ((int)*(WORD*)(pool + 0x22) != model && model != -1)
+            continue;
+        BYTE* matrix = *(BYTE**)(pool + 0x14);
+        float* point = (float*)(matrix ? matrix + 0x30 : pool + 4);
+        if (GameDistanceBetweenPoints(point[0], point[1], point[2], x, y, z) <= radius)
+        {
+            GameHideBuildingEntity(pool);
+        }
+    }
+    pool = (BYTE*)GamePoolObjectGetArray();
+    for (int count = 3000; count; --count, pool += 0x19c)
+    {
+        DWORD vtable = *(DWORD*)pool;
+        // GTA SA virtual address0x00863c40 identifies the skipped backend type.
+        if (!vtable || vtable == 0x863c40)
+            continue;
+        if ((int)*(WORD*)(pool + 0x22) != model && model != -1)
+            continue;
+        BYTE* matrix = *(BYTE**)(pool + 0x14);
+        float* point = (float*)(matrix ? matrix + 0x30 : pool + 4);
+        if (GameDistanceBetweenPoints(point[0], point[1], point[2], x, y, z) <= radius)
+        {
+            GameHideObjectEntity(pool);
         }
     }
 }
