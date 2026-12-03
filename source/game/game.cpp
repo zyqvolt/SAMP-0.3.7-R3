@@ -915,6 +915,13 @@ void CGame::DisplayGameText(const char* text, int time, int style)
 }
 
 // 0x000a11f0
+static inline DWORD IsModelLoaded(int model)
+{
+    if (model > 20000)
+        return TRUE;
+    return Scripting::ProcessCommand(&g_gameModelAvailableCommand, model);
+}
+
 DWORD CGame::CreatePickup(int model, int type, float x, float y, float z, DWORD* index)
 {
     int selected = model;
@@ -926,7 +933,7 @@ DWORD CGame::CreatePickup(int model, int type, float x, float y, float z, DWORD*
     {
         Scripting::ProcessCommand(&g_gameRequestModelCommand, selected);
         Scripting::ProcessCommand(&g_gameLoadModelsCommand);
-        while (selected <= 20000 && !Scripting::ProcessCommand(&g_gameModelAvailableCommand, selected))
+        while (!IsModelLoaded(selected))
             ::Sleep(1);
     }
 createPickup:
