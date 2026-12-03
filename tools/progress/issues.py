@@ -93,7 +93,7 @@ def table(rs, limit=80):
 
 
 def sig(rs):
-    key = "\n".join(sorted(f"{r['name']}|{r['guess_va']}|{r['guess_similarity']}" for r in rs))
+    key = "\n".join(sorted(f"{r['name']}|{r['guess_va']}" for r in rs))
     return hashlib.sha1(key.encode()).hexdigest()[:12]
 
 
