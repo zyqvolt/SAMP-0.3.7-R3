@@ -343,55 +343,54 @@ int CDialog::PopulateTable(const char* value, SIZE* size, BOOL header)
     return 1;
 }
 
-template <bool header>
-static __forceinline void ShowDialogTable(CDialog* self, SIZE& size)
-{
-    self->PopulateTable(self->text, &size, header);
-    self->width = size.cx + 40;
-    if (self->width < 400)
-    {
-        self->width = 400;
-        int columns = self->list->columnCount;
-        if (columns > 0)
-        {
-            int extra = (360 - size.cx) / columns;
-            int i = 0;
-            do
-            {
-                int own = self->columnWidths[i];
-                int widget = self->list->columnWidths[i];
-                self->columnWidths[i] = own + extra;
-                self->list->columnWidths[i] = widget + extra;
-                ++i;
-            }
-            while (i != self->list->columnCount);
-        }
+#define SHOW_DIALOG_TABLE(self, size, header)                                                                        \
+    {                                                                                                                \
+        self->PopulateTable(self->text, &size, header);                                                              \
+        self->width = size.cx + 40;                                                                                  \
+        if (self->width < 400)                                                                                       \
+        {                                                                                                            \
+            self->width = 400;                                                                                       \
+            int columns = self->list->columnCount;                                                                   \
+            if (columns > 0)                                                                                         \
+            {                                                                                                        \
+                int extra = (360 - size.cx) / columns;                                                               \
+                int i = 0;                                                                                           \
+                do                                                                                                   \
+                {                                                                                                    \
+                    int own = self->columnWidths[i];                                                                 \
+                    int widget = self->list->columnWidths[i];                                                        \
+                    self->columnWidths[i] = own + extra;                                                             \
+                    self->list->columnWidths[i] = widget + extra;                                                    \
+                    ++i;                                                                                             \
+                }                                                                                                    \
+                while (i != self->list->columnCount);                                                                \
+            }                                                                                                        \
+        }                                                                                                            \
+        if (self->width < self->buttonWidth * 2 + 30)                                                                \
+            self->width = self->buttonWidth * 2 + 30;                                                                \
+        int listHeight = size.cy + self->list->border * 2;                                                           \
+        if (listHeight < 200)                                                                                        \
+            listHeight = 200;                                                                                        \
+        else if (listHeight > 400)                                                                                   \
+            listHeight = 400;                                                                                        \
+        if (header)                                                                                                  \
+        {                                                                                                            \
+            FontSize headerSize = g_deviceFonts->GetLittleTextScreenSize(g_fontMeasureProbe, 0);                     \
+            self->height = self->dialog->GetCaptionHeight() + self->buttonHeight + headerSize.cy + listHeight + 15;  \
+            ((CDXUTControl*)self->list)->SetLocation(5, headerSize.cy + 5);                                          \
+        }                                                                                                            \
+        else                                                                                                         \
+        {                                                                                                            \
+            self->height = self->dialog->GetCaptionHeight() + self->buttonHeight + listHeight + 15;                  \
+            ((CDXUTControl*)self->list)->SetLocation(5, 5);                                                          \
+        }                                                                                                            \
+        ((CDXUTControl*)self->list)->SetSize(self->width - 10, listHeight);                                          \
+        self->input->SetVisible(false);                                                                              \
+        self->input->SetEnabled(false);                                                                              \
+        ((CDXUTControl*)self->list)->SetVisible(true);                                                               \
+        ((CDXUTControl*)self->list)->SetEnabled(true);                                                               \
+        ((DialogControlAccess*)self->list)->UpdateRects();                                                           \
     }
-    if (self->width < self->buttonWidth * 2 + 30)
-        self->width = self->buttonWidth * 2 + 30;
-    int listHeight = size.cy + self->list->border * 2;
-    if (listHeight < 200)
-        listHeight = 200;
-    else if (listHeight > 400)
-        listHeight = 400;
-    if (header)
-    {
-        FontSize headerSize = g_deviceFonts->GetLittleTextScreenSize(g_fontMeasureProbe, 0);
-        self->height = self->dialog->GetCaptionHeight() + self->buttonHeight + headerSize.cy + listHeight + 15;
-        ((CDXUTControl*)self->list)->SetLocation(5, headerSize.cy + 5);
-    }
-    else
-    {
-        self->height = self->dialog->GetCaptionHeight() + self->buttonHeight + listHeight + 15;
-        ((CDXUTControl*)self->list)->SetLocation(5, 5);
-    }
-    ((CDXUTControl*)self->list)->SetSize(self->width - 10, listHeight);
-    self->input->SetVisible(false);
-    self->input->SetEnabled(false);
-    ((CDXUTControl*)self->list)->SetVisible(true);
-    ((CDXUTControl*)self->list)->SetEnabled(true);
-    ((DialogControlAccess*)self->list)->UpdateRects();
-}
 
 // 0x0006ffb0
 void CDialog::Show(int requestId, int style, const char* caption, const char* value, const char* firstButton, const char* secondButton, BOOL remote)
@@ -478,10 +477,10 @@ void CDialog::Show(int requestId, int style, const char* caption, const char* va
             break;
         }
         case 4:
-            ShowDialogTable<false>(this, size);
+            SHOW_DIALOG_TABLE(this, size, false)
             break;
         case 5:
-            ShowDialogTable<true>(this, size);
+            SHOW_DIALOG_TABLE(this, size, true)
             break;
     }
     bool second = strlen(secondButton) != 0;
