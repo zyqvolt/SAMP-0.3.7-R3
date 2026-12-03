@@ -18,7 +18,18 @@ The original DLL is in `original/samp.dll` (SHA-256 in `original/samp.dll.sha256
 **The repository is private. If it is ever made public, remove `original/` first** (it is Rockstar/SA-MP
 property; only the download script may be public).
 
-## 2. Claim before you work
+## 2. Pick an issue, claim it, open a PR
+
+Every piece of remaining work has a GitHub issue: one per object file (label `matching`), shared causes
+(`root-cause`), small starter objects (`good first issue`). Issues labelled `claimed` are taken.
+
+Flow: pick an issue → claim the object (below) and comment on the issue → work on a branch of your fork →
+open a PR against `0.3.7-R5` using the template. Every PR is checked by a full build + compare against the
+current `0.3.7-R5`: it is merged when no function is lost, the total goes up and the rules in section 4 hold;
+otherwise you get a review with the failing functions.
+
+### Claiming
+
 
 Two people editing the same object file means merge conflicts and wasted work. Claims are per object file
 (e.g. `netrpc.obj`, `RakNet:RakPeer.obj`) and live in `tools/progress/claims.tsv`.
