@@ -1820,8 +1820,8 @@ void ScrPlayAudioStream(RPCParameters* parameters)
     char url[257];
     memset(url, 0, sizeof(url));
     BYTE length = 0;
-    float radius = 0;
     CVector position = {0, 0, 0};
+    float radius = 0;
     bool spatial = false;
     stream.Read(length);
     stream.Read(url, length);
