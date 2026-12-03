@@ -984,6 +984,11 @@ void CGame::ReleaseModel(int model, BYTE force)
             Scripting::ProcessCommand(&g_gameReleaseModelCommand, model);
         }
     }
+    else
+    {
+        if (g_customModels && g_customModels->IsObjectEntry(model) && !GamePoolHasObjectModel(model))
+            g_customModels->ReleaseObjectModel(model);
+    }
 }
 
 // 0x000a1610

@@ -170,6 +170,8 @@ public:
     bool IsPedEntry(int model);
     // 0x0000d150
     bool IsObjectEntry(int model);
+    // 0x0000d1d0 (empty in R5; folded with an identical empty method)
+    void ReleaseObjectModel(int model);
     // Returns the raw record byte, not a normalized boolean.
     // 0x0000d190
     BYTE GetLoadedFlag(int model);

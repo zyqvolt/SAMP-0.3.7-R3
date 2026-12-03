@@ -551,6 +551,11 @@ bool CCustomModels::IsObjectEntry(int model)
     return false;
 }
 
+// 0x0000d1d0
+void CCustomModels::ReleaseObjectModel(int model)
+{
+}
+
 // 0x0000d190
 BYTE CCustomModels::GetLoadedFlag(int model)
 {
