@@ -1886,7 +1886,8 @@ void CGame::Sleep(int elapsed, int limit)
 }
 
 // 0x000a1c10
-static inline void GameApplyTimeScale(float scale)
+// R5 address to verify
+inline void CGame::SetTimeScale(float scale)
 {
     *(float*)0xb7cb5c = scale;
     *(float*)0xb7cb58 = scale;
@@ -1910,7 +1911,7 @@ void CGame::ProcessFrameLimiter()
     if ((LONG)(now - g_frameSampleTick) > 250)
     {
         LONG frames = (LONG)(g_frameSampleCount * 4u - 4u);
-        GameApplyTimeScale(g_frameScale = frames > 16 ? g_frameScaleNumerator / frames : g_frameScaleMultiplier);
+        SetTimeScale(g_frameScale = frames > 16 ? g_frameScaleNumerator / frames : g_frameScaleMultiplier);
         g_frameSampleTick = RakNet::GetTime();
         g_frameSampleCount = 0;
     }
@@ -2292,14 +2293,6 @@ CPed* CGame::CreatePed(int model, float x, float y, float z, float rotation, DWO
     }
     // Native returns an allocated wrapper even when its GTA backend is null.
     return ped;
-}
-
-// R5 address to verify
-void CGame::SetTimeScale(float scale)
-{
-    *(float*)0xb7cb5c = scale;
-    *(float*)0xb7cb58 = scale;
-    g_gamePatchValue1546f0 = scale * g_frameScaleMultiplier;
 }
 
 
