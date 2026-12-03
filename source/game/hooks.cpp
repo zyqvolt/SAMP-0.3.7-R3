@@ -2514,11 +2514,11 @@ __declspec(naked) void GameHookFilterAutomobileCollision()
         cmp g_hookContactOther,0
         je original
         mov edx,g_hookContactOther
-        movsx eax,word ptr [edx+0x22]
+        movzx eax,word ptr [edx+0x22]
         cmp eax,400
         jl original
         mov ecx,g_hookContactOther
-        movsx edx,word ptr [ecx+0x22]
+        movzx edx,word ptr [ecx+0x22]
         cmp edx,611
         jg original
         mov eax,g_hookContactThis
