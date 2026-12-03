@@ -155,23 +155,26 @@ int CModelFileStream::Compress()
 {
     BYTE properties[5];
     DWORD propertySize = 5;
-    scratchLength = length;
+    DWORD inputLength = length;
+    scratchLength = inputLength;
     if (compressed)
         return -1;
-    scratch = (BYTE*)malloc(length);
-    int result = ModelLzmaEncode(scratch, &scratchLength, data, length, properties, &propertySize, 1, 0x10000, 3, 0, 2, 32, 1);
-    if (result)
+    scratch = (BYTE*)malloc(inputLength);
+    int result = ModelLzmaEncode(scratch, &scratchLength, data, inputLength, properties, &propertySize, 1, 0x10000, 3, 0, 2, 32, 1);
+    if (!result)
+    {
+        if (owned)
+            free(data);
+        data = scratch;
+        owned = 1;
+        length = scratchLength;
+        compressed = 1;
+    }
+    else
     {
         free(scratch);
         compressed = 0;
-        return result;
     }
-    if (owned)
-        free(data);
-    data = scratch;
-    owned = 1;
-    length = scratchLength;
-    compressed = 1;
     return result;
 }
 
@@ -733,16 +736,20 @@ DWORD CDffFile::LoadCollisionFile(const char* filename)
 // 0x000b9f60
 DWORD CDffFile::VerifyFrameExtension(CModelFileChunk* chunk)
 {
+    DWORD valid = 1;
     CModelFileStream* stream = &chunk->stream;
     while (!chunk->stream.ended)
     {
         DWORD header[3];
         stream->Read(header, 12);
         if (header[0] != 0x11e && header[0] == 0x253f2fe && header[1] >= 24)
-            return 0;
+        {
+            valid = 0;
+            break;
+        }
         stream->Skip(header[1]);
     }
-    return 1;
+    return valid;
 }
 
 // 0x000b9ff0
@@ -1575,32 +1582,24 @@ bool CModelGeometry::ReadExtensions(CModelFileStream* input)
 // 0x000bc030
 bool CModelGeometry::Read(CModelFileStream* input, WORD version)
 {
-    DWORD value = 0;
-    input->Read(&value, 2);
-    flags = (WORD)value;
-    value = 0;
-    input->Read(&value, 2);
-    textureSets = (WORD)value;
-    value = 0;
-    input->Read(&value, 4);
-    triangleCount = (int)value;
-    value = 0;
-    input->Read(&value, 4);
-    vertexCount = (int)value;
-    value = 0;
-    input->Read(&value, 4);
-    morphCount = (int)value;
+    flags = input->ReadWord();
+    textureSets = input->ReadWord();
+    triangleCount = input->ReadDword();
+    vertexCount = input->ReadDword();
+    morphCount = input->ReadDword();
     if ((WORD)((version >> 6) + 0x300) < 0x340)
     {
-        value = 0;
-        input->Read(&value, 4);
-        value = 0;
-        input->Read(&value, 4);
-        value = 0;
-        input->Read(&value, 4);
+        input->ReadDword();
+        input->ReadDword();
+        input->ReadDword();
     }
     if (input->ended)
-        goto incomplete;
+    {
+incomplete:
+        if (!error)
+            error = 0xabe1;
+        return false;
+    }
     if (triangleCount < 0 || triangleCount > 100000)
     {
         if (!error)
@@ -1664,10 +1663,6 @@ bool CModelGeometry::Read(CModelFileStream* input, WORD version)
         return false;
     }
     return true;
-incomplete:
-    if (!error)
-        error = 0xabe1;
-    return false;
 }
 
 // R5 address to verify
@@ -1935,9 +1930,9 @@ CModelFileChunk* CModelGeometry::BuildChunk()
 // 0x000ba180
 bool CDffFile::RebuildGeometryList()
 {
-    if (!geometries.count)
+    if (geometries.count <= 0u)
         return false;
-    CModelGeometry* geometry = geometries.items[0];
+    CModelGeometry* geometry = geometries.Get(0);
     if (!geometry || !geometry->IsModified())
         return false;
     CModelFileChunk* replacement = new CModelFileChunk;

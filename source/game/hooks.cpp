@@ -131,6 +131,10 @@ float g_hookHudWidth;
 float g_hookHudHeight;
 // R5 address to verify
 BYTE g_hookHudAspectFix = 1;
+BYTE g_hookHudAspectActive;
+// GTA radar and crosshair layout values.
+DWORD* g_hookHudWidthSetting = (DWORD*)0x866b74;
+DWORD* g_hookHudHeightSetting = (DWORD*)0x866b78;
 // 0x000ea700
 const float g_hookHudAspectThreshold = 1.6f;
 // R5 address to verify
@@ -587,44 +591,67 @@ void GamePrepareHooks()
 {
     DWORD local_8;
     DWORD local_4;
+    DWORD restoration;
+    BOOL(WINAPI * protect)(LPVOID, SIZE_T, DWORD, PDWORD) = VirtualProtect;
+    BYTE* site;
 
     UnFuck((void*)0x53eb13, 4);
     *(DWORD*)0x0053eb13 = g_gameLoopAddress - 0x53eb17;
-    VirtualProtect((void*)0x0058fc53, 5, 0x40, &local_8);
-    *(BYTE*)0x0058fc53 = 0xe8;
+    site = (BYTE*)0x0058fc53;
+    protect(site, 5, 0x40, &local_8);
+    restoration = local_8;
+    *site = 0xe8;
     *(DWORD*)0x0058fc54 = (DWORD)GameHookDrawScaledRadar - 0x58fc58;
-    VirtualProtect((void*)0x0058fc53, 5, local_8, &local_4);
-    VirtualProtect((void*)0x0058fbbf, 5, 0x40, &local_8);
-    *(BYTE*)0x0058fbbf = 0xe8;
+    protect(site, 5, restoration, &local_4);
+    site = (BYTE*)0x0058fbbf;
+    protect(site, 5, 0x40, &local_8);
+    restoration = local_8;
+    *site = 0xe8;
     *(DWORD*)0x0058fbc0 = (DWORD)GameHookDrawScaledCrosshair - 0x58fbc4;
-    VirtualProtect((void*)0x0058fbbf, 5, local_8, &local_4);
-    VirtualProtect((void*)0x0053c104, 5, 0x40, &local_8);
-    *(BYTE*)0x0053c104 = 0xe8;
+    protect(site, 5, restoration, &local_4);
+    site = (BYTE*)0x0053c104;
+    protect(site, 5, 0x40, &local_8);
+    restoration = local_8;
+    *site = 0xe8;
     *(DWORD*)0x0053c105 = (DWORD)GameHookUpdateCameraOwner - 0x53c109;
-    VirtualProtect((void*)0x0053c104, 5, local_8, &local_4);
-    VirtualProtect((void*)0x0053e981, 5, 0x40, &local_8);
-    *(BYTE*)0x0053e981 = 0xe8;
+    protect(site, 5, restoration, &local_4);
+    site = (BYTE*)0x0053e981;
+    protect(site, 5, 0x40, &local_8);
+    restoration = local_8;
+    *site = 0xe8;
     *(DWORD*)0x0053e982 = (DWORD)GameHookProcessMultiplayerFrame - 0x53e986;
-    VirtualProtect((void*)0x0053e981, 5, local_8, &local_4);
-    VirtualProtect((void*)0x0086d1b0, 4, 0x40, &local_8);
-    *(DWORD*)0x0086d1b0 = (DWORD)GameHookOverrideFogDuringRender;
-    VirtualProtect((void*)0x0086d1b0, 4, local_8, &local_4);
-    VirtualProtect((void*)0x0086c0f0, 4, 0x40, &local_8);
-    *(DWORD*)0x0086c0f0 = (DWORD)GameHookOverrideFogDuringRender;
-    VirtualProtect((void*)0x0086c0f0, 4, local_8, &local_4);
-    VirtualProtect((void*)0x0086c168, 4, 0x40, &local_8);
-    *(DWORD*)0x0086c168 = (DWORD)GameHookOverrideFogDuringRender;
-    VirtualProtect((void*)0x0086c168, 4, local_8, &local_4);
-    VirtualProtect((void*)0x0086c248, 4, 0x40, &local_8);
-    *(DWORD*)0x0086c248 = (DWORD)GameHookOverrideFogDuringRender;
-    VirtualProtect((void*)0x0086c248, 4, local_8, &local_4);
-    VirtualProtect((void*)0x0086c3a0, 4, 0x40, &local_8);
-    *(DWORD*)0x0086c3a0 = (DWORD)GameHookOverrideFogDuringRender;
-    VirtualProtect((void*)0x0086c3a0, 4, local_8, &local_4);
-    VirtualProtect((void*)0x0053e930, 5, 0x40, &local_8);
-    *(BYTE*)0x0053e930 = 0xe8;
+    protect(site, 5, restoration, &local_4);
+    site = (BYTE*)0x0086d1b0;
+    protect(site, 4, 0x40, &local_8);
+    restoration = local_8;
+    *(DWORD*)site = (DWORD)GameHookOverrideFogDuringRender;
+    protect(site, 4, restoration, &local_4);
+    site = (BYTE*)0x0086c0f0;
+    protect(site, 4, 0x40, &local_8);
+    restoration = local_8;
+    *(DWORD*)site = (DWORD)GameHookOverrideFogDuringRender;
+    protect(site, 4, restoration, &local_4);
+    site = (BYTE*)0x0086c168;
+    protect(site, 4, 0x40, &local_8);
+    restoration = local_8;
+    *(DWORD*)site = (DWORD)GameHookOverrideFogDuringRender;
+    protect(site, 4, restoration, &local_4);
+    site = (BYTE*)0x0086c248;
+    protect(site, 4, 0x40, &local_8);
+    restoration = local_8;
+    *(DWORD*)site = (DWORD)GameHookOverrideFogDuringRender;
+    protect(site, 4, restoration, &local_4);
+    site = (BYTE*)0x0086c3a0;
+    protect(site, 4, 0x40, &local_8);
+    restoration = local_8;
+    *(DWORD*)site = (DWORD)GameHookOverrideFogDuringRender;
+    protect(site, 4, restoration, &local_4);
+    site = (BYTE*)0x0053e930;
+    protect(site, 5, 0x40, &local_8);
+    restoration = local_8;
+    *site = 0xe8;
     *(DWORD*)0x0053e931 = (DWORD)GameHookYieldBeforeWorldUpdate - 0x53e935;
-    VirtualProtect((void*)0x0053e930, 5, local_8, &local_4);
+    protect(site, 5, restoration, &local_4);
     return;
 }
 
@@ -1270,32 +1297,31 @@ __declspec(naked) void GameHookOverrideVerticalLineCollisionFlags()
 
 // The comparison and repeated division retain x87 precision until the final
 // float store. A rounded float ratio changes the native 16:10 boundary.
-// R5 address to verify
+// 0x000a2400
 void GamePrepareHudDraw()
 {
+    if (!g_hookHudAspectFix)
+        return;
+
     g_hookHudScaleX = *(DWORD*)0x859520;
     g_hookHudScaleY = *(DWORD*)0x859524;
-    BYTE enabled = g_hookHudAspectFix;
     g_hookHudWidth = (float)*(int*)0xc17044;
     g_hookHudHeight = (float)*(int*)0xc17048;
-    if (enabled)
+    if (*(volatile int*)0xc17044 <= 0 || *(volatile int*)0xc17048 <= 0)
+        return;
+
+    if (g_hookHudWidth / g_hookHudHeight >= g_hookHudAspectThreshold)
     {
-        // clang-format off
-        __asm {
-            fld g_hookHudWidth
-            fdiv g_hookHudHeight
-            fcomp g_hookHudAspectThreshold
-            fnstsw ax
-            test ah,1
-            jnz done
-            mov dword ptr ds:[0x859524],0x3b1e98dd
-            fld g_hookHudWidth
-            fdiv g_hookHudHeight
-            fdivr g_hookHudScaleNumerator
-            fstp dword ptr ds:[0x859520]
-        done:
-        }
-        // clang-format on
+        *g_hookHudWidthSetting = 0x42a40000;
+        *g_hookHudHeightSetting = 0x42c00000;
+        *(DWORD*)0x859524 = 0x3b1e98dd;
+        *(float*)0x859520 = g_hookHudScaleNumerator / (g_hookHudWidth / g_hookHudHeight);
+        g_hookHudAspectActive = 1;
+    }
+    else
+    {
+        *g_hookHudWidthSetting = 0x42980000;
+        *g_hookHudHeightSetting = 0x42bc0000;
     }
 }
 
@@ -1312,7 +1338,7 @@ void GameSetupD3DFog(DWORD enabled)
     }
 }
 
-// R5 address to verify
+// 0x000a2500
 __declspec(naked) void GameHookDrawScaledRadar()
 {
     // clang-format off
@@ -1323,14 +1349,18 @@ __declspec(naked) void GameHookDrawScaledRadar()
         mov edx,0x58a330
         call edx
         pushad
-        mov eax,g_hookHudScaleX
-        mov dword ptr ds:[0x859520],eax
-        mov ecx,g_hookHudScaleY
-        mov dword ptr ds:[0x859524],ecx
-        popad
-        ret
     }
     // clang-format on
+    if (g_hookHudAspectActive == 1)
+    {
+        *(DWORD*)0x859520 = g_hookHudScaleX;
+        *(DWORD*)0x859524 = g_hookHudScaleY;
+        *g_hookHudWidthSetting = 0x42980000;
+        *g_hookHudHeightSetting = 0x42bc0000;
+        g_hookHudAspectActive = 0;
+    }
+    __asm popad
+    __asm ret
 }
 
 // R5 address to verify
@@ -1670,7 +1700,7 @@ __declspec(naked) void GameHookRenderCustomObjects()
 // R5 address to verify
 
 // Raw GTA entry ABIs: preserve live registers and native CALL/JMP/RET behavior.
-// R5 address to verify
+// 0x000a2550
 __declspec(naked) void GameHookDrawScaledCrosshair()
 {
     // clang-format off
@@ -1703,19 +1733,22 @@ __declspec(naked) void GameHookDrawScaledCrosshair()
         mov edx,0x58e020
         call edx
         pushad
-        mov al,g_hookCameraHudPrepared
-        test al,al
-        jz finish
-        mov eax,g_hookHudScaleX
-        mov dword ptr ds:[0x859520],eax
-        mov ecx,g_hookHudScaleY
-        mov dword ptr ds:[0x859524],ecx
-        mov g_hookCameraHudPrepared,0
-    finish:
-        popad
-        ret
     }
     // clang-format on
+    if (g_hookCameraHudPrepared)
+    {
+        if (g_hookHudAspectActive == 1)
+        {
+            *(DWORD*)0x859520 = g_hookHudScaleX;
+            *(DWORD*)0x859524 = g_hookHudScaleY;
+            *g_hookHudWidthSetting = 0x42980000;
+            *g_hookHudHeightSetting = 0x42bc0000;
+            g_hookHudAspectActive = 0;
+        }
+        g_hookCameraHudPrepared = 0;
+    }
+    __asm popad
+    __asm ret
 }
 
 // R5 address to verify
@@ -2790,48 +2823,49 @@ __declspec(naked) void GameHookOverrideVehicleSiren()
 // R5 address to verify
 BOOL GameNotifyEnterVehicle()
 {
-    if (!g_pNetGame)
-        return TRUE;
-    BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-    g_hookEventVehiclePool = *(CVehiclePool**)(pools + 0x0);
-    CPlayerPool* players = *(CPlayerPool**)(pools + 4);
-    g_hookEventLocalPlayer = *(CLocalPlayer**)((BYTE*)players + 0x26);
-    g_hookEventVehicleId = g_hookEventVehiclePool->Find((void*)g_hookControlVehicle);
-    WORD id = g_hookEventVehicleId;
-    if (id == 0xffff || id >= 2000 || !g_hookEventVehiclePool->m_bNotEmpty[id])
-        return FALSE;
-    g_hookEnterVehicle = g_hookEventVehiclePool->m_pObjects[id];
-    if (g_hookEnterVehicle->m_dwLocked || *(WORD*)((BYTE*)g_hookEnterVehicle->m_pGameVehicle + 0x22) == 0x23a)
-        return FALSE;
-    if (g_hookEventLocalPlayer)
+    CNetGame* net = (CNetGame*)g_pNetGame;
+    if (net)
     {
-        CPed* ped = *(CPed**)g_hookEventLocalPlayer;
-        if (ped && ped->HasDanceState())
+        g_hookEventVehiclePool = net->pools->vehicles;
+        CPlayerPool* players = net->pools->players;
+        g_hookEventLocalPlayer = players->local;
+        WORD id = g_hookEventVehiclePool->Find((void*)g_hookControlVehicle);
+        g_hookEventVehicleId = id;
+        if (id == 0xffff || id >= 2000 || !g_hookEventVehiclePool->m_bNotEmpty[id])
+            return FALSE;
+        g_hookEnterVehicle = g_hookEventVehiclePool->m_pObjects[id];
+        if (g_hookEnterVehicle->m_dwLocked || *(WORD*)((BYTE*)g_hookEnterVehicle->m_pGameVehicle + 0x22) == 0x23a)
             return FALSE;
         if (g_hookEventLocalPlayer)
         {
-            ped = *(CPed**)g_hookEventLocalPlayer;
-            if (ped && ped->HasDanceStyle())
+            CPed* ped = g_hookEventLocalPlayer->m_state.ped;
+            if (ped && ped->HasDanceState())
+                return FALSE;
+            if (g_hookEventLocalPlayer)
+            {
+                ped = g_hookEventLocalPlayer->m_state.ped;
+                if (ped && ped->HasDanceStyle())
+                    return FALSE;
+            }
+        }
+        BYTE* driver = *(BYTE**)((BYTE*)g_hookEnterVehicle->m_pGameVehicle + 0x460);
+        if (driver)
+        {
+            if (*(DWORD*)(driver + 0x598))
+                return FALSE;
+            WORD player = players->Find(driver);
+            if (players->IsConnected(player) && players->GetPlayerInfoFlag(player))
                 return FALSE;
         }
+        // Native deliberately has no local-player null guard on this final path.
+        CPed* ped = g_hookEventLocalPlayer->m_state.ped;
+        if (ped && ped->GetCurrentWeapon() == 46)
+        {
+            ped = g_hookEventLocalPlayer->m_state.ped;
+            ped->SetArmedWeapon(0, 0);
+        }
+        g_hookEventLocalPlayer->EnterVehicle(g_hookEventVehicleId, FALSE);
     }
-    BYTE* driver = *(BYTE**)((BYTE*)g_hookEnterVehicle->m_pGameVehicle + 0x460);
-    if (driver)
-    {
-        if (*(DWORD*)(driver + 0x598))
-            return FALSE;
-        WORD player = players->Find(driver);
-        if (players->IsConnected(player) && players->GetPlayerInfoFlag(player))
-            return FALSE;
-    }
-    // Native deliberately has no local-player null guard on this final path.
-    CPed* ped = *(CPed**)g_hookEventLocalPlayer;
-    if (ped && ped->GetCurrentWeapon() == 46)
-    {
-        ped = *(CPed**)g_hookEventLocalPlayer;
-        ped->SetArmedWeapon(0, 0);
-    }
-    g_hookEventLocalPlayer->EnterVehicle(g_hookEventVehicleId, FALSE);
     return TRUE;
 }
 
@@ -2888,56 +2922,60 @@ struct GameDamageResponsePrefix
 BOOL __stdcall GameNotifyPedDamage(void* response, void* ped)
 {
     void* local = GameFindLocalPed();
-    if (!g_pNetGame)
+    CNetGame* net = (CNetGame*)g_pNetGame;
+    BYTE taken = 0;
+    if (!net)
         return FALSE;
     GameDamageResponsePrefix* damage = (GameDamageResponsePrefix*)response;
     void* attacker = damage->entity;
     if (attacker != local && ped && *(DWORD*)ped == 0x86c0a8)
         return TRUE;
-    bool taken = ped == local;
-    if (!taken && attacker != local)
-        return FALSE;
-    CPlayerPool* players = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4);
+    if (ped != local)
+    {
+        if (attacker != local)
+            return FALSE;
+    }
+    else
+        taken = 1;
+    CPlayerPool* players = net->pools->players;
     WORD player;
     if (taken)
     {
-        BYTE* localPlayer = *(BYTE**)((BYTE*)players + 0x26);
-        BYTE* protectedObject = *(BYTE**)(localPlayer + 0x2da);
+        CEntity* protectedObject = players->local->m_state.surfingEntity;
         if (protectedObject)
         {
-            if (*(void**)(protectedObject + 0x40) == attacker || damage->weapon == 54)
+            if (*(void**)((BYTE*)protectedObject + 0x40) == attacker || damage->weapon == 54)
                 return TRUE;
         }
         player = GameResolveDamagePlayer(attacker);
-        (*(CLocalPlayer**)((BYTE*)players + 0x26))->SendTakeDamage(player, damage->damage, damage->weapon, damage->bodyPart);
+        players->local->SendTakeDamage(player, damage->damage, damage->weapon, damage->bodyPart);
     }
     else
     {
         player = GameResolveDamagePlayer(ped);
-        if (player == 0xffff)
+        if (player != 0xffff)
+        {
+            players->local->SendGiveDamage(player, damage->damage, damage->weapon, damage->bodyPart);
+            if (players->GetPlayer(player)->m_state.isNpc)
+                return TRUE;
+        }
+        else
         {
             WORD actor = GameResolveDamageActor(ped);
             if (actor != 0xffff)
             {
-                (*(CLocalPlayer**)((BYTE*)players + 0x26))->SendActorDamage(actor, damage->damage, damage->weapon, damage->bodyPart);
+                players->local->SendActorDamage(actor, damage->damage, damage->weapon, damage->bodyPart);
                 return TRUE;
             }
         }
-        else
-        {
-            (*(CLocalPlayer**)((BYTE*)players + 0x26))->SendGiveDamage(player, damage->damage, damage->weapon, damage->bodyPart);
-            if (*(DWORD*)((BYTE*)players->GetPlayer(player) + 0x1c))
-                return TRUE;
-        }
     }
-    BYTE* settings = *(BYTE**)((BYTE*)g_pNetGame + 0x3d5);
-    if (settings[0x22])
+    net = (CNetGame*)g_pNetGame;
+    if (net->settings->unknown22)
     {
-        BYTE team = (*(BYTE**)((BYTE*)players + 0x26))[0x130];
+        BYTE team = players->local->m_state.team;
         if (team != 0xff && player != 0xffff)
         {
-            CPlayerPool* reloaded = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4);
-            if (((BYTE*)reloaded->GetPlayer(player))[0x19] == team)
+            if (net->pools->players->GetPlayer(player)->m_state.team == team)
                 return TRUE;
         }
     }
@@ -3580,8 +3618,8 @@ __declspec(naked) void GameHookTestMultiplayerCollisionShapes()
         jne hook_a56b0_a57ab
         mov edx, dword ptr [ecx + 0x3de]
         mov ecx, dword ptr [edx + 0xc]
-        push g_hookCollisionSecond
-        push g_hookCollisionFirst
+        push offset g_hookCollisionSecond
+        push offset g_hookCollisionFirst
         call CObjectPool::TestCollisionShapes
         test al, al
         je hook_a56b0_a57a6
@@ -3596,8 +3634,8 @@ __declspec(naked) void GameHookTestMultiplayerCollisionShapes()
         je hook_a56b0_a57da
         test al, al
         jne hook_a56b0_a57da
-        push g_hookCollisionSecond
-        push g_hookCollisionFirst
+        push offset g_hookCollisionSecond
+        push offset g_hookCollisionFirst
         call CObjectPool::TestCollisionShapes
         test al, al
         je hook_a56b0_a57d5
@@ -3617,8 +3655,8 @@ __declspec(naked) void GameHookTestMultiplayerCollisionShapes()
         jne hook_a56b0_a581d
         mov eax, dword ptr [ecx + 0x3de]
         mov ecx, dword ptr [eax + 0x0]
-        push g_hookCollisionSecond
-        push g_hookCollisionFirst
+        push offset g_hookCollisionSecond
+        push offset g_hookCollisionFirst
         call CVehiclePool::TestCollisionShapes
         test al, al
         je hook_a56b0_a5818
@@ -4045,9 +4083,20 @@ __declspec(naked) DWORD GameProcessShotLineOfSight(const CVector* origin, CVecto
 // 0x000a44a0
 void GameReleaseCachedRasterBuffer()
 {
-    DWORD target = g_gameVersion == 1 ? 0x7fb020 : 0x7fb060;
+    DWORD target = 0x7fb060;
+    if (g_gameVersion == 1)
+        target = 0x7fb020;
     if (g_hookCachedBuffer)
-        ((DWORD(__cdecl*)(DWORD))target)(g_hookCachedBuffer);
+    {
+        // clang-format off
+        __asm {
+            push g_hookCachedBuffer
+            mov edx,target
+            call edx
+            pop edx
+        }
+        // clang-format on
+    }
     g_hookCachedBuffer = 0;
 }
 
@@ -4056,10 +4105,7 @@ void GameDisablePedRemoteCall()
 {
     // GTA SA virtual address: five-byte call site; page remains writable.
     UnFuck((void*)0x5e92f4, 5);
-    BYTE* site = (BYTE*)0x5e92f4;
-    DWORD nops = 0x90909090;
-    memcpy(site, &nops, sizeof(nops));
-    memcpy(site + sizeof(nops), &nops, 1);
+    memset((void*)0x5e92f4, 0x90, 5);
 }
 
 // R5 address to verify
@@ -4091,18 +4137,17 @@ void GameWriteProtectedRelativeBranch(DWORD address, DWORD target, BYTE opcode)
     protect((void*)address, 5, oldProtection, &ignoredProtection);
 }
 
-// R5 address to verify
-__declspec(naked) void GameRestoreHudDraw()
+// 0x000a24c0
+void GameRestoreHudDraw()
 {
-    // clang-format off
-    __asm {
-        mov eax, dword ptr [g_hookHudScaleX]
-        mov dword ptr ds:[0x859520], eax
-        mov ecx, dword ptr [g_hookHudScaleY]
-        mov dword ptr ds:[0x859524], ecx
-        ret
+    if (g_hookHudAspectActive == 1)
+    {
+        *(DWORD*)0x859520 = g_hookHudScaleX;
+        *(DWORD*)0x859524 = g_hookHudScaleY;
+        *g_hookHudWidthSetting = 0x42980000;
+        *g_hookHudHeightSetting = 0x42bc0000;
+        g_hookHudAspectActive = 0;
     }
-    // clang-format on
 }
 
 // R5 address to verify

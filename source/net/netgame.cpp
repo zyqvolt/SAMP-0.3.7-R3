@@ -37,6 +37,7 @@
 #include <SocketLayer.h>
 #include <ttmathuint.h>
 
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -227,12 +228,14 @@ int __cdecl NetHexDigit(int value)
 // 0x000576b0
 void __cdecl NetDigestToHex(char* output, const BYTE* digest)
 {
-    for (int offset = 0; offset < 40; offset += 2, ++digest)
+    int offset = 0;
+    while (offset < 40)
     {
-        output[offset] = (char)NetHexDigit(*digest >> 4);
-        output[offset + 1] = (char)NetHexDigit(*digest & 15);
+        output[offset++] = (char)NetHexDigit(*digest >> 4);
+        output[offset++] = (char)NetHexDigit(*digest & 15);
+        ++digest;
     }
-    output[40] = 0;
+    output[offset] = 0;
 }
 
 // 0x0005ffa0
@@ -510,48 +513,13 @@ bool NativeSyncBitStream::ReadQuaternion(float& w, float& x, float& y, float& z)
         y = -y;
     if (zNegative)
         z = -z;
-    // clang-format off
-    // Preserve the unspilled residual and the second, signed store from ST0.
-    __asm {
-        mov eax,x
-        mov ecx,y
-        mov edx,z
-        fld dword ptr [eax]
-        fld dword ptr [ecx]
-        fld dword ptr [edx]
-        fld st(2)
-        fmulp st(3),st(0)
-        fxch st(2)
-        fsubr dword ptr [g_quaternionMatrixOne]
-        fld st(1)
-        fmul st(0),st(2)
-        fsubp st(1),st(0)
-        fld st(2)
-        fmul st(0),st(3)
-        fsubp st(1),st(0)
-        fstp st(2)
-        fstp st(0)
-        fcom dword ptr [g_objectScaleLowerBound]
-        fnstsw ax
-        test ah,5
-        jp quaternion_residual_ready
-        fstp st(0)
-        fld dword ptr [g_objectScaleLowerBound]
-    quaternion_residual_ready:
-        fsqrt
-        mov eax,w
-        fld st(0)
-        fstp dword ptr [eax]
-        cmp wNegative,0
-        je quaternion_positive_w
-        fchs
-        fstp dword ptr [eax]
-        jmp quaternion_w_done
-    quaternion_positive_w:
-        fstp st(0)
-    quaternion_w_done:
-    }
-    // clang-format on
+    float difference = g_quaternionMatrixOne - x * x - y * y - z * z;
+    if (difference < 0.0f)
+        difference = 0.0f;
+    float root = (float)sqrt(difference);
+    w = root;
+    if (wNegative)
+        w = -root;
     return true;
 }
 
@@ -561,57 +529,26 @@ bool NativeSyncBitStream::ReadVelocity(float& x, float& y, float& z)
     float magnitude;
     if (!Read(magnitude))
         return false;
-    BYTE positive;
-    // clang-format off
-    __asm {
-        fld magnitude
-        fcomp dword ptr [g_localQuaternionSyncThreshold]
-        fnstsw ax
-        test ah,41h
-        sete positive
+    if (magnitude > g_localQuaternionSyncThreshold)
+    {
+        float normalizedX, normalizedY, normalizedZ;
+        ReadCompressed(normalizedX);
+        ReadCompressed(normalizedY);
+        if (!ReadCompressed(normalizedZ))
+            return false;
+        x = normalizedX;
+        y = normalizedY;
+        z = normalizedZ;
+        x *= magnitude;
+        y *= magnitude;
+        z *= magnitude;
     }
-    // clang-format on
-    if (!positive)
+    else
     {
         x = 0.0f;
         y = 0.0f;
         z = 0.0f;
-        return true;
     }
-    unsigned short compressed;
-    float normalizedX, normalizedY;
-    if (Read(compressed))
-        normalizedX = (float)compressed * g_netCompressedVectorScale - g_quaternionMatrixOne;
-    if (Read(compressed))
-        normalizedY = (float)compressed * g_netCompressedVectorScale - g_quaternionMatrixOne;
-    if (!Read(compressed))
-        return false;
-    // Native keeps the third normalized value in ST0 until its output store.
-    int value = compressed;
-    // clang-format off
-    __asm {
-        fild value
-        fmul dword ptr [g_netCompressedVectorScale]
-        fsub dword ptr [g_quaternionMatrixOne]
-        mov eax,x
-        mov ecx,y
-        mov edx,z
-        fld normalizedX
-        fstp dword ptr [eax]
-        fld normalizedY
-        fstp dword ptr [ecx]
-        fstp dword ptr [edx]
-        fld magnitude
-        fmul dword ptr [eax]
-        fstp dword ptr [eax]
-        fld magnitude
-        fmul dword ptr [ecx]
-        fstp dword ptr [ecx]
-        fld magnitude
-        fmul dword ptr [edx]
-        fstp dword ptr [edx]
-    }
-    // clang-format on
     return true;
 }
 
@@ -880,15 +817,17 @@ void CNetGame::Packet_MarkersSync(Packet* packet)
 // 0x0000a540
 void CNetGame::ShutdownForRestart()
 {
-    for (WORD id = 0; id < 1004; ++id)
+    WORD id = 0;
+    do
     {
-        CRemotePlayer* remote = pools->players->GetPlayer(id);
+        CPlayerPool* players = *(CPlayerPool* volatile*)&pools->players;
+        CRemotePlayer* remote = GetSyncPlayer(players, id);
         if (remote)
         {
             remote->m_state.team = 0xff;
             remote->ResetData();
         }
-    }
+    } while (++id < 1004);
     pools->players->local->ResetData();
     pools->players->local->ToggleSpectating(FALSE);
     AimStuff::ResetLocalSkills();

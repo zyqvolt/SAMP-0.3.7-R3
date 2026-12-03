@@ -287,11 +287,13 @@ void ObjectReadMaterials(BYTE count, CObject* object, RakNet::BitStream* stream)
 // 0x0001b340
 void ScrCreateObject(RPCParameters* parameters)
 {
-    WORD id = 0xffff, vehicle = 0xffff, attachedObject = 0xffff;
+    WORD id = 0xffff;
     int model = -1;
-    CVector position = {0, 0, 0}, rotation = {0, 0, 0}, offset = {0, 0, 0}, attachedRotation = {0, 0, 0};
+    CVector position = {0, 0, 0}, rotation = {0, 0, 0};
     float distance = 0;
-    BYTE noCameraCollision = 0, syncRotation = 0, materials = 0;
+    WORD vehicle = 0xffff, attachedObject = 0xffff;
+    CVector offset = {0, 0, 0}, attachedRotation = {0, 0, 0};
+    BYTE syncRotation = 0, materials = 0, noCameraCollision = 0;
     unsigned char* rpcData = parameters->input;
     int rpcBits = parameters->numberOfBitsOfData;
     RakNet::BitStream stream((char*)rpcData, rpcBits / 8 + 1, false);
@@ -321,17 +323,22 @@ void ScrCreateObject(RPCParameters* parameters)
     CObjectPool* pool = ((CNetGame*)g_pNetGame)->pools->objects;
     pool->Create(id, model, position, rotation, distance);
     BYTE* poolState = (BYTE*)pool;
-    CObject* object = 0;
+    CObject* object;
     if (id <= 1000 && *(DWORD*)(poolState + 4 + id * 4))
         object = *(CObject**)(poolState + 0xfa4 + id * 4);
-    if (object)
+    else
+        object = 0;
+    if (vehicle != 0xffff)
     {
-        if (vehicle != 0xffff)
+        if (object)
             object->SetAttachedVehicle(vehicle, &offset, &attachedRotation);
-        else if (attachedObject != 0xffff)
+    }
+    else if (attachedObject != 0xffff)
+    {
+        if (object)
             object->SetAttachedObject(attachedObject, &offset, &attachedRotation, syncRotation);
     }
-    if (materials)
+    if (materials > 0)
         ObjectReadMaterials(materials, object, &stream);
     if (object && noCameraCollision)
         ((BYTE*)object)[0x53] = 1;
@@ -587,14 +594,19 @@ void ScrInterpolateCamera(RPCParameters* parameters)
         mode = 2;
     if (time > 0)
     {
-        ((CNetGame*)g_pNetGame)->pools->players->local->m_state.spectateProcessed = 1;
+        CPlayerPool* players = ((CNetGame*)g_pNetGame)->pools->players;
+        CLocalPlayer* local = players->local;
+        local->m_state.spectateProcessed = 1;
         if (move)
         {
             CCamera* camera = g_pGame->m_pCamera;
             camera->SetMoveVector(&from, &to, time, mode);
         }
         else
-            g_pGame->m_pCamera->SetTrackVector(&from, &to, time, mode);
+        {
+            CCamera* camera = g_pGame->m_pCamera;
+            camera->SetTrackVector(&from, &to, time, mode);
+        }
     }
 }
 
@@ -1017,7 +1029,8 @@ void ScrDestroyObject(RPCParameters* parameters)
     stream.Read(id);
     CNetGamePools* pools = ((CNetGame*)g_pNetGame)->pools;
     CObjectPool* pool = pools->objects;
-    CLocalPlayer* local = pools->players->local;
+    CPlayerPool* players = pools->players;
+    CLocalPlayer* local = players->local;
     if (id <= 1000 && *(DWORD*)((BYTE*)pool + 4 + id * 4))
     {
         CObject* object = *(CObject**)((BYTE*)pool + 0xfa4 + id * 4);
@@ -1482,20 +1495,17 @@ void ScrPlayerSpectatePlayer(RPCParameters* parameters)
     BYTE mode;
     stream.Read(id);
     stream.Read(mode);
-    BYTE cameraMode;
     switch (mode)
     {
-        case 2: cameraMode = 15; break;
-        case 3: cameraMode = 14; break;
-        default: cameraMode = 4; break;
+        case 2: mode = 15; break;
+        case 3: mode = 14; break;
+        default: mode = 4; break;
     }
     CNetGame* game = (CNetGame*)g_pNetGame;
-    mode = cameraMode;
     CPlayerPool* players = game->pools->players;
     CLocalPlayer* local = players->local;
-    const WORD targetId = id;
     local->m_state.spectateCameraMode = mode;
-    local->SpectatePlayer(targetId);
+    local->SpectatePlayer(id);
 }
 
 // 0x0001c4e0
@@ -1508,20 +1518,17 @@ void ScrPlayerSpectateVehicle(RPCParameters* parameters)
     BYTE mode;
     stream.Read(id);
     stream.Read(mode);
-    BYTE cameraMode;
     switch (mode)
     {
-        case 2: cameraMode = 15; break;
-        case 3: cameraMode = 14; break;
-        default: cameraMode = 3; break;
+        case 2: mode = 15; break;
+        case 3: mode = 14; break;
+        default: mode = 3; break;
     }
     CNetGame* game = (CNetGame*)g_pNetGame;
-    mode = cameraMode;
     CPlayerPool* players = game->pools->players;
     CLocalPlayer* local = players->local;
-    const WORD targetId = id;
     local->m_state.spectateCameraMode = mode;
-    local->SpectateVehicle(targetId);
+    local->SpectateVehicle(id);
 }
 
 // 0x00019600
@@ -1552,7 +1559,9 @@ void ScrRemovePlayerFromVehicle(RPCParameters* parameters)
     unsigned char* rpcData = parameters->input;
     int rpcBits = parameters->numberOfBitsOfData;
     RakNet::BitStream stream((char*)rpcData, rpcBits / 8 + 1, false);
-    CPed* ped = ((CNetGame*)g_pNetGame)->pools->players->local->m_state.ped;
+    CPlayerPool* players = ((CNetGame*)g_pNetGame)->pools->players;
+    CLocalPlayer* local = players->local;
+    CPed* ped = local->m_state.ped;
     ped->ExitVehicle();
 }
 

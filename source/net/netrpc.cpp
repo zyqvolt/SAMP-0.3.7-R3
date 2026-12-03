@@ -263,7 +263,8 @@ void ScrWorldPlayerAdd(RPCParameters* parameters)
     RakNet::BitStream stream((char*)rpcData, rpcBits / 8 + 1, false);
     CPlayerPool* pool = ((CNetGame*)g_pNetGame)->pools->players;
     WORD id;
-    BYTE team = 0, style = 4;
+    BYTE style = 4;
+    BYTE team = 0;
     int model = 0, customModel = 0;
     CVector position;
     float rotation = 0;
@@ -282,7 +283,8 @@ void ScrWorldPlayerAdd(RPCParameters* parameters)
     if (!pool || id >= 1004 || !pool->connected[id] || !pool->players[id] || !pool->players[id]->remote)
         return;
     CRemotePlayer* remote = pool->players[id]->remote;
-    if (!remote->Spawn(team, model, customModel, &position, rotation, color, style))
+    BOOL spawned = remote->Spawn(team, model, customModel, &position, rotation, color, style);
+    if (spawned == FALSE)
     {
         if (g_pChat)
             g_pChat->AddDebugMessage(g_rpcCouldNotSpawnPlayer, (unsigned)id);
@@ -290,15 +292,15 @@ void ScrWorldPlayerAdd(RPCParameters* parameters)
     }
     CPed* ped = remote->m_state.ped;
     if (ped)
-        for (int i = 0; i < 11; ++i)
+        for (int i = 0; i != 11; ++i)
             ped->SetWeaponSkill(i, skills[i]);
     if (team != 0xff)
         remote->m_state.team = team;
     if (pool->GetPlayerInfoFlag(id))
     {
-        ped = remote->m_state.ped;
-        if (ped)
-            ped->SetImmunities(0, 1, 1, 0, 0);
+        CPed* spawnedPed = remote->m_state.ped;
+        if (spawnedPed)
+            spawnedPed->SetImmunities(0, 1, 1, 0, 0);
     }
 }
 
@@ -931,23 +933,23 @@ void ScrSetPlayerSkillLevel(RPCParameters* parameters)
     CPlayerPool* pool = ((CNetGame*)g_pNetGame)->pools->players;
     if (pool)
     {
-        CPed* ped;
-        if (player == pool->localId)
+        WORD localId = *(volatile WORD*)&pool->localId;
+        if (player == localId)
         {
-            ped = g_pGame->GetPlayerPed();
-            if (!ped)
-                return;
+            CPed* ped = g_pGame->GetPlayerPed();
+            if (ped)
+                ped->SetWeaponSkill(skill, value);
         }
-        else
+        else if (player < 1004 && pool->connected[player])
         {
-            if (player >= 1004 || !pool->connected[player] || !pool->players[player])
-                return;
-            CRemotePlayer* remote = pool->players[player]->remote;
-            if (!remote || !remote->IsActive())
-                return;
-            ped = remote->m_state.ped;
+            CPlayerInfo* info = pool->players[player];
+            if (info)
+            {
+                CRemotePlayer* remote = info->remote;
+                if (remote && remote->IsActive() && remote->m_state.ped)
+                    remote->m_state.ped->SetWeaponSkill(skill, value);
+            }
         }
-        ped->SetWeaponSkill(skill, value);
     }
 }
 
@@ -1007,7 +1009,8 @@ void ScrChatBubble(RPCParameters* parameters)
     CPlayerPool* pool = ((CNetGame*)g_pNetGame)->pools->players;
     if (!pool)
         return;
-    char text[257] = {0};
+    char text[257];
+    memset(text, 0, sizeof(text));
     WORD player;
     DWORD color;
     float distance;
@@ -1018,13 +1021,12 @@ void ScrChatBubble(RPCParameters* parameters)
     stream.Read(distance);
     stream.Read(lifespan);
     stream.Read(length);
-    if (length < 145)
-    {
-        stream.Read(text, length);
-        text[length] = 0;
-        if (player < 1004 && pool->connected[player])
-            g_renderChatBubble->Add(player, text, color, distance, lifespan);
-    }
+    if (length > 144)
+        return;
+    stream.Read(text, length);
+    text[length] = 0;
+    if (player < 1004 && pool->connected[player])
+        g_renderChatBubble->Add(player, text, color, distance, lifespan);
 }
 
 // 0x0000faf0
@@ -1033,7 +1035,11 @@ void ScrShowDialog(RPCParameters* parameters)
     unsigned char* rpcData = parameters->input;
     int rpcBits = parameters->numberOfBitsOfData;
     RakNet::BitStream stream((char*)rpcData, rpcBits / 8 + 1, false);
-    char title[257] = {0}, button1[257] = {0}, button2[257] = {0}, text[4097] = {0};
+    char title[257], button2[257], button1[257], text[4097];
+    memset(title, 0, sizeof(title));
+    memset(button1, 0, sizeof(button1));
+    memset(button2, 0, sizeof(button2));
+    memset(text, 0, sizeof(text));
     short id;
     BYTE type, length;
     stream.Read(id);
@@ -1074,24 +1080,27 @@ void ScrServerJoin(RPCParameters* parameters)
     int rpcBits = parameters->numberOfBitsOfData;
     RakNet::BitStream stream((char*)rpcData, rpcBits / 8 + 1, false);
     CPlayerPool* pool = ((CNetGame*)g_pNetGame)->pools->players;
-    char name[256] = {0};
+    char name[256];
+    memset(name, 0, sizeof(name));
     WORD player;
     DWORD color;
-    BYTE npc = 0, length = 0;
-    DWORD npcFlag = 0;
+    BYTE length = 0;
+    BYTE npc = 0;
+    volatile DWORD npcFlag = 0;
     stream.Read(player);
     stream.Read(color);
     stream.Read(npc);
     stream.Read(length);
     stream.Read(name, length);
     name[length] = 0;
-    if (strlen(name) < 25)
+    if (strlen(name) > 24)
+        return;
+    pool->Create(player, name, npc ? 1 : npcFlag);
+    if (color && player < 1004 && pool->connected[player])
     {
-        if (npc)
-            npcFlag = 1;
-        pool->Create(player, name, npcFlag);
-        if (color && player < 1004 && pool->connected[player])
-            pool->GetPlayer(player)->SetColor(color);
+        CPlayerInfo* info = pool->players[player];
+        CRemotePlayer* remote = info ? info->remote : 0;
+        remote->SetColor(color);
     }
 }
 

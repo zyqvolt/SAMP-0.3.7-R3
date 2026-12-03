@@ -1675,23 +1675,18 @@ void CLocalPlayer::ProcessClassSelection()
         RECT rectangle;
         GetClientRect((*(HWND*)0x00c97c1c), &rectangle);
         BYTE* dialog = (BYTE*)g_renderSecondDialog;
-        int y = rectangle.bottom - *(int*)(dialog + 0x122) - 50;
-        int x = rectangle.right / 2 - *(int*)(dialog + 0x11e) / 2;
-        *(int*)(dialog + 0x11a) = y;
-        *(int*)(dialog + 0x116) = x;
+        g_renderSecondDialog->SetLocation(rectangle.right / 2 - *(int*)(dialog + 0x11e) / 2, rectangle.bottom - *(int*)(dialog + 0x122) - 50);
         m_state.classSelectionActive = 1;
         RequestClass(m_state.selectedClass);
         return;
     }
-    DWORD(WINAPI * tick)() = GetTickCount;
-    if (tick() - m_state.initialSelectionTick < 2000)
+    if (GetTickCount() - m_state.initialSelectionTick < 2000)
         return;
-    SHORT(WINAPI * keyState)(int) = GetAsyncKeyState;
     if (!m_state.waitingForSpawnReply)
     {
         if (!m_state.spawnPermission)
             return;
-        if (keyState(VK_SHIFT) < 0 && !g_pInput->m_bEnabled)
+        if ((GetAsyncKeyState(VK_SHIFT) & 0x8000) && !g_pInput->m_bEnabled)
         {
             RequestSpawn();
             return;
@@ -1699,16 +1694,16 @@ void CLocalPlayer::ProcessClassSelection()
     }
     if (!m_state.spawnPermission)
         return;
-    DWORD elapsed = tick() - m_state.classSelectionTick;
-    if (keyState(VK_LEFT) < 0 && elapsed > 250)
+    DWORD elapsed = GetTickCount() - m_state.classSelectionTick;
+    if ((GetAsyncKeyState(VK_LEFT) & 0x8000) && elapsed > 250)
     {
-        m_state.classSelectionTick = tick();
+        m_state.classSelectionTick = GetTickCount();
         PrevClass();
         return;
     }
-    if (keyState(VK_RIGHT) < 0 && elapsed > 250)
+    if ((GetAsyncKeyState(VK_RIGHT) & 0x8000) && elapsed > 250)
     {
-        m_state.classSelectionTick = tick();
+        m_state.classSelectionTick = GetTickCount();
         NextClass();
     }
 }

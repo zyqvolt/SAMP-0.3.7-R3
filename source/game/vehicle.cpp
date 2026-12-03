@@ -439,9 +439,10 @@ BOOL CVehicle::IsTowtruck()
 {
     if (!m_pGameVehicle)
         return FALSE;
-    if (GamePoolVehicleGetAt(m_nHandle))
+    else if (!GamePoolVehicleGetAt(m_nHandle))
+        return FALSE;
+    else
         return *(WORD*)((BYTE*)m_pGameVehicle + 0x22) == 0x20d;
-    return FALSE;
 }
 
 // 0x000b8140
@@ -988,28 +989,37 @@ void CVehicle::RemovePassengers()
 // 0x000b7fc0
 BOOL CVehicle::AddComponent(WORD component)
 {
-    DWORD result = (DWORD)this;
-    if (!m_pGameVehicle || !GamePoolVehicleGetAt(m_nHandle) || !m_pGameVehicle || GameGetVehicleSubtype(m_pGameVehicle) != 1)
+    DWORD result;
+    if (!m_pGameVehicle)
         return FALSE;
-    g_scriptVehicleComponent = component;
+    else if (!GamePoolVehicleGetAt(m_nHandle))
+        return FALSE;
+    else if (!m_pGameVehicle)
+        return FALSE;
+    else if (GameGetVehicleSubtype(m_pGameVehicle) != 1)
+        return FALSE;
     unsigned int model = component;
+    g_scriptVehicleComponent = component;
     if (!Scripting::ProcessCommand(&g_vehicleComponentLoadedCommand, model))
     {
         g_pGame->RequestModel(model, 2);
         g_pGame->LoadRequestedModels();
         Scripting::ProcessCommand(&g_vehicleRequestComponentCommand, model);
         void(WINAPI * sleep)(DWORD) = Sleep;
-        for (int attempts = 20; attempts != 0; --attempts)
+        int attempts = 20;
+        do
         {
             if (Scripting::ProcessCommand(&g_vehicleComponentLoadedCommand, model))
                 break;
             sleep(1);
-        }
+        } while (--attempts);
     }
-    if (!Scripting::ProcessCommand(&g_vehicleComponentLoadedCommand, model))
-        return FALSE;
-    Scripting::ProcessCommand(&g_vehicleAddComponentCommand, m_nHandle, model, &result);
-    return TRUE;
+    if (Scripting::ProcessCommand(&g_vehicleComponentLoadedCommand, model))
+    {
+        Scripting::ProcessCommand(&g_vehicleAddComponentCommand, m_nHandle, model, &result);
+        return TRUE;
+    }
+    return FALSE;
 }
 
 // Raw wrapper views do not establish the full allocation extent.

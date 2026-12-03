@@ -794,23 +794,40 @@ void __stdcall GameSetModelField8(int model, WORD value)
 // 0x000a7970
 BOOL GamePatchModelInfoReferences()
 {
-    for (int i = 0; i < 707; ++i)
+    int offset = 0;
+    do
     {
-        const GameModelReferencePatch* site = g_gameVersion == 1 ? g_gameModelReferencePatchesUS + i : g_gameModelReferencePatchesEU + i;
-        BYTE expected = site->opcode;
-        BYTE* address = (BYTE*)site->address;
-        if (*address != expected)
-            continue;
-        BYTE* operand;
-        if (expected == 0x8b || expected == 0x89 || expected == 0x39)
-            operand = address + 3;
-        else if (expected == 0xbe || expected == 0xbf)
-            operand = address + 1;
+        BYTE* address;
+        BYTE expected;
+        if (g_gameVersion == 1)
+        {
+            const BYTE* site = (const BYTE*)g_gameModelReferencePatchesUS + offset;
+            address = *(BYTE* const*)site;
+            expected = site[4];
+        }
         else
-            continue;
-        UnFuck(operand, 4);
-        *(void***)operand = g_gameModelInfoTable;
-    }
+        {
+            const BYTE* site = (const BYTE*)g_gameModelReferencePatchesEU + offset;
+            address = *(BYTE* const*)site;
+            expected = site[4];
+        }
+        if (expected == *address)
+        {
+            if (expected == 0x8b || expected == 0x89 || expected == 0x39)
+            {
+                BYTE* operand = address + 3;
+                UnFuck(operand, 4);
+                *(void***)operand = g_gameModelInfoTable;
+            }
+            else if (expected == 0xbe || expected == 0xbf)
+            {
+                BYTE* operand = address + 1;
+                UnFuck(operand, 4);
+                *(void***)operand = g_gameModelInfoTable;
+            }
+        }
+        offset += sizeof(GameModelReferencePatch);
+    } while (offset != sizeof(g_gameModelReferencePatchesUS));
     g_gameUseCustomModelInfo = 1;
     return TRUE;
 }

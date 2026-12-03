@@ -868,8 +868,8 @@ void CPed::HoldObject(DWORD object)
         __asm { push 1
             push object
             mov ecx,ped
-            mov edx,0x5e4390
-            call edx
+            mov ebx,0x5e4390
+            call ebx
         }
         // clang-format on
     }
@@ -1142,6 +1142,7 @@ void CPed::SetModelIndex(int model)
 // 0x000ad230
 void CPed::ApplyAnimation(const char* name, const char* library, float speed, DWORD loop, DWORD lockX, DWORD lockY, DWORD freeze, int time)
 {
+    int attempts = 0;
     if (!m_pGamePed || !GamePoolPedGetAt(m_nHandle))
         return;
     if (_stricmp(library, g_pedBlockedAnimationLibrary) == 0)
@@ -1151,11 +1152,9 @@ void CPed::ApplyAnimation(const char* name, const char* library, float speed, DW
         g_pGame->RequestAnimation(library);
         if (!g_pGame->IsAnimationLoaded(library))
         {
-            void(WINAPI* volatile sleep)(DWORD) = ::Sleep;
-            int attempts = 0;
             do
             {
-                sleep(1);
+                Sleep(1);
                 if (++attempts == 15)
                     return;
             }
@@ -1819,20 +1818,11 @@ extern "C"
 // 0x000addf0
 void CPed::ProcessDrunk()
 {
+    float delta = 0.0f;
     int level = (int)m_drunkLevel;
-    DWORD deltaBits = 0;
-    if (level > 2000)
+    if (level > 2000 && !m_nPlayerNumber)
     {
-        if (m_nPlayerNumber)
-            return;
-        int shake;
-        // clang-format off
-        __asm { fild level
-            fmul dword ptr [g_pedDrunkShakeScale]
-            call _ftol2
-            mov shake,eax
-        }
-        // clang-format on
+        int shake = (int)(level * g_pedDrunkShakeScale);
         if (shake > 250) shake = 250;
         else if (shake < 5) shake = 0;
         Scripting::ProcessCommand(&g_pedDrunkShakeCommand, 0, shake);
@@ -1844,60 +1834,33 @@ void CPed::ProcessDrunk()
                 BYTE* vehicle = *(BYTE**)(ped + 0x58c);
                 if (vehicle)
                 {
-                    DWORD previous = g_pedDrunkVehicleTick;
-                    DWORD(WINAPI* volatile tick)() = ::GetTickCount;
-                    BOOL process = TRUE;
-                    if (previous)
-                    {
-                        DWORD now = tick();
-                        process = now - g_pedDrunkVehicleTick > 200u;
-                    }
-                    if (process)
+                    if (!g_pedDrunkVehicleTick || GetTickCount() - g_pedDrunkVehicleTick > 200u)
                     {
                         int outcome = rand() % 40;
                         if (outcome >= 20)
                         {
                             if (outcome > 30)
-                                deltaBits = (int)m_drunkLevel < 5000 ? 0x3c449ba6 : 0x3c75c28f;
+                            {
+                                if ((int)m_drunkLevel < 5000) delta = 0.012f;
+                                else delta = 0.015f;
+                            }
                             else
-                                deltaBits = (int)m_drunkLevel < 5000 ? 0xbc449ba6 : 0xbc75c28f;
+                            {
+                                delta = -0.012f;
+                                if ((int)m_drunkLevel >= 5000) delta = -0.015f;
+                            }
                         }
-                        // clang-format off
-                        __asm { mov edx,vehicle
-                            push 0
-                            push dword ptr [edx+0x44]
-                            call FloatOffset
-                            fcomp dword ptr [g_pedDrunkSpeedThreshold]
-                            add esp,8
-                            fnstsw ax
-                            test ah,0x41
-                            jz drunk_apply_delta
-                            mov edx,vehicle
-                            push 0
-                            push dword ptr [edx+0x48]
-                            call FloatOffset
-                            fcomp dword ptr [g_pedDrunkSpeedThreshold]
-                            add esp,8
-                            fnstsw ax
-                            test ah,0x41
-                            jnz drunk_delta_done
-                        drunk_apply_delta:
-                            mov edx,vehicle
-                            fld dword ptr deltaBits
-                            fadd dword ptr [edx+0x58]
-                            fstp dword ptr [edx+0x58]
-                        drunk_delta_done:
-                        }
-                        // clang-format on
-                        g_pedDrunkVehicleTick = tick();
+                        if (FloatOffset(*(float*)(vehicle + 0x44), 0.0f) > g_pedDrunkSpeedThreshold ||
+                            FloatOffset(*(float*)(vehicle + 0x48), 0.0f) > g_pedDrunkSpeedThreshold)
+                            *(float*)(vehicle + 0x58) += delta;
+                        g_pedDrunkVehicleTick = GetTickCount();
                     }
                 }
             }
         }
         --m_drunkLevel;
-        return;
     }
-    if (!m_nPlayerNumber)
+    else if (level <= 2000 && !m_nPlayerNumber)
     {
         if (level > 0)
             m_drunkLevel = (DWORD)(level - 1);
@@ -1963,7 +1926,7 @@ void CPed::WarpFromVehicle(float x, float y, float z)
 // 0x000b0fa0
 void CPed::Destroy()
 {
-    BYTE* original = (BYTE*)m_pGamePed;
+    DWORD original = (DWORD)m_pGamePed;
     KeyStuff::ResetKeys(m_nPlayerNumber);
     GameAssignPlayerPed(m_nPlayerNumber, 0);
     if (m_pGamePed && GamePoolPedGetAt(m_nHandle) && *(DWORD*)m_pGamePed != 0x863c40)
@@ -1980,8 +1943,16 @@ void CPed::Destroy()
             DropStuff();
         if (*(DWORD*)((BYTE*)m_pGamePed + 0x46c) & 0x100)
             WarpFromVehicle(100.0f, 100.0f, 10.0f);
-        *(DWORD*)(*(BYTE**)(original + 0x480) + 0x4c) = 0;
-        ((void(__fastcall*)(void*, void*, int))(*(DWORD**)original)[0])(original, 0, 1);
+        // The native frame contains this short GTA virtual destructor call.
+        // clang-format off
+        _asm mov esi, original
+        _asm mov eax, [esi + 0x480]
+        _asm mov dword ptr [eax + 0x4c], 0
+        _asm mov ecx, original
+        _asm mov ebx, [ecx]
+        _asm push 1
+        _asm call dword ptr [ebx]
+        // clang-format on
         m_pGamePed = 0;
         m_pGameEntity = 0;
         // Native successful deletion deliberately retains m_nHandle.
@@ -2100,10 +2071,10 @@ void CPed::GetBoneMatrixById(CMatrix* out, int bone)
     _asm pop edx
     _asm pop edx
     _asm mov lookup.index, eax
-    lookup.matrices = *(BYTE**)(lookup.hierarchy + 8);
-    const int index = lookup.index;
-    const BYTE* matrices = lookup.matrices;
-    memcpy(out, matrices + (DWORD)index * sizeof(CMatrix), sizeof(CMatrix));
+    _asm mov eax, lookup.hierarchy
+    _asm mov edx, [eax + 8]
+    _asm mov lookup.matrices, edx
+    memcpy(out, (const void*)((DWORD)lookup.index * sizeof(CMatrix) + (DWORD)lookup.matrices), sizeof(CMatrix));
 }
 
 // R5 address to verify
@@ -2269,13 +2240,11 @@ void CPed::AddAccessory(int index, const PedAccessoryState* info)
     CMatrix matrix;
     GetMatrix(&matrix);
     PedAccessoryState* stored = &m_accessoryInfo[index];
-    // Native REP MOVSD runs after deletion and forwards overlapping input/output.
-    for (int i = 0; i < 13; i++)
-        ((volatile DWORD*)stored)[i] = ((const DWORD*)info)[i];
+    *stored = *info;
     if (stored->model < 0 && g_customModels && g_customModels->IsObjectEntry(stored->model) && !g_customModels->GetLoadedFlag(stored->model) &&
         !g_customModels->LoadObjectEntry(stored->model))
         stored->model = 18631;
-    CObject* object = new CObject(stored->model, matrix.position.x, matrix.position.y, matrix.position.z, stored->rotation, 200.0f, 1, 0, 0);
+    CObject* object = new CObject(stored->model, matrix.position.x, matrix.position.y, matrix.position.z, m_accessoryInfo[index].rotation, 200.0f, 1, 0, 0);
     m_accessoryObjects[index] = object;
     if (info->materialColor1)
         object->SetMaterial(-1, 0, 0, 0, info->materialColor1);
@@ -3152,11 +3121,12 @@ void CPed::SetBoneMatrixById(const CMatrix* matrix, int bone)
     _asm pop edx
     _asm pop edx
     _asm mov lookup.index, eax
-    lookup.matrices = *(BYTE**)(lookup.hierarchy + 8);
-    const int index = lookup.index;
-    BYTE* destination = lookup.matrices + (DWORD)index * sizeof(CMatrix);
-    lookup.matrices = destination;
-    memcpy(destination, matrix, sizeof(CMatrix));
+    _asm mov eax, lookup.hierarchy
+    _asm mov edx, [eax + 8]
+    _asm mov lookup.matrices, edx
+    CMatrix* destination = (CMatrix*)lookup.matrices + lookup.index;
+    lookup.matrices = (BYTE*)destination;
+    *destination = *matrix;
     ((CMatrix*)lookup.matrices)->flags &= 0xfffdfffc;
 }
 
@@ -3371,13 +3341,20 @@ void CPed::GetAimOffsetMatrix(CMatrix* matrix)
 // 0x000af9c0
 BOOL CPed::GetWeaponAimOffsets(BOOL alternate, CVector* position, CVector* weaponOffsetOut)
 {
-    int bone = alternate ? 34 : 24;
+    int bone = 24;
+    if (alternate)
+        bone = 34;
     CVector* weaponOffset = (CVector*)GetCurrentWeaponInfo();
     // Preserve read-before-backend-validation and raw three-word copy.
-    memcpy(weaponOffsetOut, weaponOffset, 12);
-    void* ped = m_pGamePed;
-    if (ped && *(DWORD*)ped != 0x863c40)
+    DWORD x = *(DWORD*)&weaponOffset->x;
+    DWORD* output = (DWORD*)weaponOffsetOut;
+    output[0] = x;
+    output[1] = *(DWORD*)&weaponOffset->y;
+    output[2] = *(DWORD*)&weaponOffset->z;
+    if (m_pGamePed && *(DWORD*)m_pGamePed != 0x863c40)
     {
+        void* ped = m_pGamePed;
+        DWORD result;
         // clang-format off
         // GTA SA virtual address: backend(position,bone,0), thiscall.
         __asm {
@@ -3387,13 +3364,15 @@ BOOL CPed::GetWeaponAimOffsets(BOOL alternate, CVector* position, CVector* weapo
             mov ecx,ped
             mov edx,5e4280h
             call edx
+            mov result,eax
         }
         // clang-format on
     }
     position->z = (weaponOffset->z + position->z) + g_pedSpawnLift;
-    ped = m_pGamePed;
-    if (ped && *(DWORD*)ped != 0x863c40)
+    if (m_pGamePed && *(DWORD*)m_pGamePed != 0x863c40)
     {
+        void* ped = m_pGamePed;
+        DWORD result;
         // clang-format off
         // GTA SA virtual address: backend(weaponOffsetOut,bone,0), thiscall.
         __asm {
@@ -3403,6 +3382,7 @@ BOOL CPed::GetWeaponAimOffsets(BOOL alternate, CVector* position, CVector* weapo
             mov ecx,ped
             mov edx,5e01c0h
             call edx
+            mov result,eax
         }
         // clang-format on
     }
@@ -3469,19 +3449,25 @@ void CPed::GetCameraAimRay(CVector* origin, CVector* target)
         AimStuff::ApplyPlayerSkills(m_nPlayerNumber);
     }
     // This camera-mode query is present even though its return is unused.
-    GetCameraMode();
+    if (!m_nPlayerNumber)
+        AimStuff::GetCameraMode();
+    else
+        AimStuff::GetPlayerCameraMode(m_nPlayerNumber);
     CVector* weaponOffset = (CVector*)GetCurrentWeaponInfo();
     if (*g_aimInternalCameraMode == 55)
     {
         CMatrix matrix;
-        GetBoneMatrix(&matrix, 6);
+        BYTE* ped = (BYTE*)m_pGamePed;
+        BYTE* entry = *(BYTE**)(ped + 0x4a0);
+        GetBoneMatrixById(&matrix, *(int*)(entry + 0x14));
         GameTransformRwPoint(origin, weaponOffset, &matrix);
     }
     else
     {
-        void* ped = m_pGamePed;
-        if (ped && *(DWORD*)ped != 0x863c40)
+        DWORD result;
+        if (m_pGamePed && *(DWORD*)m_pGamePed != 0x863c40)
         {
+            void* ped = m_pGamePed;
             // clang-format off
             // GTA SA virtual address: backend(origin,24,0), thiscall.
             __asm {
@@ -3491,13 +3477,14 @@ void CPed::GetCameraAimRay(CVector* origin, CVector* target)
                 mov ecx,ped
                 mov edx,5e4280h
                 call edx
+                mov result,eax
             }
             // clang-format on
         }
         origin->z = (weaponOffset->z + origin->z) + g_pedSpawnLift;
     }
-    CVector copied;
-    memcpy(&copied, origin, 12);
+    float distance = 300.0f;
+    float x = origin->x, y = origin->y, z = origin->z;
     // clang-format off
     // GTA SA virtual addresses: camera 00b6f028, thiscall 00514970.
     __asm {
@@ -3505,19 +3492,16 @@ void CPed::GetCameraAimRay(CVector* origin, CVector* target)
         push eax
         lea eax,source
         push eax
-        push copied.z
-        push copied.y
-        push copied.x
-        push 43960000h
+        push z
+        push y
+        push x
+        push distance
         mov ecx,0b6f028h
         mov eax,514970h
         call eax
     }
-    __asm {
-        mov eax,target
-        fld destination.x
-        fstp dword ptr [eax]
-    } // clang-format on
+    // clang-format on
+    target->x = destination.x;
     memcpy(&target->y, &destination.y, 8);
     if (m_nPlayerNumber)
     {
@@ -3532,25 +3516,23 @@ void CPed::GetCameraAimRay(CVector* origin, CVector* target)
 // 0x000b10e0
 void* CPed::GetCameraAimHit(CVector* position)
 {
+    void* entity = 0;
     if (!m_pGamePed)
         return 0;
-    BYTE mode = GetCameraMode();
+    BYTE mode;
+    if (!m_nPlayerNumber)
+        mode = AimStuff::GetCameraMode();
+    else
+        mode = AimStuff::GetPlayerCameraMode(m_nPlayerNumber);
     if (mode != 53 && mode != 55 && mode != 65)
         return 0;
     CVector origin, target;
     GetCameraAimRay(&origin, &target);
-    BYTE collision[44];
-    void* entity = 0;
+    BYTE collision[52];
     GameProcessLineOfSightRaw(&origin, &target, collision, &entity, 0, 1, 1, 1, 0, 0, 0, 0);
     if (entity)
     {
-        // clang-format off
-        __asm {
-            mov eax,position
-            fld dword ptr collision
-            fstp dword ptr [eax]
-        }
-        // clang-format on
+        position->x = *(float*)collision;
         memcpy(&position->y, collision + 4, 8);
     }
     return entity;
