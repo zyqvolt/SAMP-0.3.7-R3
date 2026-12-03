@@ -831,10 +831,11 @@ void CPed::EnableJetpack()
         CMatrix* matrix = *(CMatrix**)((BYTE*)m_pGamePed + 0x14);
         Teleport(matrix->position.x, matrix->position.y, matrix->position.z);
         // GTA SA virtual address: 0x00439600, no stack arguments.
-        void (__cdecl *enableJetpack)() = (void(__cdecl*)())0x439600;
-        enableJetpack();
-        BYTE* crashContext = g_clientCrashPedContext;
-        *crashContext = 0;
+        // clang-format off
+        _asm mov eax, 0x439600
+        _asm call eax
+        // clang-format on
+        *g_clientCrashPedContext = 0;
     }
 }
 
@@ -3001,9 +3002,10 @@ BOOL CPed::HasNamedAnimationTask()
 {
     BYTE* ped = (BYTE*)m_pGamePed;
     // GTA SA virtual address: excluded backend vtable.
-    if (!ped || *(DWORD*)ped == 0x863c40)
-        return FALSE;
-    if (!*(void**)(ped + 0x18))
+    void* clump = 0;
+    if (ped && *(DWORD*)ped != 0x863c40)
+        clump = *(void**)(ped + 0x18);
+    if (!clump)
         return FALSE;
     void* task = *(void**)(*(BYTE**)(ped + 0x47c) + 0x10);
     if (!task)
@@ -3020,7 +3022,8 @@ BOOL CPed::HasNamedAnimationTask()
         }
         task = GameGetTaskChild(task);
     }
-    return FALSE;
+    // The loop leaves task null: R5 returns it from eax.
+    return (BOOL)task;
 }
 
 // R5 address to verify
