@@ -2856,8 +2856,8 @@ WORD GameResolveDamagePlayer(void* entity)
                 if (player < 1004 && *(DWORD*)(state + 0x2a + player * 4))
                 {
                     BYTE* entry = *(BYTE**)(state + 0x1f8a + player * 4);
-                    BYTE* remote = entry ? *(BYTE**)(entry + 8) : 0;
-                    if (*(WORD*)(remote + 2) == vehicle)
+                    BYTE* remote = entry ? *(BYTE**)(entry + 0x10) : 0;
+                    if (*(WORD*)(remote + 0x1e7) == vehicle)
                     {
                         result = player;
                         break;
@@ -3785,7 +3785,7 @@ __declspec(naked) void GameHookProcessShotLineOfSight()
         test eax,eax
         je shot_fire_local
         mov eax,[eax+3deh]
-        mov ecx,[eax+8]
+        mov ecx,[eax+4]
         test ecx,ecx
         je shot_fire_local
         call CPlayerPool::ForceCollision
@@ -3805,7 +3805,7 @@ __declspec(naked) void GameHookProcessShotLineOfSight()
         test eax,eax
         je shot_finished
         mov ecx,[eax+3deh]
-        mov ecx,[ecx+8]
+        mov ecx,[ecx+4]
         test ecx,ecx
         je shot_finished
         call CPlayerPool::RestoreCollision
@@ -5449,7 +5449,7 @@ void GameProcessPedControlBody()
     }
     else
     {
-        if (g_pNetGame && *(DWORD*)(*(BYTE**)(*(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4) + 0x26) + 0xf4))
+        if (g_pNetGame && *(DWORD*)(*(BYTE**)(*(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4) + 0x26) + 0xf0))
         {
             BYTE* settings = *(BYTE**)((BYTE*)g_pNetGame + 0x3d5);
             float positiveX = *(float*)(settings + 5), negativeX = *(float*)(settings + 9);
