@@ -298,38 +298,18 @@ void CPlayerTags::DrawLabel(const CVector* position, const char* text, DWORD col
 {
     CVector point;
     memcpy(&point, position, 12);
-    float* height = &point.z;
-    // clang-format off
-    __asm {
-        fld distance
-        fmul g_playerTagDistanceHeight
-        mov eax,height
-        fadd dword ptr [eax]
-        fadd g_chatBubbleHeightLift
-        fstp dword ptr [eax]
-    }
-    // clang-format on
+    point.z = distance * g_playerTagDistanceHeight + point.z + g_chatBubbleHeightLift;
     D3DVIEWPORT9 viewport;
     device->GetViewport(&viewport);
     D3DXMATRIX identity;
     D3DXMatrixIdentity(&identity);
     D3DXVECTOR3 projected;
     D3DXVec3Project(&projected, (D3DXVECTOR3*)&point, &viewport, (D3DXMATRIX*)&g_deviceProjectionMatrix, (D3DXMATRIX*)&g_deviceViewMatrix, &identity);
-    BYTE visible;
-    float* depth = &projected.z;
-    // clang-format off
-    __asm {
-        mov eax,depth
-        fld dword ptr [eax]
-        fcomp g_quaternionMatrixOne
-        fnstsw ax
-        test ah,41h
-        setnz visible
-    }
-    // clang-format on
-    // Native accepts unordered projected depth, ignores viewport/projection failures.
-    if (!visible) return;
-    int x = (int)projected.x, y = (int)projected.y;
+    if (projected.z > g_quaternionMatrixOne)
+        return;
+    int x = (int)projected.x;
+    int y = (int)projected.y;
+    RECT badge = {x, y, x, y};
     FontSize size = g_deviceFonts->GetLittleTextScreenSize(text, 0);
     RECT rect = {x - size.cx / 2, y + 17 - size.cy, x + size.cx / 2, y};
     g_deviceFonts->DrawLittleText(sprite, text, rect, 0x100, color, TRUE);
@@ -349,9 +329,10 @@ void CPlayerTags::DrawLabel(const CVector* position, const char* text, DWORD col
         return;
     RECT bounds = {0, 0, 0, 0};
     back->DrawTextA(0, g_playerTagStatusBack, 1, &bounds, 0x505, 0);
-    int left = x - 22 - (bounds.right - bounds.left) / 2;
-    int top = y + 17 + (bounds.bottom - bounds.top) / 2;
-    RECT badge = {left, top, left + 1, top + 2};
+    badge.top += (bounds.bottom - bounds.top) / 2 + 17;
+    badge.bottom = badge.top + 2;
+    badge.left += -22 - (bounds.right - bounds.left) / 2;
+    badge.right = badge.left + 1;
     if (status == 2)
     {
         back->DrawTextA(0, g_playerTagStatusBack, 1, &badge, 0x105, 0xff000000);
