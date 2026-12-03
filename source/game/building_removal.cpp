@@ -169,11 +169,11 @@ void GameHideAllWorldEntities()
         if (*(DWORD*)cursor && *(DWORD*)cursor != 0x863c40)
             GameHideBuildingEntity(cursor);
     cursor = (BYTE*)GamePoolDummyGetArray();
-    for (int count = 16000; count; --count, cursor += 56)
+    for (int count = 4000; count; --count, cursor += 56)
         if (*(DWORD*)cursor && *(DWORD*)cursor != 0x863c40)
             GameHideBuildingEntity(cursor);
     cursor = (BYTE*)GamePoolObjectGetArray();
-    for (int count = 3100; count; --count, cursor += 412)
+    for (int count = 3000; count; --count, cursor += 412)
         if (*(DWORD*)cursor && *(DWORD*)cursor != 0x863c40)
             GameHideObjectEntity(cursor);
     g_hookSuppressAllMarkers = 1;

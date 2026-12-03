@@ -751,7 +751,7 @@ BOOL CRemotePlayer::HasSurfingTarget()
     if (m_state.playerState != 17)
         return FALSE;
     WORD id = m_state.onfoot.surfingVehicle;
-    return id && id != 0xffff && id < 4100 ? TRUE : FALSE;
+    return id && id != 0xffff && id < 3000 ? TRUE : FALSE;
 }
 
 // 0x00014620
@@ -760,7 +760,7 @@ BOOL CRemotePlayer::SurfingOnObject()
     if (m_state.playerState != 17)
         return FALSE;
     WORD id = m_state.onfoot.surfingVehicle;
-    return id && id != 0xffff && id >= 2000 && id < 4100 ? TRUE : FALSE;
+    return id && id != 0xffff && id >= 2000 && id < 3000 ? TRUE : FALSE;
 }
 
 // 0x00014950
@@ -1176,10 +1176,12 @@ void CRemotePlayer::UpdateTrain(const CMatrix* target, const CVector* targetSpee
 // 0x000150d0
 void CRemotePlayer::SetOnfootTarget(const CVector* position, const CVector* speed)
 {
-    for (int i = 0; i < 12; i += 4)
-        *(DWORD*)((BYTE*)&m_state.onfootTargetPosition + i) = *(const DWORD*)((const BYTE*)position + i);
-    for (int i = 0; i < 12; i += 4)
-        *(DWORD*)((BYTE*)&m_state.onfootTargetSpeed + i) = *(const DWORD*)((const BYTE*)speed + i);
+    memcpy(&m_state.onfootTargetPosition.x, &position->x, sizeof(float));
+    memcpy(&m_state.onfootTargetPosition.y, &position->y, sizeof(float));
+    memcpy(&m_state.onfootTargetPosition.z, &position->z, sizeof(float));
+    memcpy(&m_state.onfootTargetSpeed.x, &speed->x, sizeof(float));
+    memcpy(&m_state.onfootTargetSpeed.y, &speed->y, sizeof(float));
+    memcpy(&m_state.onfootTargetSpeed.z, &speed->z, sizeof(float));
     m_state.ped->SetSpeed(m_state.onfootTargetSpeed);
 }
 
@@ -1187,10 +1189,8 @@ void CRemotePlayer::SetOnfootTarget(const CVector* position, const CVector* spee
 void CRemotePlayer::SetIncarTarget(const CMatrix* matrix, const CVector* position, const CVector* speed)
 {
     GameQuaternionFromMatrix(matrix, &m_state.incarTargetRotation);
-    for (int i = 0; i < 12; i += 4)
-        *(DWORD*)((BYTE*)&m_state.incarTargetPosition + i) = *(const DWORD*)((const BYTE*)position + i);
-    for (int i = 0; i < 12; i += 4)
-        *(DWORD*)((BYTE*)&m_state.incarTargetSpeed + i) = *(const DWORD*)((const BYTE*)speed + i);
+    m_state.incarTargetPosition = *position;
+    m_state.incarTargetSpeed = *speed;
     m_state.vehicle->SetSpeed(*speed);
 }
 
@@ -1245,8 +1245,8 @@ void CRemotePlayer::OnEnterVehicle()
     CPed* ped = m_state.ped;
     if (!ped || ped->IsInVehicle())
         return;
-    CVehicle* vehicle = vehicles->Get(m_state.vehicleId);
-    if (!vehicle)
+    WORD id = m_state.vehicleId;
+    if (id >= 2000 || !vehicles->m_bNotEmpty[id] || !vehicles->m_pObjects[id])
         return;
     BYTE weapon = (m_state.seat ? m_state.passenger.weaponAim : m_state.incar.weaponAim) & 0x3f;
     if ((BYTE)m_state.ped->GetCurrentWeapon() != weapon)
@@ -1592,45 +1592,32 @@ void CRemotePlayer::ApplySurfingMatrix()
     if (m_state.playerState != 17)
         return;
     WORD id = m_state.onfoot.surfingVehicle;
-    if (!id || id == 0xffff || id >= 4100)
+    if (!id || id == 0xffff || id >= 3000)
         return;
-    BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-    CVehiclePool* vehicles = *(CVehiclePool**)(pools + 0x0);
-    CObjectPool* objects = *(CObjectPool**)(pools + 0xc);
+    CNetGamePools* pools = ((CNetGame*)g_pNetGame)->pools;
+    CVehiclePool* vehicles = pools->vehicles;
+    CObjectPool* objects = *(CObjectPool* volatile*)&pools->objects;
     CEntity* entity;
     if (id < 2000)
-        entity = vehicles->Get(id);
+    {
+        if (!vehicles->m_bNotEmpty[id])
+            return;
+        entity = vehicles->m_pObjects[id];
+    }
     else
-        entity = objects->Get((WORD)(id - 2000));
+    {
+        WORD index = id - 2000;
+        BYTE* slots = (BYTE*)objects;
+        if (index > 1000 || !*(DWORD*)(slots + 4 + index * 4))
+            return;
+        entity = *(CObject**)(slots + 0xfa4 + index * 4);
+    }
     if (!entity)
         return;
-    for (int axis = 0; axis < 3; axis++)
-    {
-        float* component = (float*)&m_state.onfoot.surfingOffset + axis;
-        BYTE accepted;
-        // clang-format off
-        // Preserve FCOMP unordered acceptance and native +/-100 bounds.
-        __asm {
-            mov edx,component
-            fld dword ptr [edx]
-            fcomp g_vehicleTrainSpeedMaximum
-            fnstsw ax
-            test ah,41h
-            jz invalid_offset
-            fld dword ptr [edx]
-            fcomp g_vehicleTrainSpeedMinimum
-            fnstsw ax
-            test ah,5
-            jnp invalid_offset
-            mov accepted,1
-            jmp checked_offset
-        invalid_offset:
-            mov accepted,0
-        checked_offset:
-        }
-        // clang-format on
-        if (!accepted) return;
-    }
+    if (m_state.onfoot.surfingOffset.x > g_vehicleTrainSpeedMaximum || m_state.onfoot.surfingOffset.x < g_vehicleTrainSpeedMinimum ||
+        m_state.onfoot.surfingOffset.y > g_vehicleTrainSpeedMaximum || m_state.onfoot.surfingOffset.y < g_vehicleTrainSpeedMinimum ||
+        m_state.onfoot.surfingOffset.z > g_vehicleTrainSpeedMaximum || m_state.onfoot.surfingOffset.z < g_vehicleTrainSpeedMinimum)
+        return;
     CMatrix entityMatrix, pedMatrix;
     CVector speed, turnSpeed, position;
     entity->GetMatrix(&entityMatrix);

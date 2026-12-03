@@ -107,14 +107,13 @@ HANDLE ArchiveCreateRecord(DWORD index)
     if (slot == -1)
         return 0;
     g_archiveRecordUsed[slot] = TRUE;
-    ArchiveFileRecord& record = g_archiveOpenRecords[slot];
-    record.handle = (HANDLE)g_archiveNextHandle;
+    g_archiveOpenRecords[slot].handle = (HANDLE)g_archiveNextHandle;
     g_archiveNextHandle += 2;
-    record.position = 0;
-    record.size = g_pArchive->GetFileSize(index);
-    record.start = g_pArchive->GetFileData(index);
-    record.current = record.start;
-    return record.handle;
+    g_archiveOpenRecords[slot].position = 0;
+    g_archiveOpenRecords[slot].size = g_pArchive->GetFileSize(index);
+    g_archiveOpenRecords[slot].start = g_pArchive->GetFileData(index);
+    g_archiveOpenRecords[slot].current = g_archiveOpenRecords[slot].start;
+    return g_archiveOpenRecords[slot].handle;
 }
 
 // 0x00062990
@@ -135,13 +134,16 @@ char* ArchiveFileNameOnly(char* path)
 // 0x00062a50
 char* ArchiveLowercaseName(char* name)
 {
-    char* cursor = name;
-    while (*cursor)
+    char* start = name;
+    if (*name)
     {
-        *cursor = (char)tolower(*cursor);
-        ++cursor;
+        do
+        {
+            *name = (char)tolower(*name);
+        }
+        while (*++name);
     }
-    return name;
+    return start;
 }
 
 // 0x00062b50

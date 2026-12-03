@@ -16,8 +16,6 @@
 #include <new>
 #include <string.h>
 
-#include <static_assert.h>
-
 // 0x0026eb94
 extern void* g_pNetGame;
 

@@ -269,7 +269,14 @@ int CDownloadWindow::FindRecord(DWORD id)
     {
         do
         {
-            DownloadRecord* record = i < state[1] ? ((DownloadRecord**)state[0])[i] : 0;
+            DownloadRecord* record;
+            if (i < state[1])
+                goto loadRecord;
+            record = 0;
+            goto compareRecord;
+        loadRecord:
+            record = ((DownloadRecord**)state[0])[i];
+        compareRecord:
             if (record->id == id)
                 return (int)i;
         }

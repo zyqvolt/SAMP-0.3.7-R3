@@ -1208,8 +1208,9 @@ void* GamePoolObjectGetArray()
 // 0x000b3d30
 bool GamePoolHasObjectModel(int model)
 {
-    DWORD address = (DWORD) * *(void***)0xb7449c;
-    for (DWORD index = 0; index < 3100; ++index, address += 0x19c)
+    DWORD volatile poolStart = (DWORD) * *(void***)0xb7449c;
+    DWORD address = poolStart;
+    for (DWORD index = 0; index != 3000; ++index, address += 0x19c)
     {
         if (address && *(DWORD*)address && *(DWORD*)address != 0x863c40 && *(WORD*)(address + 0x22) == model)
             return true;

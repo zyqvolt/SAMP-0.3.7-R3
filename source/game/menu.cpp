@@ -58,7 +58,11 @@ void CMenu::AddItem(BYTE column, BYTE row, const char* text)
 // 0x000a7600
 void CMenu::SetColumnTitle(BYTE column, const char* text)
 {
-    strcpy(columnTitles[column], text);
+    if (strlen(text) <= 32 && column < 2)
+    {
+        memset(columnTitles[column], 0, sizeof(columnTitles[column]));
+        strcpy(columnTitles[column], text);
+    }
 }
 
 // 0x000a7690
