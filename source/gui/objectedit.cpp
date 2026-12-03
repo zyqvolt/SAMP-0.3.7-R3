@@ -388,26 +388,23 @@ float CObjectEdit::WorldToScreen(const CVector* position, float* screen)
     return projected.z;
 }
 
-template <int axis>
-static __forceinline bool DrawObjectEditAxis(CObjectEdit* editor, const CMatrix* matrix, float axisSize, float& negativeSize,
-                                      D3DXVECTOR2* vertices, DWORD color)
-{
-    CVector delta = {axis == 0 ? axisSize : 0.0f, axis == 1 ? axisSize : 0.0f, axis == 2 ? axisSize : 0.0f};
-    CVector point;
-    GameTransformPoint(&point, matrix, &delta);
-    if (editor->WorldToScreen(&point, (float*)&vertices[0]) > 1.0f)
-        return false;
-    if (axis == 0)
-        negativeSize = -axisSize;
-    ((float*)&delta)[axis] = negativeSize;
-    GameTransformPoint(&point, matrix, &delta);
-    if (editor->WorldToScreen(&point, (float*)&vertices[1]) > 1.0f)
-        return false;
-    editor->line->Begin();
-    editor->line->Draw(vertices, 2, color);
-    editor->line->End();
-    return true;
-}
+#define DRAW_OBJECT_EDIT_AXIS(editor, matrix, axisSize, negativeSize, vertices, color, axis, onFail)                                                    \
+    {                                                                                                                                                  \
+        CVector delta = {(axis) == 0 ? axisSize : 0.0f, (axis) == 1 ? axisSize : 0.0f, (axis) == 2 ? axisSize : 0.0f};                                \
+        CVector point;                                                                                                                                 \
+        GameTransformPoint(&point, matrix, &delta);                                                                                                    \
+        if ((editor)->WorldToScreen(&point, (float*)&(vertices)[0]) > 1.0f)                                                                            \
+            onFail;                                                                                                                                    \
+        if ((axis) == 0)                                                                                                                               \
+            negativeSize = -axisSize;                                                                                                                  \
+        ((float*)&delta)[axis] = negativeSize;                                                                                                         \
+        GameTransformPoint(&point, matrix, &delta);                                                                                                    \
+        if ((editor)->WorldToScreen(&point, (float*)&(vertices)[1]) > 1.0f)                                                                            \
+            onFail;                                                                                                                                    \
+        (editor)->line->Begin();                                                                                                                       \
+        (editor)->line->Draw(vertices, 2, color);                                                                                                      \
+        (editor)->line->End();                                                                                                                         \
+    }
 
 // 0x00071d20
 int CObjectEdit::RenderAxes(const CMatrix* matrix, float axisSize)
@@ -417,13 +414,10 @@ int CObjectEdit::RenderAxes(const CMatrix* matrix, float axisSize)
     line->SetAntialias(TRUE);
     D3DXVECTOR2 vertices[2];
     float negativeSize;
-    if (DrawObjectEditAxis<0>(this, matrix, axisSize, negativeSize, vertices, 0xff9999cc))
-    {
-        if (DrawObjectEditAxis<1>(this, matrix, axisSize, negativeSize, vertices, 0xffcc9999) &&
-            DrawObjectEditAxis<2>(this, matrix, axisSize, negativeSize, vertices, 0xff99cc99))
-            return 1;
-    }
-    return 0;
+    DRAW_OBJECT_EDIT_AXIS(this, matrix, axisSize, negativeSize, vertices, 0xffcc9999, 0, return 0)
+    DRAW_OBJECT_EDIT_AXIS(this, matrix, axisSize, negativeSize, vertices, 0xffcc9999, 1, return 0)
+    DRAW_OBJECT_EDIT_AXIS(this, matrix, axisSize, negativeSize, vertices, 0xffcc9999, 2, return 0)
+    return 1;
 }
 
 // 0x00073f40
@@ -601,24 +595,20 @@ void CObjectEdit::DrawButton(int processType, RECT rect)
         DRAW_OBJECT_EDIT_MODE_BUTTON(this, rect, background, g_objectEditGlyphSave, 10, 6)
 }
 
-template <int axis>
-static __forceinline bool DrawObjectEditControl(CObjectEdit* editor, const CMatrix* matrix, float axisSize,
-                                                float& negativeSize, D3DXVECTOR2* vertices, DWORD color)
-{
-    if (!DrawObjectEditAxis<axis>(editor, matrix, axisSize, negativeSize, vertices, color))
-        return false;
-    if (!editor->flags[1])
-    {
-        bool horizontal = fabs(vertices[0].y - vertices[1].y) < fabs(vertices[0].x - vertices[1].x);
-        bool reverse = horizontal ? vertices[0].x < vertices[1].x : vertices[0].y < vertices[1].y;
-        *((BYTE*)editor + 0xa4 + axis) = reverse;
-        *(DWORD*)((BYTE*)editor + 0xb7 + axis * 4) = horizontal ? 0 : 1;
+#define DRAW_OBJECT_EDIT_CONTROL(editor, matrix, axisSize, negativeSize, vertices, color, axis)                                                       \
+    {                                                                                                                                                  \
+        DRAW_OBJECT_EDIT_AXIS(editor, matrix, axisSize, negativeSize, vertices, color, axis, return FALSE)                                             \
+        if (!(editor)->flags[1])                                                                                                                       \
+        {                                                                                                                                              \
+            bool horizontal = fabs((vertices)[0].y - (vertices)[1].y) < fabs((vertices)[0].x - (vertices)[1].x);                                       \
+            bool reverse = horizontal ? (vertices)[0].x < (vertices)[1].x : (vertices)[0].y < (vertices)[1].y;                                         \
+            *((BYTE*)(editor) + 0xa4 + (axis)) = reverse;                                                                                              \
+            *(DWORD*)((BYTE*)(editor) + 0xb7 + (axis) * 4) = horizontal ? 0 : 1;                                                                       \
+        }                                                                                                                                              \
+        LONG x = (LONG)(vertices)[0].x, y = (LONG)(vertices)[0].y;                                                                                     \
+        RECT rect = {x, y, (LONG)((DWORD)x + 1), (LONG)((DWORD)y + 1)};                                                                                \
+        (editor)->DrawButton(axis, rect);                                                                                                              \
     }
-    LONG x = (LONG)vertices[0].x, y = (LONG)vertices[0].y;
-    RECT rect = {x, y, (LONG)((DWORD)x + 1), (LONG)((DWORD)y + 1)};
-    editor->DrawButton(axis, rect);
-    return true;
-}
 
 // 0x00072c30
 BOOL CObjectEdit::RenderControlsForObject(const CMatrix* matrix, float axisSize)
@@ -633,12 +623,9 @@ BOOL CObjectEdit::RenderControlsForObject(const CMatrix* matrix, float axisSize)
     line->SetAntialias(TRUE);
     D3DXVECTOR2 vertices[2];
     float negativeSize;
-    if (!DrawObjectEditControl<0>(this, matrix, axisSize, negativeSize, vertices, 0xff9999cc))
-        return FALSE;
-    if (!DrawObjectEditControl<1>(this, matrix, axisSize, negativeSize, vertices, 0xffcc9999))
-        return FALSE;
-    if (!DrawObjectEditControl<2>(this, matrix, axisSize, negativeSize, vertices, 0xff99cc99))
-        return FALSE;
+    DRAW_OBJECT_EDIT_CONTROL(this, matrix, axisSize, negativeSize, vertices, 0xff9999cc, 0)
+    DRAW_OBJECT_EDIT_CONTROL(this, matrix, axisSize, negativeSize, vertices, 0xffcc9999, 1)
+    DRAW_OBJECT_EDIT_CONTROL(this, matrix, axisSize, negativeSize, vertices, 0xff99cc99, 2)
     LONG x = (LONG)vertices[1].x, y = (LONG)vertices[1].y;
     RECT rect = {x, y, (LONG)((DWORD)x + 1), (LONG)((DWORD)y + 1)};
     DrawButton(10, rect);
