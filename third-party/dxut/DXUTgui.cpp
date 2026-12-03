@@ -6989,9 +6989,8 @@ CDXUTListBoxDL::CDXUTListBoxDL(CDXUTDialog* parent) : CDXUTControl(0), scrollBar
     selected = -1;
     border = 6;
     margin = 5;
-    columnWidths[0] = 0;
-    columnWidths[1] = 0;
-    columnWidths[2] = 0;
+    for (int i = 0; i < 3; i++)
+        columnWidths[i] = 0;
 }
 
 template __declspec(noinline) HRESULT CGrowableArray<DXUTListBoxItemDL*>::SetSize(int);
