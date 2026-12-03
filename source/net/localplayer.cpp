@@ -723,14 +723,13 @@ void CLocalPlayer::PrepareForClassSelection_Outcome(BOOL outcome)
 // 0x00003be0
 void CLocalPlayer::SetSpawnInfo(const void* info)
 {
-    const BYTE* data = (const BYTE*)info;
-    BYTE* spawn = (BYTE*)&m_state.spawnInfo;
-    const size_t customModelOffset = offsetof(LocalSpawnInfo, customModel);
-    const size_t tailOffset = offsetof(LocalSpawnInfo, unknown09);
-    memcpy(spawn, data, customModelOffset);
-    m_state.spawnInfo.customModel = 0;
-    memcpy(spawn + tailOffset, data + customModelOffset, LocalSpawnInfoWireSize - customModelOffset);
-    m_state.hasSpawnInfo = 1;
+    const LocalSpawnInfo* spawn = (const LocalSpawnInfo*)info;
+    // R5 rejects spawn info outside the world bounds.
+    if (GameIsCameraPointValid(&spawn->position))
+    {
+        m_state.spawnInfo = *spawn;
+        m_state.hasSpawnInfo = 1;
+    }
 }
 
 // 0x000030f0
@@ -831,17 +830,7 @@ BOOL CLocalPlayer::Spawn()
     if (GetPed()->HasDanceState())
         GetPed()->SetDancePoseState(0);
     GetPed()->SetSpawnInfo(&m_state.spawnInfo.position, m_state.spawnInfo.rotation);
-    if (g_customModels && m_state.spawnInfo.customModel > 20000)
-    {
-        if (GameIsPedModel(m_state.spawnInfo.customModel))
-            GetPed()->SetModelIndex(m_state.spawnInfo.customModel);
-        else if (g_customModels->DoesExist(m_state.spawnInfo.customModel))
-            GetPed()->SetModelIndex(m_state.spawnInfo.customModel);
-        else
-            GetPed()->SetModelIndex(0);
-    }
-    else
-        GetPed()->SetModelIndex(m_state.spawnInfo.model);
+    GetPed()->SetModelIndex(m_state.spawnInfo.model);
     GetPed()->ClearWeapons();
     GetPed()->ResetDamageEntity();
     SetSpecialAction(0);
@@ -930,14 +919,14 @@ void CLocalPlayer::SpectatePlayer(WORD id)
 void CLocalPlayer::SetColor(DWORD color)
 {
     CPlayerPool* pool = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4);
-    PlayerColors::Set(*(WORD*)pool, color);
+    PlayerColors::Set(pool->localId, color);
 }
 
 // 0x00003f00
 DWORD CLocalPlayer::GetColorAsRGBA()
 {
     CPlayerPool* pool = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4);
-    return PlayerColors::Get(*(WORD*)pool);
+    return PlayerColors::Get(pool->localId);
 }
 
 // 0x00002e90

@@ -120,8 +120,8 @@ struct OpcodeInfo;
 struct LocalSpawnInfo
 {
     BYTE team;
-    int model, customModel;
-    BYTE unknown09;
+    int model;
+    BYTE unknown05;
     CVector position;
     float rotation;
     int weapons[3], ammo[3];
@@ -129,28 +129,29 @@ struct LocalSpawnInfo
 
 enum
 {
-    LocalSpawnInfoWireSize = sizeof(LocalSpawnInfo) - sizeof(int)
+    LocalSpawnInfoWireSize = sizeof(LocalSpawnInfo) // R5 copies the 46-byte wire layout directly
 };
 
 struct LocalPlayerState
 {
-    CPed* ped;
+    // R5 order (original ctor 0x10004c50 / ResetData 0x10002e90), 0x324 bytes.
+    LocalIncarSyncData incar;
+    LocalAimSyncData aim;
     LocalTrailerSyncData trailer;
     LocalOnfootSyncData onfoot;
     LocalPassengerSyncData passenger;
-    LocalIncarSyncData incar;
-    LocalAimSyncData aim;
     DWORD active, wasted;
     WORD currentVehicle, lastVehicle;
     DWORD animation, animationSent;
-    WORD cameraTargets[4];
-    DWORD cameraTargetTick;
-    CVector headDirection;
-    DWORD headUpdateTick, headTaskTick, lastChangedDataTick;
+    CPed* ped;
     DWORD spectating;
     BYTE team;
     WORD unknown131;
     DWORD lastSendTick, lastSpectatorSendTick, lastAimSendTick, lastStatsSendTick;
+    WORD cameraTargets[4];
+    DWORD cameraTargetTick;
+    CVector headDirection;
+    DWORD headUpdateTick, headTaskTick, lastChangedDataTick;
     DWORD spawnPermission, classSelectionTick, initialSelectionTick;
     LocalSpawnInfo spawnInfo;
     DWORD hasSpawnInfo;
@@ -209,7 +210,7 @@ public:
     union
     {
         LocalPlayerState m_state;
-        BYTE nativeState[0x328];
+        BYTE nativeState[0x324];
     };
     // 0x000074c0
     BOOL Process();
@@ -343,63 +344,57 @@ public:
     void PrevClass();
 };
 #pragma pack(pop)
-STATIC_ASSERT(sizeof(LocalSpawnInfo) == 50);
-STATIC_ASSERT(offsetof(LocalSpawnInfo, position) == 10);
-STATIC_ASSERT(offsetof(LocalSpawnInfo, weapons) == 26);
-STATIC_ASSERT(offsetof(LocalSpawnInfo, ammo) == 38);
-STATIC_ASSERT(offsetof(LocalPlayerState, ped) == 0x0);
-STATIC_ASSERT(offsetof(LocalPlayerState, trailer) == 0x4);
-STATIC_ASSERT(offsetof(LocalPlayerState, onfoot) == 0x3a);
-STATIC_ASSERT(offsetof(LocalPlayerState, passenger) == 0x7e);
-STATIC_ASSERT(offsetof(LocalPlayerState, incar) == 0x96);
-STATIC_ASSERT(offsetof(LocalPlayerState, aim) == 0xd5);
-STATIC_ASSERT(offsetof(LocalPlayerState, active) == 0xf4);
-STATIC_ASSERT(offsetof(LocalPlayerState, wasted) == 0xf8);
-STATIC_ASSERT(offsetof(LocalPlayerState, currentVehicle) == 0xfc);
-STATIC_ASSERT(offsetof(LocalPlayerState, cameraTargets) == 0x108);
-STATIC_ASSERT(offsetof(LocalPlayerState, headDirection) == 0x114);
-STATIC_ASSERT(offsetof(LocalPlayerState, headUpdateTick) == 0x120);
-STATIC_ASSERT(offsetof(LocalPlayerState, spectating) == 0x12c);
-STATIC_ASSERT(offsetof(LocalPlayerState, team) == 0x130);
-STATIC_ASSERT(offsetof(LocalPlayerState, unknown131) == 0x131);
-STATIC_ASSERT(offsetof(LocalPlayerState, lastSendTick) == 0x133);
+STATIC_ASSERT(sizeof(LocalSpawnInfo) == 46);
+STATIC_ASSERT(offsetof(LocalSpawnInfo, position) == 6);
+STATIC_ASSERT(offsetof(LocalSpawnInfo, weapons) == 22);
+STATIC_ASSERT(offsetof(LocalSpawnInfo, ammo) == 34);
+STATIC_ASSERT(offsetof(LocalPlayerState, incar) == 0x0);
+STATIC_ASSERT(offsetof(LocalPlayerState, aim) == 0x3f);
+STATIC_ASSERT(offsetof(LocalPlayerState, trailer) == 0x5e);
+STATIC_ASSERT(offsetof(LocalPlayerState, onfoot) == 0x94);
+STATIC_ASSERT(offsetof(LocalPlayerState, passenger) == 0xd8);
+STATIC_ASSERT(offsetof(LocalPlayerState, active) == 0xf0);
+STATIC_ASSERT(offsetof(LocalPlayerState, wasted) == 0xf4);
+STATIC_ASSERT(offsetof(LocalPlayerState, currentVehicle) == 0xf8);
+STATIC_ASSERT(offsetof(LocalPlayerState, lastVehicle) == 0xfa);
+STATIC_ASSERT(offsetof(LocalPlayerState, animation) == 0xfc);
+STATIC_ASSERT(offsetof(LocalPlayerState, ped) == 0x104);
+STATIC_ASSERT(offsetof(LocalPlayerState, spectating) == 0x108);
+STATIC_ASSERT(offsetof(LocalPlayerState, team) == 0x10c);
+STATIC_ASSERT(offsetof(LocalPlayerState, unknown131) == 0x10d);
+STATIC_ASSERT(offsetof(LocalPlayerState, lastSendTick) == 0x10f);
+STATIC_ASSERT(offsetof(LocalPlayerState, lastStatsSendTick) == 0x11b);
+STATIC_ASSERT(offsetof(LocalPlayerState, cameraTargets) == 0x11f);
+STATIC_ASSERT(offsetof(LocalPlayerState, cameraTargetTick) == 0x127);
+STATIC_ASSERT(offsetof(LocalPlayerState, headDirection) == 0x12b);
+STATIC_ASSERT(offsetof(LocalPlayerState, headUpdateTick) == 0x137);
+STATIC_ASSERT(offsetof(LocalPlayerState, lastChangedDataTick) == 0x13f);
 STATIC_ASSERT(offsetof(LocalPlayerState, spawnPermission) == 0x143);
 STATIC_ASSERT(offsetof(LocalPlayerState, classSelectionTick) == 0x147);
 STATIC_ASSERT(offsetof(LocalPlayerState, initialSelectionTick) == 0x14b);
 STATIC_ASSERT(offsetof(LocalPlayerState, spawnInfo) == 0x14f);
-STATIC_ASSERT(offsetof(LocalPlayerState, hasSpawnInfo) == 0x181);
-STATIC_ASSERT(offsetof(LocalPlayerState, weaponsUpdateTick) == 0x185);
-STATIC_ASSERT(offsetof(LocalPlayerState, aimedPlayer) == 0x189);
-STATIC_ASSERT(offsetof(LocalPlayerState, lastWeapons) == 0x18e);
-STATIC_ASSERT(offsetof(LocalPlayerState, lastAmmo) == 0x19b);
-STATIC_ASSERT(offsetof(LocalPlayerState, passengerDriveby) == 0x1cf);
-STATIC_ASSERT(offsetof(LocalPlayerState, interior) == 0x1d3);
-STATIC_ASSERT(offsetof(LocalPlayerState, rcMode) == 0x1d4);
-STATIC_ASSERT(offsetof(LocalPlayerState, unknown1d8) == 0x1d8);
-STATIC_ASSERT(offsetof(LocalPlayerState, surfingId) == 0x2d8);
-STATIC_ASSERT(offsetof(LocalPlayerState, surfingTick) == 0x2da);
-STATIC_ASSERT(offsetof(LocalPlayerState, surfingEntity) == 0x2de);
-STATIC_ASSERT(offsetof(LocalPlayerState, surfingLocked) == 0x2e2);
-STATIC_ASSERT(offsetof(LocalPlayerState, surfingMode) == 0x2e6);
-STATIC_ASSERT(offsetof(LocalPlayerState, surfingOffset) == 0x2ea);
-STATIC_ASSERT(offsetof(LocalPlayerState, unknown2f6) == 0x2f6);
-STATIC_ASSERT(offsetof(LocalPlayerState, surfingContactState) == 0x2fa);
-STATIC_ASSERT(offsetof(LocalPlayerState, wantsAnotherClass) == 0x2fe);
-STATIC_ASSERT(offsetof(LocalPlayerState, selectedClass) == 0x302);
-STATIC_ASSERT(offsetof(LocalPlayerState, waitingForSpawnReply) == 0x306);
-STATIC_ASSERT(offsetof(LocalPlayerState, classSelectionActive) == 0x30a);
-STATIC_ASSERT(offsetof(LocalPlayerState, zoneDisplayTick) == 0x30e);
-STATIC_ASSERT(offsetof(LocalPlayerState, spectateCameraMode) == 0x312);
-STATIC_ASSERT(offsetof(LocalPlayerState, spectateType) == 0x313);
-STATIC_ASSERT(offsetof(LocalPlayerState, spectateId) == 0x314);
-STATIC_ASSERT(offsetof(LocalPlayerState, spectateProcessed) == 0x318);
-STATIC_ASSERT(offsetof(LocalPlayerState, damageVehicle) == 0x31c);
-STATIC_ASSERT(offsetof(LocalPlayerState, panelsDamage) == 0x31e);
-STATIC_ASSERT(offsetof(LocalPlayerState, doorsDamage) == 0x322);
-STATIC_ASSERT(offsetof(LocalPlayerState, lightsDamage) == 0x326);
-STATIC_ASSERT(offsetof(LocalPlayerState, tiresDamage) == 0x327);
-STATIC_ASSERT(sizeof(LocalPlayerState) == 0x328);
-STATIC_ASSERT(sizeof(CLocalPlayer) == 0x328);
+STATIC_ASSERT(offsetof(LocalPlayerState, hasSpawnInfo) == 0x17d);
+STATIC_ASSERT(offsetof(LocalPlayerState, weaponsUpdateTick) == 0x181);
+STATIC_ASSERT(offsetof(LocalPlayerState, aimedPlayer) == 0x185);
+STATIC_ASSERT(offsetof(LocalPlayerState, currentWeapon) == 0x189);
+STATIC_ASSERT(offsetof(LocalPlayerState, lastWeapons) == 0x18a);
+STATIC_ASSERT(offsetof(LocalPlayerState, lastAmmo) == 0x197);
+STATIC_ASSERT(offsetof(LocalPlayerState, interior) == 0x1cf);
+STATIC_ASSERT(offsetof(LocalPlayerState, rcMode) == 0x1d0);
+STATIC_ASSERT(offsetof(LocalPlayerState, surfingTick) == 0x2d6);
+STATIC_ASSERT(offsetof(LocalPlayerState, surfingEntity) == 0x2da);
+STATIC_ASSERT(offsetof(LocalPlayerState, surfingMode) == 0x2e2);
+STATIC_ASSERT(offsetof(LocalPlayerState, surfingContactState) == 0x2f6);
+STATIC_ASSERT(offsetof(LocalPlayerState, wantsAnotherClass) == 0x2fa);
+STATIC_ASSERT(offsetof(LocalPlayerState, selectedClass) == 0x2fe);
+STATIC_ASSERT(offsetof(LocalPlayerState, waitingForSpawnReply) == 0x302);
+STATIC_ASSERT(offsetof(LocalPlayerState, classSelectionActive) == 0x306);
+STATIC_ASSERT(offsetof(LocalPlayerState, zoneDisplayTick) == 0x30a);
+STATIC_ASSERT(offsetof(LocalPlayerState, spectateType) == 0x30f);
+STATIC_ASSERT(offsetof(LocalPlayerState, spectateId) == 0x310);
+STATIC_ASSERT(offsetof(LocalPlayerState, damageVehicle) == 0x318);
+STATIC_ASSERT(sizeof(LocalPlayerState) == 0x324); // R5 allocates 0x324
+STATIC_ASSERT(sizeof(CLocalPlayer) == 0x324);
 // R5 address to verify
 extern const float g_localUnoccupiedRange;
 // R5 address to verify
