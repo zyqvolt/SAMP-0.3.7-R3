@@ -1047,10 +1047,11 @@ HRESULT CDXUTDialog::AddEditBox( int ID, LPCSTR strText, int x, int y, int width
 
 
 //--------------------------------------------------------------------------------------
-HRESULT CDXUTDialog::AddListBox( int ID, int x, int y, int width, int height, DWORD dwStyle, CDXUTListBox** ppCreated )
+HRESULT CDXUTDialog::AddListBox( int ID, int x, int y, int width, int height, DWORD dwStyle, CDXUTListBoxDL** ppCreated )
 {
     HRESULT hr = S_OK;
-    CDXUTListBox *pListBox = new CDXUTListBox( this );
+    // SA-MP R5: the dialog creates the multi-column list box (0x158 bytes)
+    CDXUTListBoxDL *pListBox = new CDXUTListBoxDL( this );
 
     if( ppCreated != NULL )
         *ppCreated = pListBox;
@@ -1066,7 +1067,7 @@ HRESULT CDXUTDialog::AddListBox( int ID, int x, int y, int width, int height, DW
     pListBox->SetID( ID );
     pListBox->SetLocation( x, y );
     pListBox->SetSize( width, height );
-    pListBox->SetStyle( dwStyle );
+    pListBox->style = dwStyle;
 
     return S_OK;
 }
