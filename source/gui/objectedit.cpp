@@ -560,27 +560,25 @@ void CObjectEdit::EnterEditAttachedObject(int index)
     g_pGame->ProcessInputEnabling();
 }
 
-template <int axis>
-static __forceinline void DrawObjectEditAxisButton(CObjectEdit* editor, RECT& rect, DWORD background, DWORD foreground)
-{
-    if (editor->hoveredControl == axis)
-        background = editor->flags[1] ? 0xff774444 : 0xffaaaaaa;
-    editor->largeFont->DrawTextA(0, g_objectEditGlyphMax, 1, &rect, 0x105, background);
-    editor->smallFont->DrawTextA(0, editor->GetRenderChar(axis), 1, &rect, 0x105, foreground);
-    editor->CenterButtonRect((RECT*)(editor->controlLayout + 8 + axis * 16), (const POINT*)&rect);
-}
+#define DRAW_OBJECT_EDIT_AXIS_BUTTON(editor, rect, background, foreground, axis)                                                                       \
+    {                                                                                                                                                  \
+        if ((editor)->hoveredControl == (axis))                                                                                                        \
+            background = (editor)->flags[1] ? 0xff774444 : 0xffaaaaaa;                                                                                 \
+        (editor)->largeFont->DrawTextA(0, g_objectEditGlyphMax, 1, &rect, 0x105, background);                                                        \
+        (editor)->smallFont->DrawTextA(0, (editor)->GetRenderChar(axis), 1, &rect, 0x105, foreground);                                                \
+        (editor)->CenterButtonRect((RECT*)((editor)->controlLayout + 8 + (axis) * 16), (const POINT*)&rect);                                          \
+    }
 
-template <int control, int slot>
-static __forceinline void DrawObjectEditModeButton(CObjectEdit* editor, RECT& rect, DWORD background, const char* glyph)
-{
-    if (editor->hoveredControl == control)
-        background = 0xffaaaaaa;
-    if (control != 10 && editor->editMode == (DWORD)(control - 3))
-        background = 0xff774444;
-    editor->largeFont->DrawTextA(0, g_objectEditGlyphMax, 1, &rect, 0x105, background);
-    editor->smallFont->DrawTextA(0, glyph, 1, &rect, 0x105, 0xff999999);
-    editor->CenterButtonRect((RECT*)(editor->controlLayout + 8 + slot * 16), (const POINT*)&rect);
-}
+#define DRAW_OBJECT_EDIT_MODE_BUTTON(editor, rect, background, glyph, control, slot)                                                                   \
+    {                                                                                                                                                  \
+        if ((editor)->hoveredControl == (control))                                                                                                     \
+            background = 0xffaaaaaa;                                                                                                                   \
+        if ((control) != 10 && (editor)->editMode == (DWORD)((control) - 3))                                                                           \
+            background = 0xff774444;                                                                                                                   \
+        (editor)->largeFont->DrawTextA(0, g_objectEditGlyphMax, 1, &rect, 0x105, background);                                                        \
+        (editor)->smallFont->DrawTextA(0, glyph, 1, &rect, 0x105, 0xff999999);                                                                        \
+        (editor)->CenterButtonRect((RECT*)((editor)->controlLayout + 8 + (slot) * 16), (const POINT*)&rect);                                          \
+    }
 
 // Also used as the string "2" by the native editor; share the existing RPC storage.
 // 0x00072540
@@ -588,19 +586,19 @@ void CObjectEdit::DrawButton(int processType, RECT rect)
 {
     DWORD background = 0x99222222;
     if (processType == 0)
-        DrawObjectEditAxisButton<0>(this, rect, background, 0xff9999cc);
+        DRAW_OBJECT_EDIT_AXIS_BUTTON(this, rect, background, 0xff9999cc, 0)
     else if (processType == 1)
-        DrawObjectEditAxisButton<1>(this, rect, background, 0xffcc9999);
+        DRAW_OBJECT_EDIT_AXIS_BUTTON(this, rect, background, 0xffcc9999, 1)
     else if (processType == 2)
-        DrawObjectEditAxisButton<2>(this, rect, background, 0xff99cc99);
+        DRAW_OBJECT_EDIT_AXIS_BUTTON(this, rect, background, 0xff99cc99, 2)
     else if (processType == 3)
-        DrawObjectEditModeButton<3, 3>(this, rect, background, (const char*)&g_inputCommandRpcId);
+        DRAW_OBJECT_EDIT_MODE_BUTTON(this, rect, background, (const char*)&g_inputCommandRpcId, 3, 3)
     else if (processType == 4)
-        DrawObjectEditModeButton<4, 4>(this, rect, background, g_objectEditGlyphDefault);
+        DRAW_OBJECT_EDIT_MODE_BUTTON(this, rect, background, g_objectEditGlyphDefault, 4, 4)
     else if (processType == 5)
-        DrawObjectEditModeButton<5, 5>(this, rect, background, g_objectEditGlyphScale);
+        DRAW_OBJECT_EDIT_MODE_BUTTON(this, rect, background, g_objectEditGlyphScale, 5, 5)
     else if (processType == 10)
-        DrawObjectEditModeButton<10, 6>(this, rect, background, g_objectEditGlyphSave);
+        DRAW_OBJECT_EDIT_MODE_BUTTON(this, rect, background, g_objectEditGlyphSave, 10, 6)
 }
 
 template <int axis>
