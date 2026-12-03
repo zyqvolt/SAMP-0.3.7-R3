@@ -1220,8 +1220,6 @@ struct DXUTListBoxItemDL
 };
 
 // These public SDK aliases resolve to its original function-local storage.
-extern bool g_dxutScrollDragging;
-extern int g_dxutScrollThumbOffsetY;
 extern bool g_dxutListScrollInitialized;
 class CDXUTListBoxDL : public CDXUTControl
 {

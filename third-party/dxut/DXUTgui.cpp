@@ -29,8 +29,6 @@ void CDXUTDialog::SetCaptionText(const char* text)
 }
 
 // Shared with the recovered DL widgets; a single state instance serves both.
-bool g_dxutScrollDragging;
-int g_dxutScrollThumbOffsetY;
 bool g_dxutListScrollInitialized;
 #undef min // use __min instead
 #undef max // use __max instead
@@ -3250,6 +3248,9 @@ bool CDXUTScrollBar::HandleKeyboard( UINT uMsg, WPARAM wParam, LPARAM lParam )
 //--------------------------------------------------------------------------------------
 bool CDXUTScrollBar::HandleMouse( UINT uMsg, POINT pt, WPARAM wParam, LPARAM lParam )
 {
+    static bool bDrag;
+    static int ThumbOffsetY;
+
 
     m_LastMouse = pt;
     switch( uMsg )
@@ -3288,8 +3289,8 @@ bool CDXUTScrollBar::HandleMouse( UINT uMsg, POINT pt, WPARAM wParam, LPARAM lPa
             if( PtInRect( &m_rcThumb, pt ) )
             {
                 SetCapture( DXUTGetHWND() );
-                g_dxutScrollThumbOffsetY = pt.y - m_rcThumb.top;
-                g_dxutScrollDragging = true;
+                ThumbOffsetY = pt.y - m_rcThumb.top;
+                bDrag = true;
                 return true;
             }
 
@@ -3318,7 +3319,7 @@ bool CDXUTScrollBar::HandleMouse( UINT uMsg, POINT pt, WPARAM wParam, LPARAM lPa
 
         case WM_LBUTTONUP:
         {
-            g_dxutScrollDragging = false;
+            bDrag = false;
             ReleaseCapture();
             UpdateThumbRect();
             m_Arrow = CLEAR;
@@ -3327,10 +3328,10 @@ bool CDXUTScrollBar::HandleMouse( UINT uMsg, POINT pt, WPARAM wParam, LPARAM lPa
 
         case WM_MOUSEMOVE:
         {
-            if(g_dxutScrollDragging )
+            if(bDrag )
             {
-                m_rcThumb.bottom += pt.y - g_dxutScrollThumbOffsetY - m_rcThumb.top;
-                m_rcThumb.top = pt.y - g_dxutScrollThumbOffsetY;
+                m_rcThumb.bottom += pt.y - ThumbOffsetY - m_rcThumb.top;
+                m_rcThumb.top = pt.y - ThumbOffsetY;
                 if( m_rcThumb.top < m_rcTrack.top )
                     OffsetRect( &m_rcThumb, 0, m_rcTrack.top - m_rcThumb.top );
                 else
