@@ -224,29 +224,32 @@ void CRemotePlayer::UpdateTrailer(const void* data)
     CMatrix matrix;
     trailer->GetMatrix(&matrix);
     GameQuaternionToMatrixComponents(&sync->rotation, &matrix);
-    if (FloatOffset(sync->position.x, matrix.position.x) <= g_textDrawHalf &&
-        FloatOffset(sync->position.y, matrix.position.y) <= g_textDrawHalf &&
-        FloatOffset(sync->position.z, matrix.position.z) <= g_textDrawHalf)
+    const CVector* target = &sync->position;
+    if (FloatOffset(target->x, matrix.position.x) <= g_textDrawHalf &&
+        FloatOffset(target->y, matrix.position.y) <= g_textDrawHalf &&
+        FloatOffset(target->z, matrix.position.z) <= g_textDrawHalf)
         return;
 
-    if (!(FloatOffset(sync->position.x, matrix.position.x) > g_remoteVehicleAxisTeleportDistance ||
-          FloatOffset(sync->position.y, matrix.position.y) > g_remoteVehicleAxisTeleportDistance ||
-          FloatOffset(sync->position.z, matrix.position.z) > g_frameScaleMultiplier))
+    if (!(FloatOffset(target->x, matrix.position.x) > g_remoteVehicleAxisTeleportDistance ||
+          FloatOffset(target->y, matrix.position.y) > g_remoteVehicleAxisTeleportDistance ||
+          FloatOffset(target->z, matrix.position.z) > g_frameScaleMultiplier))
     {
         trailer->SetMatrix(matrix);
         trailer->SetTurnSpeed(sync->turnSpeed);
         CVector speed = {0, 0, 0};
         trailer->GetSpeed(&speed);
-        if (FloatOffset(sync->position.x, matrix.position.x) > g_pedDrunkSpeedThreshold)
-            speed.x += (sync->position.x - matrix.position.x) * g_remoteTrailerCorrection;
-        if (FloatOffset(sync->position.y, matrix.position.y) > g_pedDrunkSpeedThreshold)
-            speed.y += (sync->position.y - matrix.position.y) * g_remoteTrailerCorrection;
-        if (FloatOffset(sync->position.z, matrix.position.z) > g_pedDrunkSpeedThreshold)
-            speed.z += (sync->position.z - matrix.position.z) * g_remoteTrailerCorrection;
+        if (FloatOffset(target->x, matrix.position.x) > g_pedDrunkSpeedThreshold)
+            speed.x += (target->x - matrix.position.x) * g_remoteTrailerCorrection;
+        if (FloatOffset(target->y, matrix.position.y) > g_pedDrunkSpeedThreshold)
+            speed.y += (target->y - matrix.position.y) * g_remoteTrailerCorrection;
+        if (FloatOffset(target->z, matrix.position.z) > g_pedDrunkSpeedThreshold)
+            speed.z += (target->z - matrix.position.z) * g_remoteTrailerCorrection;
         trailer->SetSpeed(speed);
         return;
     }
-    matrix.position = sync->position;
+    matrix.position.x = target->x;
+    matrix.position.y = target->y;
+    matrix.position.z = target->z;
     trailer->SetMatrix(matrix);
     trailer->SetSpeed(sync->speed);
     trailer->SetTurnSpeed(sync->turnSpeed);
@@ -259,38 +262,19 @@ void CRemotePlayer::UpdateBullet(const void* data)
     if (!ped || !ped->DoesExist())
         return;
     const BulletSyncData* sync = (const BulletSyncData*)data;
-    PedBulletData bullet = {0};
+    PedBulletData bullet;
+    memset(&bullet, 0, sizeof(bullet));
     memcpy(&bullet.origin, &sync->origin, 12);
     memcpy(&bullet.target, &sync->target, 12);
     memcpy(&bullet.offset, &sync->offset, 12);
     BYTE type = sync->type;
     if (type)
     {
-        for (int axis = 0; axis < 3; ++axis)
-        {
-            float* component = &bullet.offset.x + axis;
-            BYTE accepted = 0;
-            // clang-format off
-            // Native accepts unordered offsets and includes both +/-300 endpoints.
-            __asm {
-                mov eax,component
-                fld dword ptr [eax]
-                fcomp dword ptr [g_remoteBulletOffsetMaximum]
-                fnstsw ax
-                test ah,41h
-                jz bullet_offset_done
-                mov eax,component
-                fld dword ptr [eax]
-                fcomp dword ptr [g_remoteBulletOffsetMinimum]
-                fnstsw ax
-                test ah,5
-                jnp bullet_offset_done
-                mov accepted,1
-            bullet_offset_done:
-            }
-            // clang-format on
-            if (!accepted) return;
-        }
+        // The native comparisons accept unordered offsets and both endpoints.
+        if (bullet.offset.x > g_remoteBulletOffsetMaximum || bullet.offset.x < g_remoteBulletOffsetMinimum ||
+            bullet.offset.y > g_remoteBulletOffsetMaximum || bullet.offset.y < g_remoteBulletOffsetMinimum ||
+            bullet.offset.z > g_remoteBulletOffsetMaximum || bullet.offset.z < g_remoteBulletOffsetMinimum)
+            return;
         if (type == 1)
         {
             CPlayerPool* players = ((CNetGame*)g_pNetGame)->pools->players;
@@ -344,10 +328,9 @@ void CRemotePlayer::UpdateBullet(const void* data)
 // R5 address to verify
 void CRemotePlayer::SetState(BYTE state)
 {
-    unsigned int previous = m_state.playerState;
-    if ((state ^ previous) & 0xff)
+    if (m_state.playerState != state)
     {
-        ChangeState(state, (BYTE)previous);
+        ChangeState(state, m_state.playerState);
         m_state.playerState = state;
     }
 }

@@ -152,7 +152,8 @@ CNetGame::CNetGame(const char* host, int port, const char* nickname, const char*
     RegisterRPCs(rakClient);
     RegisterScriptRPCs(rakClient);
     rakClient->SetPassword(password);
-    memset(mapIcons, 0, 100 * 4);
+    DWORD* icons = mapIcons;
+    memset(icons, 0, sizeof(mapIcons));
     g_pGame->EnableClock(false);
     g_pGame->EnableZoneDisplaying(0);
     settings->deathDropMoney = 0;
@@ -330,8 +331,9 @@ void CNetGame::Packet_AuthKey(Packet* packet)
 // 0x0000ad80
 void CNetGame::Packet_ConnectionSucceeded(Packet* packet)
 {
+    char serial[101];
     RakNet::BitStream input((char*)packet->data, (int)packet->length, true);
-    char serial[101] = {0};
+    memset(serial, 0, sizeof(serial));
     BYTE packetId = 0;
     DWORD address = 0, port = 0, player = 0, challenge = 0;
     input.ReadBits(&packetId, 8, true);
@@ -343,7 +345,10 @@ void CNetGame::Packet_ConnectionSucceeded(Packet* packet)
     if (g_pChat)
         g_pChat->AddDebugMessage(g_netJoiningMessage);
     gameState = StateAwaitingInit;
-    size_t length = strlen(pools->players->localName.c_str());
+    const CPlayerPool* players = pools->players;
+    const BYTE* nameState = (const BYTE*)players;
+    const char* name = *(const DWORD*)(nameState + 0x1e) >= 16 ? *(const char* const*)(nameState + 0xa) : (const char*)(nameState + 0xa);
+    size_t length = strlen(name);
     RakNet::BitStream output;
     DWORD version = 4057; // 0xfd9
     BYTE byte = 1;
@@ -351,7 +356,9 @@ void CNetGame::Packet_ConnectionSucceeded(Packet* packet)
     output.Write(byte);
     byte = (BYTE)length;
     output.Write(byte);
-    output.Write(pools->players->localName.c_str(), byte);
+    nameState = (const BYTE*)pools->players;
+    name = *(const DWORD*)(nameState + 0x1e) >= 16 ? *(const char* const*)(nameState + 0xa) : (const char*)(nameState + 0xa);
+    output.Write(name, byte);
     output.Write(challenge);
     // GTA SA virtual address: 0x00c9236c, original serial seed string.
     NetGenerateGpci(serial, (const char*)0xc9236c, 1001);
@@ -412,20 +419,46 @@ BYTE __stdcall NetIsTimestampedPacket(Packet* packet)
 // 0x0000b260
 void CNetGame::UpdateNetwork()
 {
-    Packet* packet = rakClient->Receive();
-    while (packet)
+    for (Packet* packet = rakClient->Receive(); packet; packet = rakClient->Receive())
     {
-        BYTE id = packet->data[0];
+        const BYTE* data = packet->data;
+        BYTE id = data[0];
         if (id == 40)
-            id = packet->data[5];
+            id = data[5];
         switch (id)
         {
+            case 207:
+                Packet_OnfootSync(packet);
+                break;
+            case 200:
+                Packet_IncarSync(packet);
+                break;
+            case 211:
+                Packet_PassengerSync(packet);
+                break;
+            case 206:
+                Packet_BulletSync(packet);
+                break;
+            case 203:
+                Packet_AimSync(packet);
+                break;
+            case 210:
+                Packet_TrailerSync(packet);
+                break;
+            case 209:
+                Packet_UnoccupiedSync(packet);
+                break;
+            case 208:
+                Packet_MarkersSync(packet);
+                break;
             case 12:
                 Packet_AuthKey(packet);
                 break;
-            case 29:
-                g_pChat->AddDebugMessage(g_netNoResponseMessage);
-                gameState = StateWaitingToConnect;
+            case 36:
+                g_pChat->AddDebugMessage(g_netConnectionBannedMessage);
+                break;
+            case 35:
+                g_pChat->AddDebugMessage(g_netEncryptionFailedMessage);
                 break;
             case 31:
                 g_pChat->AddDebugMessage(g_netServerFullMessage);
@@ -437,46 +470,19 @@ void CNetGame::UpdateNetwork()
             case 33:
                 Packet_ConnectionLost(packet);
                 break;
-            case 34:
-                Packet_ConnectionSucceeded(packet);
-                break;
-            case 35:
-                g_pChat->AddDebugMessage(g_netEncryptionFailedMessage);
-                break;
-            case 36:
-                g_pChat->AddDebugMessage(g_netConnectionBannedMessage);
-                break;
             case 37:
                 g_pChat->AddDebugMessage(g_netInvalidPasswordMessage);
                 rakClient->Disconnect(0, 0);
                 break;
-            case 200:
-                Packet_IncarSync(packet);
+            case 29:
+                g_pChat->AddDebugMessage(g_netNoResponseMessage);
+                gameState = StateWaitingToConnect;
                 break;
-            case 203:
-                Packet_AimSync(packet);
-                break;
-            case 206:
-                Packet_BulletSync(packet);
-                break;
-            case 207:
-                Packet_OnfootSync(packet);
-                break;
-            case 208:
-                Packet_MarkersSync(packet);
-                break;
-            case 209:
-                Packet_UnoccupiedSync(packet);
-                break;
-            case 210:
-                Packet_TrailerSync(packet);
-                break;
-            case 211:
-                Packet_PassengerSync(packet);
+            case 34:
+                Packet_ConnectionSucceeded(packet);
                 break;
         }
         rakClient->DeallocatePacket(packet);
-        packet = rakClient->Receive();
     }
 }
 // Source-only wrapper for the two native BitStream<float> instantiations.
@@ -557,15 +563,19 @@ void CNetGame::Packet_OnfootSync(Packet* packet)
 {
     NativeSyncBitStream stream((char*)packet->data, (int)packet->length);
     BYTE packetId = 0;
-    bool surfing = false, animation = false;
+    bool surfing = false;
+    bool animation = false;
+    BYTE weapon = 0;
     if (gameState != StateConnected)
         return;
-    LocalOnfootSyncData data = {0};
+    BYTE first = packet->data[0];
+    LocalOnfootSyncData data;
+    memset(&data, 0, sizeof(data));
     DWORD timestamp = 0;
     WORD player;
     bool present;
-    BYTE health, weapon = 0;
-    if (packet->data[0] == 40)
+    BYTE health;
+    if (first == 40)
     {
         stream.ReadBits(&packetId, 8, true);
         stream.ReadBits((BYTE*)&timestamp, 32, true);
@@ -602,9 +612,17 @@ void CNetGame::Packet_OnfootSync(Packet* packet)
         stream.ReadBits((BYTE*)&data.animation, 32, true);
     else
         data.animation = 0;
-    CRemotePlayer* remote = pools->players->GetPlayer(player);
-    if (remote)
-        remote->UpdateOnfoot(&data, timestamp);
+    CPlayerPool* players = *(CPlayerPool* volatile*)&pools->players;
+    if (player <= 1004)
+    {
+        CPlayerInfo* info = *(CPlayerInfo**)((BYTE*)players + offsetof(CPlayerPool, players) + player * sizeof(CPlayerInfo*));
+        if (info)
+        {
+            CRemotePlayer* remote = info->remote;
+            if (remote)
+                remote->UpdateOnfoot(&data, timestamp);
+        }
+    }
 }
 
 // 0x0000aa10
@@ -784,15 +802,18 @@ void CNetGame::Packet_MarkersSync(Packet* packet)
     RakNet::BitStream stream((char*)packet->data, (int)packet->length, false);
     if (gameState != StateConnected)
         return;
-    CPlayerPool* players = pools->players;
+    CNetGamePools* currentPools = pools;
     BYTE packetId = 0;
-    DWORD count = 0, index = 0;
+    DWORD count = 0;
+    volatile DWORD index = 0;
+    CPlayerPool* players = currentPools->players;
     stream.ReadBits(&packetId, 8, true);
     stream.ReadBits((BYTE*)&count, 32, true);
-    BYTE active = packetId;
     WORD player;
     short x, y, z;
     if (count)
+    {
+        BYTE active = packetId;
         do
         {
             stream.ReadBits((BYTE*)&player, 16, true);
@@ -805,14 +826,16 @@ void CNetGame::Packet_MarkersSync(Packet* packet)
             }
             if (player < 1004 && players->connected[player])
             {
-                CRemotePlayer* remote = players->GetPlayer(player);
-                if (active)
-                    remote->SetMarkerPosition(x, y, z);
-                else
+                CPlayerInfo* info = players->players[player];
+                CRemotePlayer* remote = info ? info->remote : 0;
+                if (!active)
                     remote->SetMarkerState(FALSE);
+                else
+                    remote->SetMarkerPosition(x, y, z);
             }
         }
         while (++index != count);
+    }
 }
 // 0x0000a540
 void CNetGame::ShutdownForRestart()

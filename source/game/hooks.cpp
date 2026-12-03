@@ -664,129 +664,130 @@ void GameInstallHooks()
     GamePrepareHooks();
     GameInstallHook(0x4d3aa0, (DWORD)GameHookAddPedAnimation, 0x4d3934, g_gameHookJump00151a10, 10);
     GameInstallHook(0x4d4610, (DWORD)GameHookBlendPedAnimation, 0x4d4609, g_gameHookJump00151a1c, 7);
-    VirtualProtect((void*)0x0086d190, 4, 0x40, &local_8);
+    BOOL(WINAPI * protect)(LPVOID, SIZE_T, DWORD, PDWORD) = VirtualProtect;
+    protect((void*)0x0086d190, 4, 0x40, &local_8);
     *(DWORD*)0x0086d190 = (DWORD)GameHookProcessPedControl;
-    VirtualProtect((void*)0x0086d190, 4, local_8, &local_4);
-    VirtualProtect((void*)0x0086c0d0, 4, 0x40, &local_8);
+    protect((void*)0x0086d190, 4, local_8, &local_4);
+    protect((void*)0x0086c0d0, 4, 0x40, &local_8);
     *(DWORD*)0x0086c0d0 = (DWORD)GameHookPreservePedTransform;
-    VirtualProtect((void*)0x0086c0d0, 4, local_8, &local_4);
-    VirtualProtect((void*)0x0086d744, 4, 0x40, &local_8);
+    protect((void*)0x0086c0d0, 4, local_8, &local_4);
+    protect((void*)0x0086d744, 4, 0x40, &local_8);
     *(DWORD*)0x0086d744 = (DWORD)GameHookProcessRemoteGunTask;
-    VirtualProtect((void*)0x0086d744, 4, local_8, &local_4);
-    VirtualProtect((void*)0x007330a2, 5, 0x40, &local_8);
+    protect((void*)0x0086d744, 4, local_8, &local_4);
+    protect((void*)0x007330a2, 5, 0x40, &local_8);
     *(BYTE*)0x007330a2 = 0xe8;
     *(DWORD*)0x007330a3 = (DWORD)GameHookApplyRemoteWeaponSkills - 0x7330a7;
-    VirtualProtect((void*)0x007330a2, 5, local_8, &local_4);
-    VirtualProtect((void*)0x0086d194, 4, 0x40, &local_8);
+    protect((void*)0x007330a2, 5, local_8, &local_4);
+    protect((void*)0x0086d194, 4, 0x40, &local_8);
     *(DWORD*)0x0086d194 = (DWORD)GameHookGuardPhysicalProcessCollision;
-    VirtualProtect((void*)0x0086d194, 4, local_8, &local_4);
-    VirtualProtect((void*)0x005689fd, 5, 0x40, &local_8);
+    protect((void*)0x0086d194, 4, local_8, &local_4);
+    protect((void*)0x005689fd, 5, 0x40, &local_8);
     *(BYTE*)0x005689fd = 0xe8;
     *(DWORD*)0x005689fe = (DWORD)GameHookUpdateSurfingAttachment - 0x568a02;
-    VirtualProtect((void*)0x005689fd, 5, local_8, &local_4);
-    VirtualProtect((void*)0x0053ea03, 5, 0x40, &local_8);
+    protect((void*)0x005689fd, 5, local_8, &local_4);
+    protect((void*)0x0053ea03, 5, 0x40, &local_8);
     *(BYTE*)0x0053ea03 = 0xe8;
     *(DWORD*)0x0053ea04 = (DWORD)GameHookPostProcessRemotePeds - 0x53ea08;
-    VirtualProtect((void*)0x0053ea03, 5, local_8, &local_4);
-    VirtualProtect((void*)0x00871148, 4, 0x40, &local_8);
+    protect((void*)0x0053ea03, 5, local_8, &local_4);
+    protect((void*)0x00871148, 4, 0x40, &local_8);
     *(DWORD*)0x00871148 = (DWORD)GameHookProcessRemoteVehicleControl;
-    VirtualProtect((void*)0x00871148, 4, local_8, &local_4);
-    VirtualProtect((void*)0x008721c8, 4, 0x40, &local_8);
+    protect((void*)0x00871148, 4, local_8, &local_4);
+    protect((void*)0x008721c8, 4, 0x40, &local_8);
     *(DWORD*)0x008721c8 = (DWORD)GameHookProcessRemoteVehicleControl;
-    VirtualProtect((void*)0x008721c8, 4, local_8, &local_4);
-    VirtualProtect((void*)0x00871388, 4, 0x40, &local_8);
+    protect((void*)0x008721c8, 4, local_8, &local_4);
+    protect((void*)0x00871388, 4, 0x40, &local_8);
     *(DWORD*)0x00871388 = (DWORD)GameHookProcessRemoteVehicleControl;
-    VirtualProtect((void*)0x00871388, 4, local_8, &local_4);
-    VirtualProtect((void*)0x00871970, 4, 0x40, &local_8);
+    protect((void*)0x00871388, 4, local_8, &local_4);
+    protect((void*)0x00871970, 4, 0x40, &local_8);
     *(DWORD*)0x00871970 = (DWORD)GameHookProcessRemoteVehicleControl;
-    VirtualProtect((void*)0x00871970, 4, local_8, &local_4);
-    VirtualProtect((void*)0x008716a8, 4, 0x40, &local_8);
+    protect((void*)0x00871970, 4, local_8, &local_4);
+    protect((void*)0x008716a8, 4, 0x40, &local_8);
     *(DWORD*)0x008716a8 = (DWORD)GameHookProcessRemoteVehicleControl;
-    VirtualProtect((void*)0x008716a8, 4, local_8, &local_4);
-    VirtualProtect((void*)0x00871550, 4, 0x40, &local_8);
+    protect((void*)0x008716a8, 4, local_8, &local_4);
+    protect((void*)0x00871550, 4, 0x40, &local_8);
     *(DWORD*)0x00871550 = (DWORD)GameHookProcessRemoteVehicleControl;
-    VirtualProtect((void*)0x00871550, 4, local_8, &local_4);
-    VirtualProtect((void*)0x00871800, 4, 0x40, &local_8);
+    protect((void*)0x00871550, 4, local_8, &local_4);
+    protect((void*)0x00871800, 4, 0x40, &local_8);
     *(DWORD*)0x00871800 = (DWORD)GameHookProcessRemoteVehicleControl;
-    VirtualProtect((void*)0x00871800, 4, local_8, &local_4);
-    VirtualProtect((void*)0x00871b10, 4, 0x40, &local_8);
+    protect((void*)0x00871800, 4, local_8, &local_4);
+    protect((void*)0x00871b10, 4, 0x40, &local_8);
     *(DWORD*)0x00871b10 = (DWORD)GameHookProcessRemoteVehicleControl;
-    VirtualProtect((void*)0x00871b10, 4, local_8, &local_4);
-    VirtualProtect((void*)0x00872398, 4, 0x40, &local_8);
+    protect((void*)0x00871b10, 4, local_8, &local_4);
+    protect((void*)0x00872398, 4, 0x40, &local_8);
     *(DWORD*)0x00872398 = (DWORD)GameHookProcessRemoteVehicleControl;
-    VirtualProtect((void*)0x00872398, 4, local_8, &local_4);
-    VirtualProtect((void*)0x00871c50, 4, 0x40, &local_8);
+    protect((void*)0x00872398, 4, local_8, &local_4);
+    protect((void*)0x00871c50, 4, 0x40, &local_8);
     *(DWORD*)0x00871c50 = (DWORD)GameHookProcessRemoteVehicleControl;
-    VirtualProtect((void*)0x00871c50, 4, local_8, &local_4);
-    VirtualProtect((void*)0x00501b1d, 5, 0x40, &local_8);
+    protect((void*)0x00871c50, 4, local_8, &local_4);
+    protect((void*)0x00501b1d, 5, 0x40, &local_8);
     *(BYTE*)0x00501b1d = 0xe8;
     *(DWORD*)0x00501b1e = (DWORD)GameHookHandleVehicleHorn - 0x501b22;
-    VirtualProtect((void*)0x00501b1d, 5, local_8, &local_4);
-    VirtualProtect((void*)0x00501b42, 5, 0x40, &local_8);
+    protect((void*)0x00501b1d, 5, local_8, &local_4);
+    protect((void*)0x00501b42, 5, 0x40, &local_8);
     *(BYTE*)0x00501b42 = 0xe8;
     *(DWORD*)0x00501b43 = (DWORD)GameHookHandleVehicleHorn - 0x501b47;
-    VirtualProtect((void*)0x00501b42, 5, local_8, &local_4);
-    VirtualProtect((void*)0x00501fc2, 5, 0x40, &local_8);
+    protect((void*)0x00501b42, 5, local_8, &local_4);
+    protect((void*)0x00501fc2, 5, 0x40, &local_8);
     *(BYTE*)0x00501fc2 = 0xe8;
     *(DWORD*)0x00501fc3 = (DWORD)GameHookHandleVehicleHorn - 0x501fc7;
-    VirtualProtect((void*)0x00501fc2, 5, local_8, &local_4);
-    VirtualProtect((void*)0x00502067, 5, 0x40, &local_8);
+    protect((void*)0x00501fc2, 5, local_8, &local_4);
+    protect((void*)0x00502067, 5, 0x40, &local_8);
     *(BYTE*)0x00502067 = 0xe8;
     *(DWORD*)0x00502068 = (DWORD)GameHookHandleVehicleHorn - 0x50206c;
-    VirtualProtect((void*)0x00502067, 5, local_8, &local_4);
-    VirtualProtect((void*)0x005021ae, 5, 0x40, &local_8);
+    protect((void*)0x00502067, 5, local_8, &local_4);
+    protect((void*)0x005021ae, 5, 0x40, &local_8);
     *(BYTE*)0x005021ae = 0xe8;
     *(DWORD*)0x005021af = (DWORD)GameHookHandleVehicleHorn - 0x5021b3;
-    VirtualProtect((void*)0x005021ae, 5, local_8, &local_4);
-    VirtualProtect((void*)0x005869bf, 5, 0x40, &local_8);
+    protect((void*)0x005021ae, 5, local_8, &local_4);
+    protect((void*)0x005869bf, 5, 0x40, &local_8);
     *(BYTE*)0x005869bf = 0xe8;
     *(DWORD*)0x005869c0 = (DWORD)GameHookDrawGangZones - 0x5869c4;
-    VirtualProtect((void*)0x005869bf, 5, local_8, &local_4);
-    VirtualProtect((void*)0x005759e4, 5, 0x40, &local_8);
+    protect((void*)0x005869bf, 5, local_8, &local_4);
+    protect((void*)0x005759e4, 5, 0x40, &local_8);
     *(BYTE*)0x005759e4 = 0xe8;
     *(DWORD*)0x005759e5 = (DWORD)GameHookDrawGangZones - 0x5759e9;
-    VirtualProtect((void*)0x005759e4, 5, local_8, &local_4);
-    VirtualProtect((void*)0x00609a4e, 5, 0x40, &local_8);
+    protect((void*)0x005759e4, 5, local_8, &local_4);
+    protect((void*)0x00609a4e, 5, 0x40, &local_8);
     *(BYTE*)0x00609a4e = 0xe8;
     *(DWORD*)0x00609a4f = (DWORD)GameHookMarkRemotePedState - 0x609a53;
-    VirtualProtect((void*)0x00609a4e, 5, local_8, &local_4);
-    VirtualProtect((void*)0x004579c6, 5, 0x40, &local_8);
+    protect((void*)0x00609a4e, 5, local_8, &local_4);
+    protect((void*)0x004579c6, 5, 0x40, &local_8);
     *(BYTE*)0x004579c6 = 0xe9;
     *(DWORD*)0x004579c7 = (DWORD)GameHookNotifyPickupCollected - 0x4579cb;
-    VirtualProtect((void*)0x004579c6, 5, local_8, &local_4);
-    VirtualProtect((void*)0x0073c252, 5, 0x40, &local_8);
+    protect((void*)0x004579c6, 5, local_8, &local_4);
+    protect((void*)0x0073c252, 5, 0x40, &local_8);
     *(BYTE*)0x0073c252 = 0xe9;
     *(DWORD*)0x0073c253 = (DWORD)GameHookSetLocalCameraFlags - 0x73c257;
-    VirtualProtect((void*)0x0073c252, 5, local_8, &local_4);
-    VirtualProtect((void*)0x0073ace2, 5, 0x40, &local_8);
+    protect((void*)0x0073c252, 5, local_8, &local_4);
+    protect((void*)0x0073ace2, 5, 0x40, &local_8);
     *(BYTE*)0x0073ace2 = 0xe8;
     *(DWORD*)0x0073ace3 = (DWORD)GameHookDisableSniperCameraShake - 0x73ace7;
-    VirtualProtect((void*)0x0073ace2, 5, local_8, &local_4);
-    VirtualProtect((void*)0x006f8cf8, 5, 0x40, &local_8);
+    protect((void*)0x0073ace2, 5, local_8, &local_4);
+    protect((void*)0x006f8cf8, 5, 0x40, &local_8);
     *(BYTE*)0x006f8cf8 = 0xe8;
     *(DWORD*)0x006f8cf9 = (DWORD)GameHookPreserveTrainSpeedOnDerailment - 0x6f8cfd;
-    VirtualProtect((void*)0x006f8cf8, 5, local_8, &local_4);
+    protect((void*)0x006f8cf8, 5, local_8, &local_4);
     GameInstallHook(0x6402f0, (DWORD)GameHookNotifyVehicleEnter, 0x6919bb, g_gameHookJump0015197c, 7);
     GameInstallHook(0x63b8c0, (DWORD)GameHookNotifyVehicleExit, 0x63b8ba, g_gameHookJump00151984, 7);
     GameInstallHook(0x438576, (DWORD)GameHookDisableCheatProcessing, 0x4385aa, g_gameHookJump00151994, 7);
     GameInstallHook(0x584770, (DWORD)GameHookTranslateRadarColor, 0x584a79, g_gameHookJump0015198c, 7);
     GameInstallHook(0x53c900, (DWORD)GameHookDeferGameShutdown, 0x53c8f1, g_gameHookJump001519b0, 7);
     GameInstallHook(0x4b5ac0, (DWORD)GameHookNotifyPedDamage, 0x4b5abc, g_gameHookJump001519b8, 6);
-    VirtualProtect((void*)0x004d41c0, 5, 0x40, &local_8);
+    protect((void*)0x004d41c0, 5, 0x40, &local_8);
     *(BYTE*)0x004d41c0 = 0xe9;
     *(DWORD*)0x004d41c1 = (DWORD)GameHookGuardAnimationDecompression - 0x4d41c5;
-    VirtualProtect((void*)0x004d41c0, 5, local_8, &local_4);
-    VirtualProtect((void*)0x004e7427, 5, 0x40, &local_8);
+    protect((void*)0x004d41c0, 5, local_8, &local_4);
+    protect((void*)0x004e7427, 5, 0x40, &local_8);
     *(BYTE*)0x004e7427 = 0xe8;
     *(DWORD*)0x004e7428 = (DWORD)GameHookGetPreviewPedBuffer - 0x4e742c;
-    VirtualProtect((void*)0x004e7427, 5, local_8, &local_4);
+    protect((void*)0x004e7427, 5, local_8, &local_4);
     GameInstallHook(0x738f3a, (DWORD)GameHookGuardMissingRenderMaterial, 0x738b1b, g_gameHookJump001519e8, 6);
     GameInstallHook(0x738877, (DWORD)GameHookFilterRenderStateType, 0x73885b, g_gameHookJump001519f0, 6);
     GameInstallHook(0x6a0050, (DWORD)GameHookResolveMultiplayerMenuText, 0x6a0043, g_gameHookJump001519d4, 9);
-    VirtualProtect((void*)0x006fded6, 5, 0x40, &local_8);
+    protect((void*)0x006fded6, 5, 0x40, &local_8);
     *(BYTE*)0x006fded6 = 0xe8;
     *(DWORD*)0x006fded7 = (DWORD)GameHookAllocateCachedRenderBuffer - 0x6fdedb;
-    VirtualProtect((void*)0x006fded6, 5, local_8, &local_4);
+    protect((void*)0x006fded6, 5, local_8, &local_4);
     if (g_gameVersion == 1)
     {
         GameInstallHook(0x7fb020, (DWORD)GameHookPreserveCachedRenderBuffer, 0x59c721, g_gameHookJump00151a34, 6);
@@ -797,115 +798,115 @@ void GameInstallHooks()
         GameInstallHook(0x7fb060, (DWORD)GameHookPreserveCachedRenderBuffer, 0x59c721, g_gameHookJump00151a34, 6);
         g_gameHookFarClipReturn = 0x7fb066;
     }
-    VirtualProtect((void*)0x006d0e7e, 5, 0x40, &local_8);
+    protect((void*)0x006d0e7e, 5, 0x40, &local_8);
     *(BYTE*)0x006d0e7e = 0xe8;
     *(DWORD*)0x006d0e7f = (DWORD)GameHookCaptureRenderEsi - 0x6d0e83;
-    VirtualProtect((void*)0x006d0e7e, 5, local_8, &local_4);
-    VirtualProtect((void*)0x00866fa8, 4, 0x40, &local_8);
+    protect((void*)0x006d0e7e, 5, local_8, &local_4);
+    protect((void*)0x00866fa8, 4, 0x40, &local_8);
     *(DWORD*)0x00866fa8 = (DWORD)GameHookApplyCustomObjectMaterials;
-    VirtualProtect((void*)0x00866fa8, 4, local_8, &local_4);
-    VirtualProtect((void*)0x00586c0a, 5, 0x40, &local_8);
+    protect((void*)0x00866fa8, 4, local_8, &local_4);
+    protect((void*)0x00586c0a, 5, 0x40, &local_8);
     *(BYTE*)0x00586c0a = 0xe8;
     *(DWORD*)0x00586c0b = (DWORD)GameHookGetContextPlayerSpeed - 0x586c0f;
-    VirtualProtect((void*)0x00586c0a, 5, local_8, &local_4);
+    protect((void*)0x00586c0a, 5, local_8, &local_4);
     GameInstallHook(0x538090, (DWORD)GameHookSuppressWorldMarker, 0x538084, g_gameHookJump00151a3c, 7);
-    VirtualProtect((void*)0x00718599, 5, 0x40, &local_8);
+    protect((void*)0x00718599, 5, 0x40, &local_8);
     *(BYTE*)0x00718599 = 0xe8;
     *(DWORD*)0x0071859a = (DWORD)GameHookAdjustFontScale - 0x71859e;
-    VirtualProtect((void*)0x00718599, 5, local_8, &local_4);
-    VirtualProtect((void*)0x00866f7c, 4, 0x40, &local_8);
+    protect((void*)0x00718599, 5, local_8, &local_4);
+    protect((void*)0x00866f7c, 4, 0x40, &local_8);
     *(DWORD*)0x00866f7c = (DWORD)GameHookPatchRenderCallback;
-    VirtualProtect((void*)0x00866f7c, 4, local_8, &local_4);
-    VirtualProtect((void*)0x00866f80, 4, 0x40, &local_8);
+    protect((void*)0x00866f7c, 4, local_8, &local_4);
+    protect((void*)0x00866f80, 4, 0x40, &local_8);
     *(DWORD*)0x00866f80 = (DWORD)GameHookRenderCustomObjects;
-    VirtualProtect((void*)0x00866f80, 4, local_8, &local_4);
-    VirtualProtect((void*)0x008585e8, 4, 0x40, &local_8);
+    protect((void*)0x00866f80, 4, local_8, &local_4);
+    protect((void*)0x008585e8, 4, 0x40, &local_8);
     *(DWORD*)0x008585e8 = (DWORD)GameHookRenderCustomObjects;
-    VirtualProtect((void*)0x008585e8, 4, local_8, &local_4);
-    VirtualProtect((void*)0x00871218, 4, 0x40, &local_8);
+    protect((void*)0x008585e8, 4, local_8, &local_4);
+    protect((void*)0x00871218, 4, 0x40, &local_8);
     *(DWORD*)0x00871218 = (DWORD)GameHookHandleVehicleTowLink;
-    VirtualProtect((void*)0x00871218, 4, local_8, &local_4);
-    VirtualProtect((void*)0x00871778, 4, 0x40, &local_8);
+    protect((void*)0x00871218, 4, local_8, &local_4);
+    protect((void*)0x00871778, 4, 0x40, &local_8);
     *(DWORD*)0x00871778 = (DWORD)GameHookHandleVehicleTowLink;
-    VirtualProtect((void*)0x00871778, 4, local_8, &local_4);
-    VirtualProtect((void*)0x008718d0, 4, 0x40, &local_8);
+    protect((void*)0x00871778, 4, local_8, &local_4);
+    protect((void*)0x008718d0, 4, 0x40, &local_8);
     *(DWORD*)0x008718d0 = (DWORD)GameHookHandleVehicleTowLink;
-    VirtualProtect((void*)0x008718d0, 4, local_8, &local_4);
-    VirtualProtect((void*)0x00871a40, 4, 0x40, &local_8);
+    protect((void*)0x008718d0, 4, local_8, &local_4);
+    protect((void*)0x00871a40, 4, 0x40, &local_8);
     *(DWORD*)0x00871a40 = (DWORD)GameHookHandleVehicleTowLink;
-    VirtualProtect((void*)0x00871a40, 4, local_8, &local_4);
-    VirtualProtect((void*)0x00871be0, 4, 0x40, &local_8);
+    protect((void*)0x00871a40, 4, local_8, &local_4);
+    protect((void*)0x00871be0, 4, 0x40, &local_8);
     *(DWORD*)0x00871be0 = (DWORD)GameHookHandleVehicleTowLink;
-    VirtualProtect((void*)0x00871be0, 4, local_8, &local_4);
-    VirtualProtect((void*)0x005648d3, 5, 0x40, &local_8);
+    protect((void*)0x00871be0, 4, local_8, &local_4);
+    protect((void*)0x005648d3, 5, 0x40, &local_8);
     *(BYTE*)0x005648d3 = 0xe8;
     *(DWORD*)0x005648d4 = (DWORD)GameHookUpdateAttachedObjectRotation - 0x5648d8;
-    VirtualProtect((void*)0x005648d3, 5, local_8, &local_4);
-    VirtualProtect((void*)0x0053dfdd, 5, 0x40, &local_8);
+    protect((void*)0x005648d3, 5, local_8, &local_4);
+    protect((void*)0x0053dfdd, 5, 0x40, &local_8);
     *(BYTE*)0x0053dfdd = 0xe8;
     *(DWORD*)0x0053dfde = (DWORD)GameHookRenderMultiplayerObjects - 0x53dfe2;
-    VirtualProtect((void*)0x0053dfdd, 5, local_8, &local_4);
-    VirtualProtect((void*)0x0053e019, 5, 0x40, &local_8);
+    protect((void*)0x0053dfdd, 5, local_8, &local_4);
+    protect((void*)0x0053e019, 5, 0x40, &local_8);
     *(BYTE*)0x0053e019 = 0xe8;
     *(DWORD*)0x0053e01a = (DWORD)GameHookRenderLateMultiplayerObjects - 0x53e01e;
-    VirtualProtect((void*)0x0053e019, 5, local_8, &local_4);
+    protect((void*)0x0053e019, 5, local_8, &local_4);
     GameInstallHook(0x5534b0, (DWORD)GameHookFilterObjectRenderList, 0x5534a6, g_gameHookJump00151a44, 9);
-    VirtualProtect((void*)0x005342f9, 5, 0x40, &local_8);
+    protect((void*)0x005342f9, 5, 0x40, &local_8);
     *(BYTE*)0x005342f9 = 0xe8;
     *(DWORD*)0x005342fa = (DWORD)GameHookGuardNullVehicleArgument - 0x5342fe;
-    VirtualProtect((void*)0x005342f9, 5, local_8, &local_4);
+    protect((void*)0x005342f9, 5, local_8, &local_4);
     GameInstallHook(0x4b35a0, (DWORD)GameHookResolvePedPlayerContext, 0x4b3433, g_gameHookJump00151a50, 6);
-    VirtualProtect((void*)0x0041b02e, 5, 0x40, &local_8);
+    protect((void*)0x0041b02e, 5, 0x40, &local_8);
     *(BYTE*)0x0041b02e = 0xe8;
     *(DWORD*)0x0041b02f = (DWORD)GameHookTestMultiplayerCollisionShapes - 0x41b033;
-    VirtualProtect((void*)0x0041b02e, 5, local_8, &local_4);
-    VirtualProtect((void*)0x0041af80, 5, 0x40, &local_8);
+    protect((void*)0x0041b02e, 5, local_8, &local_4);
+    protect((void*)0x0041af80, 5, 0x40, &local_8);
     *(BYTE*)0x0041af80 = 0xe8;
     *(DWORD*)0x0041af81 = (DWORD)GameHookFilterCollisionTest - 0x41af85;
-    VirtualProtect((void*)0x0041af80, 5, local_8, &local_4);
-    VirtualProtect((void*)0x0041ab78, 5, 0x40, &local_8);
+    protect((void*)0x0041af80, 5, local_8, &local_4);
+    protect((void*)0x0041ab78, 5, 0x40, &local_8);
     *(BYTE*)0x0041ab78 = 0xe8;
     *(DWORD*)0x0041ab79 = (DWORD)GameHookFilterCameraIgnoredObject - 0x41ab7d;
-    VirtualProtect((void*)0x0041ab78, 5, local_8, &local_4);
-    VirtualProtect((void*)0x00871178, 4, 0x40, &local_8);
+    protect((void*)0x0041ab78, 5, local_8, &local_4);
+    protect((void*)0x00871178, 4, 0x40, &local_8);
     *(DWORD*)0x00871178 = (DWORD)GameHookFilterAutomobileCollision;
-    VirtualProtect((void*)0x00871178, 4, local_8, &local_4);
-    VirtualProtect((void*)0x008716d8, 4, 0x40, &local_8);
+    protect((void*)0x00871178, 4, local_8, &local_4);
+    protect((void*)0x008716d8, 4, 0x40, &local_8);
     *(DWORD*)0x008716d8 = (DWORD)GameHookFilterAutomobileCollision;
-    VirtualProtect((void*)0x008716d8, 4, local_8, &local_4);
-    VirtualProtect((void*)0x008719a0, 4, 0x40, &local_8);
+    protect((void*)0x008716d8, 4, local_8, &local_4);
+    protect((void*)0x008719a0, 4, 0x40, &local_8);
     *(DWORD*)0x008719a0 = (DWORD)GameHookFilterAutomobileCollision;
-    VirtualProtect((void*)0x008719a0, 4, local_8, &local_4);
-    VirtualProtect((void*)0x00871b40, 4, 0x40, &local_8);
+    protect((void*)0x008719a0, 4, local_8, &local_4);
+    protect((void*)0x00871b40, 4, 0x40, &local_8);
     *(DWORD*)0x00871b40 = (DWORD)GameHookFilterAutomobileCollision;
-    VirtualProtect((void*)0x00871b40, 4, local_8, &local_4);
-    VirtualProtect((void*)0x008713b8, 4, 0x40, &local_8);
+    protect((void*)0x00871b40, 4, local_8, &local_4);
+    protect((void*)0x008713b8, 4, 0x40, &local_8);
     *(DWORD*)0x008713b8 = (DWORD)GameHookFilterBikeCollision;
-    VirtualProtect((void*)0x008713b8, 4, local_8, &local_4);
-    VirtualProtect((void*)0x00871580, 4, 0x40, &local_8);
+    protect((void*)0x008713b8, 4, local_8, &local_4);
+    protect((void*)0x00871580, 4, 0x40, &local_8);
     *(DWORD*)0x00871580 = (DWORD)GameHookFilterBikeCollision;
-    VirtualProtect((void*)0x00871580, 4, local_8, &local_4);
-    VirtualProtect((void*)0x00871830, 4, 0x40, &local_8);
+    protect((void*)0x00871580, 4, local_8, &local_4);
+    protect((void*)0x00871830, 4, 0x40, &local_8);
     *(DWORD*)0x00871830 = (DWORD)GameHookFilterBoatCollision;
-    VirtualProtect((void*)0x00871830, 4, local_8, &local_4);
-    VirtualProtect((void*)0x008721f8, 4, 0x40, &local_8);
+    protect((void*)0x00871830, 4, local_8, &local_4);
+    protect((void*)0x008721f8, 4, 0x40, &local_8);
     *(DWORD*)0x008721f8 = (DWORD)GameHookFilterPhysicalEntityCollision;
-    VirtualProtect((void*)0x008721f8, 4, local_8, &local_4);
-    VirtualProtect((void*)0x006e0954, 5, 0x40, &local_8);
+    protect((void*)0x008721f8, 4, local_8, &local_4);
+    protect((void*)0x006e0954, 5, 0x40, &local_8);
     *(BYTE*)0x006e0954 = 0xe8;
     *(DWORD*)0x006e0955 = (DWORD)GameHookOverrideVehicleSiren - 0x6e0959;
-    VirtualProtect((void*)0x006e0954, 5, local_8, &local_4);
-    VirtualProtect((void*)0x006b2bcb, 5, 0x40, &local_8);
+    protect((void*)0x006e0954, 5, local_8, &local_4);
+    protect((void*)0x006b2bcb, 5, 0x40, &local_8);
     *(BYTE*)0x006b2bcb = 0xe8;
     *(DWORD*)0x006b2bcc = (DWORD)GameHookOverrideVehicleSiren - 0x6b2bd0;
-    VirtualProtect((void*)0x006b2bcb, 5, local_8, &local_4);
-    VirtualProtect((void*)0x004f77da, 5, 0x40, &local_8);
+    protect((void*)0x006b2bcb, 5, local_8, &local_4);
+    protect((void*)0x004f77da, 5, 0x40, &local_8);
     *(BYTE*)0x004f77da = 0xe8;
     *(DWORD*)0x004f77db = (DWORD)GameHookOverrideVehicleSiren - 0x4f77df;
-    VirtualProtect((void*)0x004f77da, 5, local_8, &local_4);
-    VirtualProtect((void*)0x00872a74, 4, 0x40, &local_8);
+    protect((void*)0x004f77da, 5, local_8, &local_4);
+    protect((void*)0x00872a74, 4, 0x40, &local_8);
     *(DWORD*)0x00872a74 = (DWORD)GameHookOverrideVehicleAudioState;
-    VirtualProtect((void*)0x00872a74, 4, local_8, &local_4);
+    protect((void*)0x00872a74, 4, local_8, &local_4);
     GameInstallHook(0x5674e0, (DWORD)GameHookOverrideVerticalLineCollisionFlags, 0x5674db, g_gameHookJump00151a68, 6);
     return;
 }
@@ -2832,31 +2833,35 @@ BOOL GameNotifyEnterVehicle()
         WORD id = g_hookEventVehiclePool->Find((void*)g_hookControlVehicle);
         g_hookEventVehicleId = id;
         if (id == 0xffff || id >= 2000 || !g_hookEventVehiclePool->m_bNotEmpty[id])
-            return FALSE;
+            goto blocked;
         g_hookEnterVehicle = g_hookEventVehiclePool->m_pObjects[id];
         if (g_hookEnterVehicle->m_dwLocked || *(WORD*)((BYTE*)g_hookEnterVehicle->m_pGameVehicle + 0x22) == 0x23a)
-            return FALSE;
+            goto blocked;
         if (g_hookEventLocalPlayer)
         {
             CPed* ped = g_hookEventLocalPlayer->m_state.ped;
             if (ped && ped->HasDanceState())
-                return FALSE;
+                goto blocked;
             if (g_hookEventLocalPlayer)
             {
                 ped = g_hookEventLocalPlayer->m_state.ped;
                 if (ped && ped->HasDanceStyle())
-                    return FALSE;
+                    goto blocked;
             }
         }
         BYTE* driver = *(BYTE**)((BYTE*)g_hookEnterVehicle->m_pGameVehicle + 0x460);
         if (driver)
         {
             if (*(DWORD*)(driver + 0x598))
-                return FALSE;
+                goto blocked;
             WORD player = players->Find(driver);
             if (players->IsConnected(player) && players->GetPlayerInfoFlag(player))
-                return FALSE;
+                goto blocked;
         }
+        goto enter;
+    blocked:
+        return FALSE;
+    enter:
         // Native deliberately has no local-player null guard on this final path.
         CPed* ped = g_hookEventLocalPlayer->m_state.ped;
         if (ped && ped->GetCurrentWeapon() == 46)
@@ -3766,24 +3771,10 @@ void __stdcall GameRecordBulletHit(const CVector* origin, const CVector* target,
             }
             else
             {
-                // clang-format off
-                __asm {
-                    mov edx,hit
-                    mov esi,collision
-                    mov eax,[edx+14h]
-                    fld dword ptr [esi]
-                    fsub dword ptr [eax+30h]
-                    fstp dword ptr [g_hookBulletHitData+28]
-                    mov ecx,[edx+14h]
-                    fld dword ptr [esi+4]
-                    fsub dword ptr [ecx+34h]
-                    fstp dword ptr [g_hookBulletHitData+32]
-                    mov eax,[edx+14h]
-                    fld dword ptr [esi+8]
-                    fsub dword ptr [eax+38h]
-                    fstp dword ptr [g_hookBulletHitData+36]
-                }
-                // clang-format on
+                CMatrix* volatile* matrix = (CMatrix* volatile*)((BYTE*)hit + 0x14);
+                g_hookBulletHitData.offset.x = collision->x - (*matrix)->position.x;
+                g_hookBulletHitData.offset.y = collision->y - (*matrix)->position.y;
+                g_hookBulletHitData.offset.z = collision->z - (*matrix)->position.z;
             }
             g_hookBulletHitData.entity = hit;
         }
@@ -5430,27 +5421,35 @@ void GameRunPedControlBackend()
     __try
     {
         // GTA SA thiscall backend, ECX=the current saved ped.
-        ((void(__fastcall*)(void*))0x60ea90)((void*)g_hookCameraPed);
+        // clang-format off
+        __asm {
+            mov ecx,g_hookCameraPed
+            mov edx,0x60ea90
+            call edx
+        }
+        // clang-format on
     }
     __except (GameExceptionFilter(GetExceptionCode(), GetExceptionInformation(), g_hookPedExceptionLabel))
     {
         if (*g_clientCrashPedContext && g_pNetGame)
         {
-            g_hookFaultPlayerPool = *(CPlayerPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4);
+            g_hookFaultPlayerPool = ((CNetGame*)g_pNetGame)->pools->players;
             if (g_hookFaultPlayerPool)
             {
                 WORD id = g_hookFaultPlayerPool->Find((void*)g_hookCameraPed);
                 g_hookFaultPlayerId = id;
                 if (id != 0xffff)
                 {
-                    g_hookFaultRemotePlayer = g_hookFaultPlayerPool->GetPlayer(id);
+                    unsigned int lookupId = 0;
+                    *(WORD*)&lookupId = id;
+                    g_hookFaultRemotePlayer = g_hookFaultPlayerPool->GetPlayer((WORD)lookupId);
                     if (g_hookFaultRemotePlayer)
                     {
                         g_hookFaultRemotePlayer->Remove();
                         id = g_hookFaultPlayerId;
                     }
                     if (g_pChat)
-                        g_pChat->AddDebugMessage(g_hookPedRemovedMessage, (unsigned)id);
+                        g_pChat->AddDebugMessage(g_hookPedRemovedMessage, (unsigned int)id);
                 }
             }
         }
@@ -5489,8 +5488,7 @@ __declspec(naked) void GameHookProcessPedControl()
         *g_clientCrashPedContext = g_hookPlayerIndex;
         g_hookPedControlField540 = *(DWORD*)(g_hookCollisionPed + 0x540);
         UnFuck((void*)0x5e92f4, 5);
-        *(DWORD*)0x5e92f4 = 0x90909090;
-        *(BYTE*)0x5e92f8 = 0x90;
+        memset((void*)0x5e92f4, 0x90, 5);
         GameRunPedControlBackend();
         memcpy((void*)0x5e92f4, g_hookPedRemoteRestore, 5);
         AimStuff::ApplyLocalSkills();
@@ -5503,7 +5501,7 @@ __declspec(naked) void GameHookProcessPedControl()
     }
     else
     {
-        if (g_pNetGame && *(DWORD*)(*(BYTE**)(*(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 4) + 0x26) + 0xf0))
+        if (g_pNetGame && ((CNetGame*)g_pNetGame)->pools->players->local->m_state.active)
         {
             BYTE* settings = *(BYTE**)((BYTE*)g_pNetGame + 0x3d5);
             if (g_pGame->GetPlayerPed()->HasExceededWorldBoundries(*(float*)(settings + 5), *(float*)(settings + 9),

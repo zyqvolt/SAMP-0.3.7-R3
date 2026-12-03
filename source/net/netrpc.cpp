@@ -648,6 +648,7 @@ void ExitVehicle(RPCParameters* parameters)
 // 0x000122f0
 void Chat(RPCParameters* parameters)
 {
+    char text[256];
     unsigned char* rpcData = parameters->input;
     int rpcBits = parameters->numberOfBitsOfData;
     RakNet::BitStream stream((char*)rpcData, rpcBits / 8 + 1, false);
@@ -655,7 +656,6 @@ void Chat(RPCParameters* parameters)
     {
         WORD player;
         BYTE length;
-        char text[256];
         memset(text, 0, sizeof(text));
         stream.Read(player);
         stream.Read(length);
@@ -666,12 +666,20 @@ void Chat(RPCParameters* parameters)
         if (player == localId)
         {
             CLocalPlayer* local = pool->local;
-            const char* name = pool->localName.c_str();
-            DWORD color = local->GetColorAsARGB();
-            g_pChat->AddChatMessage(name, color, text);
+            const BYTE* nameState = (const BYTE*)pool;
+            const char* name = *(const DWORD*)(nameState + 0x1e) >= 16 ? *(const char* const*)(nameState + 0xa) : (const char*)(nameState + 0xa);
+            g_pChat->AddChatMessage(name, local->GetColorAsARGB(), text);
         }
-        else if (player <= 1004 && pool->players[player] && pool->players[player]->remote)
-            pool->players[player]->remote->Chat(text);
+        else if (player <= 1004)
+        {
+            CPlayerInfo* info = *(CPlayerInfo**)((BYTE*)pool + offsetof(CPlayerPool, players) + player * sizeof(CPlayerInfo*));
+            if (info)
+            {
+                CRemotePlayer* remote = info->remote;
+                if (remote)
+                    remote->Chat(text);
+            }
+        }
     }
 }
 
@@ -708,12 +716,14 @@ void ScrWorldPlayerRemove(RPCParameters* parameters)
 // 0x000103e0
 void UpdateScoresPingsIps(RPCParameters* parameters)
 {
-    unsigned bytes = (int)parameters->numberOfBitsOfData / 8;
-    RakNet::BitStream stream((char*)parameters->input, bytes + 1, false);
+    unsigned char* rpcData = parameters->input;
+    int rpcBits = parameters->numberOfBitsOfData;
+    unsigned bytes = rpcBits / 8;
+    RakNet::BitStream stream((char*)rpcData, bytes + 1, false);
     if (bytes)
     {
-        CPlayerPool* pool = ((CNetGame*)g_pNetGame)->pools->players;
         unsigned count = bytes / 10;
+        CPlayerPool* pool = ((CNetGame*)g_pNetGame)->pools->players;
         WORD id;
         int score;
         DWORD ping;
@@ -726,12 +736,20 @@ void UpdateScoresPingsIps(RPCParameters* parameters)
             {
                 if (id == pool->localId)
                     pool->localScore = score;
-                else if (pool->players[id])
-                    pool->players[id]->score = score;
+                else
+                {
+                    CPlayerInfo* info = pool->players[id];
+                    if (info)
+                        info->score = score;
+                }
                 if (id == pool->localId)
                     pool->localPing = ping;
-                else if (pool->players[id])
-                    pool->players[id]->ping = ping;
+                else if (id <= 1004)
+                {
+                    CPlayerInfo* info = *(CPlayerInfo**)((BYTE*)pool + offsetof(CPlayerPool, players) + id * sizeof(CPlayerInfo*));
+                    if (info)
+                        info->ping = ping;
+                }
             }
         }
         if (g_deviceScoreboard)
@@ -878,44 +896,82 @@ void ScrSetVehicleParamsEx(RPCParameters* parameters)
     unsigned char* rpcData = parameters->input;
     int rpcBits = parameters->numberOfBitsOfData;
     RakNet::BitStream stream((char*)rpcData, rpcBits / 8 + 1, false);
-    if (!((CNetGame*)g_pNetGame)->pools->vehicles)
-        return;
-    WORD id;
-    BYTE params[16];
-    stream.Read(id);
-    stream.Read((char*)params, 16);
-    CVehicle* vehicle = ((CNetGame*)g_pNetGame)->pools->vehicles->Get(id);
-    if (!vehicle)
-        return;
-    if (params[0] <= 1)
-        vehicle->SetEngineState(params[0]);
-    if (params[1] <= 1)
-        vehicle->SetLightsState(params[1]);
-    if (params[3] <= 1)
-        vehicle->Lock(params[3]);
-    if (params[6] <= 1)
-        ((BYTE*)vehicle)[0x64] = params[6];
-    if (params[5] <= 1)
-        vehicle->OpenAutomobileDoor(1, 0x11, params[5] ? 0x3f800000 : 0);
-    if (params[4] <= 1)
-        vehicle->OpenAutomobileDoor(0, 0x10, params[4] ? 0x3f800000 : 0);
-    if (params[2] <= 1)
+    if (((CNetGame*)g_pNetGame)->pools->vehicles)
     {
-        vehicle->EnableSiren(params[2]);
-        vehicle->SetAlarmState(params[2] ? 20000 : 0);
-    }
-    if (params[7] <= 1)
-        vehicle->EnableSiren(params[7]);
-    const DWORD component[] = {10, 8, 11, 9};
-    for (int i = 0; i < 4; i++)
-        if (params[8 + i] <= 1)
-            vehicle->OpenAutomobileDoor(2 + i, component[i], params[8 + i] ? 0x3f800000 : 0);
-    for (int j = 0; j < 4; j++)
-    {
-        if (params[12 + j] == 0)
-            vehicle->SetWindowOpenFlag((BYTE)component[j]);
-        else if (params[12 + j] == 1)
-            vehicle->ClearWindowOpenFlag((BYTE)component[j]);
+        WORD id;
+        BYTE params[16];
+        stream.Read(id);
+        stream.Read((char*)params, 16);
+        CVehiclePool* pool = ((CNetGame*)g_pNetGame)->pools->vehicles;
+        if (id >= 2000 || !pool->m_bNotEmpty[id])
+            return;
+        CVehicle* vehicle = pool->m_pObjects[id];
+        if (!vehicle)
+            return;
+        if (params[0] == 0)
+            vehicle->SetEngineState(0);
+        else if (params[0] == 1)
+            vehicle->SetEngineState(1);
+        if (params[1] == 0)
+            vehicle->SetLightsState(0);
+        else if (params[1] == 1)
+            vehicle->SetLightsState(1);
+        if (params[3] == 0)
+            vehicle->Lock(0);
+        else if (params[3] == 1)
+            vehicle->Lock(1);
+        if (params[6] <= 1)
+            ((BYTE*)vehicle)[0x64] = params[6];
+        if (params[5] <= 1)
+            vehicle->OpenAutomobileDoor(1, 0x11, params[5] ? 0x3f800000 : 0);
+        if (params[4] <= 1)
+            vehicle->OpenAutomobileDoor(0, 0x10, params[4] ? 0x3f800000 : 0);
+        if (params[2] == 0)
+        {
+            vehicle->EnableSiren(0);
+            vehicle->SetAlarmState(0);
+        }
+        else if (params[2] == 1)
+        {
+            vehicle->EnableSiren(1);
+            vehicle->SetAlarmState(20000);
+        }
+        if (params[7] == 0)
+            vehicle->EnableSiren(0);
+        else if (params[7] == 1)
+            vehicle->EnableSiren(1);
+        if (params[8] == 0)
+            vehicle->OpenAutomobileDoor(2, 10, 0);
+        else if (params[8] == 1)
+            vehicle->OpenAutomobileDoor(2, 10, 0x3f800000);
+        if (params[9] == 0)
+            vehicle->OpenAutomobileDoor(3, 8, 0);
+        else if (params[9] == 1)
+            vehicle->OpenAutomobileDoor(3, 8, 0x3f800000);
+        if (params[10] == 0)
+            vehicle->OpenAutomobileDoor(4, 11, 0);
+        else if (params[10] == 1)
+            vehicle->OpenAutomobileDoor(4, 11, 0x3f800000);
+        if (params[11] == 0)
+            vehicle->OpenAutomobileDoor(5, 9, 0);
+        else if (params[11] == 1)
+            vehicle->OpenAutomobileDoor(5, 9, 0x3f800000);
+        if (params[12] == 0)
+            vehicle->SetWindowOpenFlag(10);
+        else if (params[12] == 1)
+            vehicle->ClearWindowOpenFlag(10);
+        if (params[13] == 0)
+            vehicle->SetWindowOpenFlag(8);
+        else if (params[13] == 1)
+            vehicle->ClearWindowOpenFlag(8);
+        if (params[14] == 0)
+            vehicle->SetWindowOpenFlag(11);
+        else if (params[14] == 1)
+            vehicle->ClearWindowOpenFlag(11);
+        if (params[15] == 0)
+            vehicle->SetWindowOpenFlag(9);
+        else if (params[15] == 1)
+            vehicle->ClearWindowOpenFlag(9);
     }
 }
 
@@ -962,24 +1018,26 @@ void ScrCreate3DTextLabel(RPCParameters* parameters)
     CLabelPool* pool = ((CNetGame*)g_pNetGame)->pools->labels;
     if (pool)
     {
-        char text[2049] = {0};
-        WORD id, player, vehicle;
-        DWORD color;
-        CVector position;
-        float distance;
+        char text[2049];
         BYTE behindWalls = 0;
+        memset(text, 0, sizeof(text));
+        WORD id;
+        DWORD color;
+        float x, y, z;
+        float distance;
+        WORD player, vehicle;
         stream.Read(id);
         stream.Read(color);
-        stream.Read(position.x);
-        stream.Read(position.y);
-        stream.Read(position.z);
+        stream.Read(x);
+        stream.Read(y);
+        stream.Read(z);
         stream.Read(distance);
         stream.Read(behindWalls);
         stream.Read(player);
         stream.Read(vehicle);
         StringCompressor::Instance()->DecodeString(text, 2048, &stream, 0);
         if (id < 2048)
-            pool->Create(id, text, color, position.x, position.y, position.z, distance, behindWalls, player, vehicle);
+            pool->Create(id, text, color, x, y, z, distance, behindWalls, player, vehicle);
     }
 }
 
