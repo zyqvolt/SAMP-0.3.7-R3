@@ -1767,7 +1767,7 @@ bool CLocalPlayer::GetCameraTarget(WORD* targets)
     if (entity)
         memcpy(&end, collision, 12);
     CVehiclePool* vehicles = ((CNetGame*)g_pNetGame)->pools->vehicles;
-    id = vehicles->FindInRay(40.0f, &origin, &end, 0x3f800000);
+    id = vehicles->FindInRay(40.0f, &origin, &end, 1.0f);
     if (id != 0xffff)
         targets[1] = id;
 

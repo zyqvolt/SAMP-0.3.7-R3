@@ -29,20 +29,25 @@ void CVehiclePool::SetUnoccupiedSyncOwner(WORD vehicle, WORD player)
 }
 
 // 0x0001ef30
-WORD CVehiclePool::FindInRay(float maxCameraDistance, const CVector* origin, const CVector* end, DWORD rayWord)
+WORD CVehiclePool::FindInRay(float maxCameraDistance, const CVector* origin, const CVector* end, float radius)
 {
     struct RayPoint
     {
         CVector point;
-        DWORD word;
+        float radius;
+        DWORD unused;
     };
     RayPoint from, to;
-    from.point = *origin;
-    from.word = rayWord;
-    to.point = *end;
-    to.word = rayWord;
-    int selected = 0xffff;
+    from.point.x = origin->x;
+    from.point.y = origin->y;
+    from.point.z = origin->z;
+    from.radius = radius;
+    to.point.x = end->x;
+    to.point.y = end->y;
+    to.point.z = end->z;
+    to.radius = radius;
     float closest = 100000.0f;
+    int selected = 0xffff;
     for (int i = 0; i <= m_nLargestId; ++i)
     {
         if (!m_bNotEmpty[i])
