@@ -1766,7 +1766,9 @@ DWORD CDffFile::ReadGeometries()
             if (header[0] == 1)
             {
                 CModelGeometry* geometry = new CModelGeometry;
-                if (!geometry->Read(stream, chunk->version))
+                if (geometry->Read(stream, chunk->version))
+                    geometries.Insert(geometry);
+                else
                 {
                     printf("[info] Read geometry failed error = %u\n", geometry->error);
                     SetError(geometry->GetError());
@@ -1774,7 +1776,6 @@ DWORD CDffFile::ReadGeometries()
                     delete geometry;
                     return 0;
                 }
-                geometries.Insert(geometry);
             }
         }
         delete chunk;

@@ -129,24 +129,30 @@ void ArchiveNameSha1::Input(const BYTE* data, DWORD length)
 // 0x000641a0
 void ArchiveNameSha1::Pad()
 {
-    DWORD previous = blockIndex;
-    block[blockIndex++] = 0x80;
-    if (previous >= 56)
+    if ((int)blockIndex > 55)
     {
-        while (blockIndex < 64)
+        block[blockIndex++] = 0x80;
+        const int blockSize = 64;
+        while ((int)blockIndex < blockSize)
             block[blockIndex++] = 0;
         ProcessBlock();
+        while ((int)blockIndex < 56)
+            block[blockIndex++] = 0;
     }
-    while (blockIndex < 56)
-        block[blockIndex++] = 0;
-    block[56] = (BYTE)(lengthHigh >> 24);
-    block[57] = (BYTE)(lengthHigh >> 16);
-    block[58] = (BYTE)(lengthHigh >> 8);
-    block[59] = (BYTE)lengthHigh;
-    block[60] = (BYTE)(lengthLow >> 24);
-    block[61] = (BYTE)(lengthLow >> 16);
-    block[62] = (BYTE)(lengthLow >> 8);
-    block[63] = (BYTE)lengthLow;
+    else
+    {
+        block[blockIndex++] = 0x80;
+        while ((int)blockIndex < 56)
+            block[blockIndex++] = 0;
+    }
+    block[56] = ((const BYTE*)&lengthHigh)[3];
+    block[57] = ((const BYTE*)&lengthHigh)[2];
+    block[58] = ((const BYTE*)&lengthHigh)[1];
+    block[59] = ((const BYTE*)&lengthHigh)[0];
+    block[60] = ((const BYTE*)&lengthLow)[3];
+    block[61] = ((const BYTE*)&lengthLow)[2];
+    block[62] = ((const BYTE*)&lengthLow)[1];
+    block[63] = ((const BYTE*)&lengthLow)[0];
     ProcessBlock();
 }
 

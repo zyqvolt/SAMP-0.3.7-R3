@@ -927,20 +927,18 @@ void ScrClearAnimations(RPCParameters* parameters)
     CPlayerPool* pool = ((CNetGame*)g_pNetGame)->pools->players;
     if (pool)
     {
-        CPed* ped;
+        CPed* ped = 0;
         const WORD localId = pool->localId;
         if (id == localId)
             ped = pool->local->m_state.ped;
-        else
+        else if (id < 1004 && pool->connected[id])
         {
-            if (id >= 1004 || !pool->connected[id])
-                return;
             CPlayerInfo* info = pool->players[id];
-            if (!info || !info->remote)
-                return;
-            CRemotePlayer* remote = info->remote;
-            ped = remote->m_state.ped;
-            remote->m_state.scriptedAnimation = 0;
+            if (CRemotePlayer* remote = info ? info->remote : 0)
+            {
+                ped = remote->m_state.ped;
+                remote->m_state.scriptedAnimation = 0;
+            }
         }
         if (ped)
         {
