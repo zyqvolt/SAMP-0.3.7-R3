@@ -9,6 +9,30 @@
 #include <static_assert.h>
 
 #pragma pack(push, 1)
+struct ModelVector
+{
+    float x, y, z;
+};
+
+struct ModelColor
+{
+    BYTE r, g, b, a;
+};
+
+// Geometry triangle as stored in the DFF structure chunk.
+struct ModelGeometryTriangle
+{
+    WORD first, second, material, third;
+};
+
+// modelvector.cpp
+float __cdecl ModelVectorDot(const ModelVector* first, const ModelVector* second);
+void __cdecl ModelVectorCross(ModelVector* out, const ModelVector* first, const ModelVector* second);
+void __cdecl ModelVectorSubtract(ModelVector* out, const ModelVector* first, const ModelVector* second);
+void __cdecl ModelVectorAdd(ModelVector* out, const ModelVector* first, const ModelVector* second);
+float __cdecl ModelVectorLength(const ModelVector* vector);
+void __cdecl ModelVectorNormalize(ModelVector* out, const ModelVector* vector);
+
 struct CModelFileStream
 {
     // Borrowed buffer; scratch/compression fields start cleared.
@@ -337,7 +361,13 @@ struct CModelGeometry
     // R5 address to verify
     void* GetVertexColors();
     // R5 address to verify
-    DWORD SetRepeatedVertexColors(const BYTE* first, const BYTE* second);
+    // 0x000bad70 (no R5 caller)
+    DWORD SetRepeatedVertexColors(const BYTE* first, const BYTE* second, const ModelVector* firstLight, const ModelVector* secondLight,
+                                  float minimum, float maximum);
+    // 0x000bac10
+    void ComputeNormals();
+    // 0x000bad20 (no R5 caller)
+    DWORD GenerateNormals();
     // 0x000baf30
     CModelFileChunk* ReadChunk(CModelFileStream* input);
     // 0x000bbab0
@@ -518,6 +548,22 @@ struct CModelCollisionSphereArray
     // R5 address to verify
     DWORD Insert(void* value);
 };
+// R5 address to verify
+inline void* CModelCollisionBoxArray::Get(DWORD index)
+{
+    if (index >= count)
+        return 0;
+    return items[index];
+}
+
+// R5 address to verify
+inline void* CModelCollisionSphereArray::Get(DWORD index)
+{
+    if (index >= count)
+        return 0;
+    return items[index];
+}
+
 // Does not use incoming ECX.
 // 0x000b8f90
 void __stdcall ModelCollisionMinVertex(ModelCollisionVertex* target, const ModelCollisionVertex* value);

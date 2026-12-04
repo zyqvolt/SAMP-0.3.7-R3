@@ -6,6 +6,7 @@
 #include <Alloc.h>
 #include <LzmaEnc.h>
 
+#include <math.h>
 #include <new>
 #include <stdlib.h>
 #include <string.h>
@@ -50,8 +51,65 @@ void* CModelGeometry::GetVertexColors()
     return colors;
 }
 
-// R5 address to verify
-DWORD CModelGeometry::SetRepeatedVertexColors(const BYTE* first, const BYTE* second)
+#pragma auto_inline(off)
+// 0x000bab10
+void __cdecl ModelLightVertexColor(BYTE* out, const BYTE* color, const ModelVector* normal, const ModelVector* light, float minimum, float maximum)
+{
+    if (light->x == 0.0f && light->y == 0.0f && light->z == 0.0f)
+    {
+        out[0] = color[0];
+        out[1] = color[1];
+        out[2] = color[2];
+        return;
+    }
+    float intensity = ModelVectorDot(normal, light) > 0.0f ? ModelVectorDot(normal, light) : 0.0f;
+    if (intensity > maximum)
+        intensity = maximum;
+    if (intensity < minimum)
+        intensity = minimum;
+    out[0] = (BYTE)(color[0] * intensity);
+    out[1] = (BYTE)(color[1] * intensity);
+    out[2] = (BYTE)(color[2] * intensity);
+}
+#pragma auto_inline(on)
+
+// 0x000bac10
+void CModelGeometry::ComputeNormals()
+{
+    ModelVector normal, second, first;
+    for (int i = 0; i != triangleCount; ++i)
+    {
+        ModelVector* vertex0 = (ModelVector*)vertices + ((ModelGeometryTriangle*)triangles)[i].first;
+        ModelVector* vertex1 = (ModelVector*)vertices + ((ModelGeometryTriangle*)triangles)[i].second;
+        ModelVector* vertex2 = (ModelVector*)vertices + ((ModelGeometryTriangle*)triangles)[i].third;
+        ModelVectorSubtract(&first, vertex0, vertex1);
+        ModelVectorSubtract(&second, vertex2, vertex1);
+        ModelVectorCross(&normal, &first, &second);
+        ModelVectorAdd((ModelVector*)normals + ((ModelGeometryTriangle*)triangles)[i].first, (ModelVector*)normals + ((ModelGeometryTriangle*)triangles)[i].first, &normal);
+        ModelVectorAdd((ModelVector*)normals + ((ModelGeometryTriangle*)triangles)[i].second, (ModelVector*)normals + ((ModelGeometryTriangle*)triangles)[i].second, &normal);
+        ModelVectorAdd((ModelVector*)normals + ((ModelGeometryTriangle*)triangles)[i].third, (ModelVector*)normals + ((ModelGeometryTriangle*)triangles)[i].third, &normal);
+    }
+    for (int j = 0; j != vertexCount; ++j)
+        ModelVectorNormalize((ModelVector*)normals + j, (ModelVector*)normals + j);
+}
+
+
+
+// 0x000bad20
+DWORD CModelGeometry::GenerateNormals()
+{
+    if (flags & 0x10 || hasNormals || normals)
+        return 0;
+    flags |= 0x10;
+    hasNormals = 1;
+    normals = calloc(vertexCount, 12);
+    ComputeNormals();
+    return 1;
+}
+
+// 0x000bad70
+DWORD CModelGeometry::SetRepeatedVertexColors(const BYTE* first, const BYTE* second, const ModelVector* firstLight, const ModelVector* secondLight,
+                                              float minimum, float maximum)
 {
     modified = 1;
     flags = (WORD)((flags & 0xffdf) | 8);
@@ -71,14 +129,27 @@ DWORD CModelGeometry::SetRepeatedVertexColors(const BYTE* first, const BYTE* sec
     secondaryColors = calloc(vertexCount, 4);
     for (DWORD i = 0; i != (DWORD)vertexCount; ++i)
     {
-        ((BYTE*)colors)[i * 4] = first[0];
-        ((BYTE*)colors)[i * 4 + 1] = first[1];
-        ((BYTE*)colors)[i * 4 + 2] = first[2];
-        ((BYTE*)colors)[i * 4 + 3] = first[3];
-        ((BYTE*)secondaryColors)[i * 4] = second[0];
-        ((BYTE*)secondaryColors)[i * 4 + 1] = second[1];
-        ((BYTE*)secondaryColors)[i * 4 + 2] = second[2];
-        ((BYTE*)secondaryColors)[i * 4 + 3] = second[3];
+        ((ModelColor*)colors)[i].r = first[0];
+        ((ModelColor*)colors)[i].g = first[1];
+        ((ModelColor*)colors)[i].b = first[2];
+        ((ModelColor*)colors)[i].a = first[3];
+        if (hasNormals && firstLight)
+        {
+            ModelVector normal = ((ModelVector*)normals)[i];
+            ModelLightVertexColor((BYTE*)&((ModelColor*)colors)[i], first, &normal, firstLight, minimum, maximum);
+        }
+    }
+    for (DWORD j = 0; j != (DWORD)vertexCount; ++j)
+    {
+        ((ModelColor*)secondaryColors)[j].r = second[0];
+        ((ModelColor*)secondaryColors)[j].g = second[1];
+        ((ModelColor*)secondaryColors)[j].b = second[2];
+        ((ModelColor*)secondaryColors)[j].a = second[3];
+        if (hasNormals && secondLight)
+        {
+            ModelVector normal = ((ModelVector*)normals)[j];
+            ModelLightVertexColor((BYTE*)&((ModelColor*)secondaryColors)[j], second, &normal, secondLight, minimum, maximum);
+        }
     }
     return 1;
 }
@@ -2174,14 +2245,6 @@ void __stdcall ModelCollisionMaxVertex(ModelCollisionVertex* target, const Model
 }
 
 // R5 address to verify
-void* CModelCollisionBoxArray::Get(DWORD index)
-{
-    if (index >= count)
-        return 0;
-    return items[index];
-}
-
-// R5 address to verify
 DWORD CModelCollisionBoxArray::GetCount()
 {
     return count;
@@ -2245,14 +2308,6 @@ DWORD CModelCollisionBoxArray::Insert(void* value)
         return 0xffffffff;
     items[previous] = value;
     return previous;
-}
-
-// R5 address to verify
-void* CModelCollisionSphereArray::Get(DWORD index)
-{
-    if (index >= count)
-        return 0;
-    return items[index];
 }
 
 // R5 address to verify
@@ -2461,75 +2516,6 @@ DWORD CModelCollisionFile::BuildFaceGroups()
     *(DWORD*)(nativeState + 0x8c) = 0;
     root.WriteLeaves(this);
     return count;
-}
-
-// 0x000b9150
-DWORD CModelCollisionFile::SaveFile(const char* filename, const char* modelName)
-{
-    CModelFileStream output;
-    BYTE* state = nativeState;
-    strncpy((char*)state + 8, modelName, 20);
-    SetInitialHeaderSize();
-    output.Write(state, 0x78);
-    DWORD total = *(DWORD*)(state + 0x84);
-    if (total)
-    {
-        DWORD offset = output.position - 4;
-        *(WORD*)(state + 0x48) = (WORD)total;
-        for (DWORD i = 0; i != total; ++i)
-            if (i < *(DWORD*)(state + 0x84) && (*(void***)(state + 0x80))[i])
-            {
-                void* entry = i < *(DWORD*)(state + 0x84) ? (*(void***)(state + 0x80))[i] : 0;
-                output.Write(entry, 20);
-            }
-        *(DWORD*)(state + 4) += output.position - offset - 4;
-        *(DWORD*)(state + 0x54) = offset;
-    }
-    total = *(DWORD*)(state + 0x7c);
-    if (total)
-    {
-        DWORD offset = output.position - 4;
-        *(WORD*)(state + 0x4a) = (WORD)total;
-        for (DWORD i = 0; i != total; ++i)
-            if (i < *(DWORD*)(state + 0x7c) && (*(void***)(state + 0x78))[i])
-            {
-                void* entry = i < *(DWORD*)(state + 0x7c) ? (*(void***)(state + 0x78))[i] : 0;
-                output.Write(entry, 28);
-            }
-        *(DWORD*)(state + 4) += output.position - offset - 4;
-        *(DWORD*)(state + 0x58) = offset;
-    }
-    if (*(DWORD*)(state + 0x9c))
-    {
-        DWORD offset = output.position;
-        *(DWORD*)(state + 0x50) |= 8;
-        output.Write(*(void**)(state + 0x98), *(DWORD*)(state + 0x9c) * 28);
-        *(DWORD*)(state + 4) += output.position - offset;
-        DWORD count = *(DWORD*)(state + 0x9c);
-        output.Write(&count, 4);
-        *(DWORD*)(state + 4) += 4;
-    }
-    if (*(DWORD*)(state + 0x8c))
-    {
-        DWORD offset = output.position - 4;
-        DWORD count = *(DWORD*)(state + 0x8c);
-        *(WORD*)(state + 0x4c) = (WORD)count;
-        output.Write(*(void**)(state + 0x88), count * 8);
-        *(DWORD*)(state + 4) += output.position - offset - 4;
-        *(DWORD*)(state + 0x64) = offset;
-    }
-    if (*(DWORD*)(state + 0x94))
-    {
-        DWORD offset = output.position - 4;
-        output.Write(*(void**)(state + 0x90), *(DWORD*)(state + 0x94) * 6);
-        *(DWORD*)(state + 4) += output.position - offset - 4;
-        *(DWORD*)(state + 0x60) = offset;
-    }
-    output.position = 0;
-    output.ended = 0;
-    output.Write(state, 0x78);
-    output.SaveFile(filename);
-    return 1;
 }
 
 // 0x000b6ad0

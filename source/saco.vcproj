@@ -665,6 +665,21 @@
 				RelativePath="game\modelfile.h">
 			</File>
 			<File
+				RelativePath="game\modelvector.cpp">
+				<FileConfiguration
+					Name="Release|Win32">
+					<Tool
+						Name="VCCLCompilerTool"
+						InlineFunctionExpansion="1"/>
+				</FileConfiguration>
+				<FileConfiguration
+					Name="Debug|Win32">
+					<Tool
+						Name="VCCLCompilerTool"
+						InlineFunctionExpansion="1"/>
+				</FileConfiguration>
+			</File>
+			<File
 				RelativePath="game\dffsave.cpp">
 			</File>
 			<File
