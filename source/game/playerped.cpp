@@ -634,10 +634,11 @@ void CPed::SetSpawnInfo(const CVector* position, float rotation)
 {
     // GTA SA spawn state.
     *(WORD*)0xa4326c = 0;
+    DWORD* destination = (DWORD*)0xa43318;
     const DWORD* coordinates = (const DWORD*)position;
-    *(DWORD*)0xa43318 = coordinates[0];
-    *(DWORD*)0xa4331c = coordinates[1];
-    *(DWORD*)0xa43320 = coordinates[2];
+    memcpy(destination, coordinates, 4);
+    destination[1] = coordinates[1];
+    destination[2] = coordinates[2];
     DWORD rotationBits;
     memcpy(&rotationBits, &rotation, sizeof(rotationBits));
     *(DWORD*)0xa432e8 = rotationBits;
@@ -3276,11 +3277,34 @@ DWORD CPed::PackAnimationTask(const void* task)
     WORD index = GameFindAnimation((const char*)data + 0x28, (const char*)data + 0x10);
     BYTE speed = (BYTE)(int)*(const float*)(data + 0x38);
     DWORD flags = *(const DWORD*)(data + 0x5c);
+    BYTE loop = 0;
+    BYTE lockX = 0;
+    BYTE lockY = 0;
+    BYTE direction = 0;
+    BYTE freeze = 1;
+    if (flags & 2)
+        loop = 1;
+    if (flags & 0x40)
+        lockX = 1;
+    if (flags & 0x80)
+        lockY = 1;
+    if (flags & 8)
+        freeze = 0;
+
     int time = *(const int*)(data + 0x40);
-    DWORD direction = time > 0 ? 2 : (time < 0 ? 1 : 0);
-    DWORD packedFlags = (direction << 4) | ((flags & 8) ? 0 : 8) | ((flags & 0x80) ? 4 : 0) | ((flags & 0x40) ? 2 : 0) | ((flags & 2) ? 1 : 0);
-    // Native sign-extends the index before OR, even for a failed lookup.
-    return (DWORD)(int)(short)index | ((DWORD)speed << 16) | (packedFlags << 24);
+    if (time > 0)
+        direction = 2;
+    else if (time == 0)
+        direction = 0;
+    else if (time < 0)
+        direction = 1;
+
+    DWORD packed = (direction << 1) | freeze;
+    packed = (packed << 1) | lockY;
+    packed = (packed << 1) | lockX;
+    packed = (packed << 1) | loop;
+    packed = (packed << 8) | speed;
+    return (packed << 16) | (DWORD)(int)(short)index;
 }
 
 // 0x000ae6a0
