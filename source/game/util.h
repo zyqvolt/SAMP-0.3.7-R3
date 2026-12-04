@@ -366,8 +366,12 @@ float __stdcall GameSquaredDistanceVectors(const CVector* first, const CVector* 
 float GameVectorLengthSquared(const CVector* vector);
 
 // Inclusive signed unit bounds for all components; unordered values rejected.
-// R5 address to verify
+// 0x000b4a70
 bool GameIsVectorWithinUnitBounds(const CVector* vector);
+
+// Strict signed bounds of 100 for all components; unordered values rejected.
+// 0x000b4ae0
+bool GameIsVectorWithinSpeedBounds(const CVector* vector);
 
 // Sequential stores and input reloads preserve native alias behavior.
 // R5 address to verify

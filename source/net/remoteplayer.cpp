@@ -1,6 +1,7 @@
 #include "net/remoteplayer.h"
 
 #include "game/aimstuff.h"
+#include "game/camera.h"
 #include "game/custommodels.h"
 #include "game/game.h"
 #include "game/playerped.h"
@@ -86,43 +87,54 @@ void CRemotePlayer::UpdateUnoccupied(const void* data)
     CVehiclePool* vehicles = ((CNetGame*)g_pNetGame)->pools->vehicles;
     if (!vehicles)
         return;
-    CVehicle* vehicle = vehicles->Get(id);
+    CVehicle* vehicle;
+    if (id < 2000 && vehicles->m_bNotEmpty[id])
+        vehicle = vehicles->m_pObjects[id];
+    else
+        vehicle = 0;
     // Native publishes the owner even for an invalid/nonexistent vehicle index.
     *(WORD*)((BYTE*)vehicles + 0x8e34 + id * 2) = m_state.id;
     if (!vehicle || vehicle->HasDriver() || vehicle->GetTractor())
         return;
+    if (!GameIsVectorWithinUnitBounds(&sync->up) || !GameIsVectorWithinUnitBounds(&sync->right) ||
+        !GameIsCameraPointValid(&sync->position) || !GameIsVectorWithinSpeedBounds(&sync->speed) ||
+        !GameIsVectorWithinSpeedBounds(&sync->turnSpeed))
+        return;
     CMatrix matrix;
     vehicle->GetMatrix(&matrix);
-    memcpy(&matrix.right, &sync->right, 12);
-    memcpy(&matrix.up, &sync->up, 12);
-    const CVector* target = &sync->position;
-    const CVector* targetSpeed = &sync->speed;
-    const CVector* targetTurnSpeed = &sync->turnSpeed;
-    if (FloatOffset(target->x, matrix.position.x) <= g_objectMutationStep &&
-        FloatOffset(target->y, matrix.position.y) <= g_objectMutationStep &&
-        FloatOffset(target->z, matrix.position.z) <= g_objectMutationStep)
+    matrix.up.x = sync->up.x;
+    matrix.up.y = sync->up.y;
+    matrix.up.z = sync->up.z;
+    matrix.right.x = sync->right.x;
+    matrix.right.y = sync->right.y;
+    matrix.right.z = sync->right.z;
+    if (FloatOffset(sync->position.x, matrix.position.x) <= g_objectMutationStep &&
+        FloatOffset(sync->position.y, matrix.position.y) <= g_objectMutationStep &&
+        FloatOffset(sync->position.z, matrix.position.z) <= g_objectMutationStep)
         return;
-    if (FloatOffset(target->x, matrix.position.x) > g_remoteVehicleAxisTeleportDistance ||
-        FloatOffset(target->y, matrix.position.y) > g_remoteVehicleAxisTeleportDistance ||
-        FloatOffset(target->z, matrix.position.z) > g_frameScaleMultiplier)
+    if (FloatOffset(sync->position.x, matrix.position.x) > g_remoteVehicleAxisTeleportDistance ||
+        FloatOffset(sync->position.y, matrix.position.y) > g_remoteVehicleAxisTeleportDistance ||
+        FloatOffset(sync->position.z, matrix.position.z) > g_frameScaleMultiplier)
     {
-        matrix.position = *target;
+        matrix.position.x = sync->position.x;
+        matrix.position.y = sync->position.y;
+        matrix.position.z = sync->position.z;
         vehicle->SetMatrix(matrix);
-        vehicle->SetSpeed(*targetSpeed);
-        vehicle->SetTurnSpeed(*targetTurnSpeed);
+        vehicle->SetSpeed(sync->speed);
+        vehicle->SetTurnSpeed(sync->turnSpeed);
         return;
     }
     vehicle->SetMatrix(matrix);
-    vehicle->SetSpeed(*targetSpeed);
-    vehicle->SetTurnSpeed(*targetTurnSpeed);
+    vehicle->SetSpeed(sync->speed);
+    vehicle->SetTurnSpeed(sync->turnSpeed);
     CVector speed = {0, 0, 0};
     vehicle->GetSpeed(&speed);
-    if (FloatOffset(target->x, matrix.position.x) > g_remoteUnoccupiedCorrectionThreshold)
-        speed.x = (target->x - matrix.position.x) * g_remoteIncarCorrection + speed.x;
-    if (FloatOffset(target->y, matrix.position.y) > g_remoteUnoccupiedCorrectionThreshold)
-        speed.y = (target->y - matrix.position.y) * g_remoteIncarCorrection + speed.y;
-    if (FloatOffset(target->z, matrix.position.z) > g_remoteUnoccupiedCorrectionThreshold)
-        speed.z = (target->z - matrix.position.z) * g_remoteIncarCorrection + speed.z;
+    if (FloatOffset(sync->position.x, matrix.position.x) > g_remoteUnoccupiedCorrectionThreshold)
+        speed.x = (sync->position.x - matrix.position.x) * g_remoteIncarCorrection + speed.x;
+    if (FloatOffset(sync->position.y, matrix.position.y) > g_remoteUnoccupiedCorrectionThreshold)
+        speed.y = (sync->position.y - matrix.position.y) * g_remoteIncarCorrection + speed.y;
+    if (FloatOffset(sync->position.z, matrix.position.z) > g_remoteUnoccupiedCorrectionThreshold)
+        speed.z = (sync->position.z - matrix.position.z) * g_remoteIncarCorrection + speed.z;
     vehicle->SetSpeed(speed);
     vehicle->m_dwRemoteUnoccupiedSync = 1;
 }

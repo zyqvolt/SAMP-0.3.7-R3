@@ -1694,10 +1694,19 @@ float GameVectorLengthSquared(const CVector* vector)
 }
 
 // Inclusive signed unit bounds for all components; unordered values rejected.
-// R5 address to verify
+// 0x000b4a70
 bool GameIsVectorWithinUnitBounds(const CVector* vector)
 {
     if (vector->x <= 1.0f && vector->x >= -1.0f && vector->y <= 1.0f && vector->y >= -1.0f && vector->z <= 1.0f && vector->z >= -1.0f)
+        return true;
+    return false;
+}
+
+// Strict signed bounds of 100 for all components; unordered values rejected.
+// 0x000b4ae0
+bool GameIsVectorWithinSpeedBounds(const CVector* vector)
+{
+    if (vector->x < 100.0f && vector->x > -100.0f && vector->y < 100.0f && vector->y > -100.0f && vector->z < 100.0f && vector->z > -100.0f)
         return true;
     return false;
 }
