@@ -414,8 +414,9 @@ DWORD CTxdFile::ReadTexture(CModelFileChunk* chunk)
     input->Read(header, 12);
     if (header[0] != 1)
         return 0;
-    __declspec(align(8)) BYTE descriptor[88] = {0};
-    volatile DWORD* descriptorWords = (volatile DWORD*)descriptor;
+    __declspec(align(8)) BYTE descriptor[88];
+    memset(descriptor, 0, sizeof(descriptor));
+    DWORD* descriptorWords = (DWORD*)descriptor;
     DWORD value = 0;
     input->Read(&value, 4);
     descriptorWords[0] = value;
@@ -428,7 +429,9 @@ DWORD CTxdFile::ReadTexture(CModelFileChunk* chunk)
     value = 0;
     input->Read(&value, 4);
     descriptorWords[1] = value;
-    char name[65] = {0}, mask[65] = {0};
+    char name[65], mask[65];
+    memset(name, 0, sizeof(name));
+    memset(mask, 0, sizeof(mask));
     input->Read(name, 32);
     if (strlen(name) > 31)
     {
@@ -447,24 +450,24 @@ DWORD CTxdFile::ReadTexture(CModelFileChunk* chunk)
     strncpy((char*)descriptor + 40, mask, 31);
     value = 0;
     input->Read(&value, 4);
-    descriptorWords[20] = value;
+    descriptorWords[18] = value;
     value = 0;
     input->Read(&value, 4);
-    descriptorWords[20] = value;
+    descriptorWords[19] = value;
     value = 0;
     input->Read(&value, 2);
-    volatile WORD* dimensions = (volatile WORD*)(descriptor + 80);
+    WORD* dimensions = (WORD*)(descriptor + 80);
     dimensions[0] = (WORD)value;
     value = 0;
     input->Read(&value, 2);
     dimensions[1] = (WORD)value;
-    if (dimensions[0] > 2048 || (WORD)value > 2048)
+    if (*(volatile WORD*)&dimensions[0] > 2048 || (WORD)value > 2048)
     {
         if (!error)
             error = 0xd2f7;
         return 0;
     }
-    volatile BYTE* flags = descriptor + 84;
+    BYTE* flags = descriptor + 84;
     flags[0] = input->ReadByte();
     flags[1] = input->ReadByte();
     flags[2] = input->ReadByte();
