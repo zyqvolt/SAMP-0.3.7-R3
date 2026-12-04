@@ -49,28 +49,6 @@ void GameInstallVehicleDamageFilter()
     protect(site, 5, restoreProtection, &ignoredProtection);
 }
 
-static void InstallCallHook(DWORD dwInstallAddress, DWORD dwHookFunction)
-{
-    DWORD dwOldProtect, dwIgnoredProtect;
-    VirtualProtect((LPVOID)dwInstallAddress, 5, PAGE_EXECUTE_READWRITE, &dwOldProtect);
-    *(BYTE*)dwInstallAddress = 0xE8;
-    *(DWORD*)(dwInstallAddress + 1) = dwHookFunction - (dwInstallAddress + 5);
-    VirtualProtect((LPVOID)dwInstallAddress, 5, dwOldProtect, &dwIgnoredProtect);
-}
-
-// 0x000a7010
-void GameInstallShotHooks()
-{
-    InstallCallHook(0x742495, (DWORD)GameHookProcessShotLineOfSight);
-    InstallCallHook(0x7424ec, (DWORD)GameHookProcessShotLineOfSight);
-    InstallCallHook(0x742548, (DWORD)GameHookProcessShotLineOfSight);
-    InstallCallHook(0x740721, (DWORD)GameProcessShotLineOfSight);
-    InstallCallHook(0x740b69, (DWORD)GameProcessShotLineOfSight);
-    InstallCallHook(0x736247, (DWORD)GameProcessShotLineOfSight);
-    InstallCallHook(0x7424cb, (DWORD)GameHookProcessShotLineOfSightSimple);
-    InstallCallHook(0x73ac4b, (DWORD)GameHookAdjustShotRayPoint);
-}
-
 // 0x000aabe0
 void GameApplyManualVehicleControlPatches()
 {

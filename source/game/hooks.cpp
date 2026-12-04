@@ -562,6 +562,19 @@ void GameInstallModelInfoHook()
     GameInstallHook(0x4087ea, (DWORD)GameHookValidateCustomModelIndex, 0x4087d7, g_gameCustomModelHookJump, 6);
 }
 
+// 0x000a7010
+void GameInstallShotHooks()
+{
+    GameWriteProtectedRelativeBranch(0x742495, (DWORD)GameHookProcessShotLineOfSight, 0xe8);
+    GameWriteProtectedRelativeBranch(0x7424ec, (DWORD)GameHookProcessShotLineOfSight, 0xe8);
+    GameWriteProtectedRelativeBranch(0x742548, (DWORD)GameHookProcessShotLineOfSight, 0xe8);
+    GameWriteProtectedRelativeBranch(0x740721, (DWORD)GameProcessShotLineOfSight, 0xe8);
+    GameWriteProtectedRelativeBranch(0x740b69, (DWORD)GameProcessShotLineOfSight, 0xe8);
+    GameWriteProtectedRelativeBranch(0x736247, (DWORD)GameProcessShotLineOfSight, 0xe8);
+    GameWriteProtectedRelativeBranch(0x7424cb, (DWORD)GameHookProcessShotLineOfSightSimple, 0xe8);
+    GameWriteProtectedRelativeBranch(0x73ac4b, (DWORD)GameHookAdjustShotRayPoint, 0xe8);
+}
+
 // Raw installed callback: EAX returns the preview-ped backing storage.
 // R5 address to verify
 __declspec(naked) void GameHookGetPreviewPedBuffer()
