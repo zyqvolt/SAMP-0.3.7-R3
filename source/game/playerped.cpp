@@ -229,30 +229,8 @@ const Scripting::OpcodeInfo g_pedBehaviorObjectScalarCommand = {0x8d2, "if"};
 const Scripting::OpcodeInfo g_pedBehaviorObjectAnimationCommand = {0x75a, "issfii"};
 // 0x000eceac
 const Scripting::OpcodeInfo g_pedBehaviorEffectCommand = {0x18c, "fffi"};
-// 0x000ed204
-const char g_pedParachuteOpen[10] = "PARA_OPEN";
-// 0x000ed1f8
-const char g_pedParachuteDecel[11] = "PARA_DECEL";
-// 0x000ed1dc
-const char g_pedParachuteFloat[11] = "PARA_FLOAT";
-// 0x000ed1c0
-const char g_pedParachuteSteerRight[12] = "PARA_STEERR";
-// 0x000ed1a4
-const char g_pedParachuteSteerLeft[12] = "PARA_STEERL";
-// 0x000ed184
-const char g_pedParachuteLandWater[16] = "PARA_LAND_WATER";
 // 0x000ed158
 const char g_pedParachuteOpenObject[12] = "PARA_OPEN_O";
-// 0x000ed1e8
-const char g_pedParachuteDecelObject[13] = "PARA_DECEL_O";
-// 0x000ed1cc
-const char g_pedParachuteFloatObject[13] = "PARA_FLOAT_O";
-// 0x000ed1b0
-const char g_pedParachuteSteerRightObject[14] = "PARA_STEERR_O";
-// 0x000ed194
-const char g_pedParachuteSteerLeftObject[14] = "PARA_STEERL_O";
-// 0x000ed170
-const char g_pedParachuteLandWaterObject[18] = "PARA_LAND_WATER_O";
 // 0x000e8898
 const double g_pedParachuteOne = 1.0;
 // 0x000ed168
@@ -2584,7 +2562,7 @@ void CPed::ProcessParachuteEvent(const char* name)
     Scripting::ProcessCommand(&g_pedGetCurrentWeaponCommand, m_nHandle, &weapon);
     if ((BYTE)weapon != 46)
         return;
-    if (!strcmp(name, g_pedParachuteOpen))
+    if (!strcmp(name, "PARA_OPEN"))
     {
         if (!OpenParachute())
             return;
@@ -2592,50 +2570,43 @@ void CPed::ProcessParachuteEvent(const char* name)
         GetMatrix(&matrix);
         if (!GameFindLocalPed())
             return;
-        const float* local = (const float*)(*(BYTE**)((BYTE*)GameFindLocalPed() + 0x14) + 0x30);
-        const float* position = (const float*)&matrix.position;
-        double effectX, effectY, effectZ;
-        // clang-format off
-        __asm {
-            mov eax,position
-            mov edx,local
-            fld dword ptr [eax]
-            fsub dword ptr [edx]
-            fmul g_objectMutationStep
-            fadd dword ptr [edx]
-            fld dword ptr [eax+4]
-            fsub dword ptr [edx+4]
-            fmul g_objectMutationStep
-            fadd dword ptr [edx+4]
-            fld dword ptr [eax+8]
-            fsub dword ptr [edx+8]
-            fmul g_objectMutationStep
-            fadd dword ptr [edx+8]
-            fstp effectZ
-            fstp effectY
-            fstp effectX
-        }
-        // clang-format on
-        Scripting::ProcessCommand(&g_pedBehaviorEffectCommand, effectX, effectY, effectZ, 1039);
-        return;
+        CMatrix* local = *(CMatrix**)((BYTE*)GameFindLocalPed() + 0x14);
+        CVector effect;
+        effect.x = (matrix.position.x - local->position.x) * g_objectMutationStep + local->position.x;
+        effect.y = (matrix.position.y - local->position.y) * g_objectMutationStep + local->position.y;
+        effect.z = (matrix.position.z - local->position.z) * g_objectMutationStep + local->position.z;
+        Scripting::ProcessCommand(&g_pedBehaviorEffectCommand, effect.x, effect.y, effect.z, 1039);
     }
-    const char* animation = 0;
-    int loop = 1;
-    if (!strcmp(name, g_pedParachuteDecel))
-        animation = g_pedParachuteDecelObject;
-    else if (!strcmp(name, g_pedParachuteFloat))
-        animation = g_pedParachuteFloatObject;
-    else if (!strcmp(name, g_pedParachuteSteerRight))
-        animation = g_pedParachuteSteerRightObject;
-    else if (!strcmp(name, g_pedParachuteSteerLeft))
-        animation = g_pedParachuteSteerLeftObject;
-    else if (!strcmp(name, g_pedParachuteLandWater))
+    else if (!strcmp(name, "PARA_DECEL"))
     {
-        animation = g_pedParachuteLandWaterObject;
-        loop = 0;
+        if (!OpenParachute())
+            return;
+        Scripting::ProcessCommand(&g_pedBehaviorObjectAnimationCommand, m_parachuteObject, "PARA_DECEL_O", "PARACHUTE", 1.0, 1, 1);
     }
-    if (animation && OpenParachute())
-        Scripting::ProcessCommand(&g_pedBehaviorObjectAnimationCommand, m_parachuteObject, animation, g_gameParachuteLibrary, g_pedParachuteOne, loop, 1);
+    else if (!strcmp(name, "PARA_FLOAT"))
+    {
+        if (!OpenParachute())
+            return;
+        Scripting::ProcessCommand(&g_pedBehaviorObjectAnimationCommand, m_parachuteObject, "PARA_FLOAT_O", "PARACHUTE", 1.0, 1, 1);
+    }
+    else if (!strcmp(name, "PARA_STEERR"))
+    {
+        if (!OpenParachute())
+            return;
+        Scripting::ProcessCommand(&g_pedBehaviorObjectAnimationCommand, m_parachuteObject, "PARA_STEERR_O", "PARACHUTE", 1.0, 1, 1);
+    }
+    else if (!strcmp(name, "PARA_STEERL"))
+    {
+        if (!OpenParachute())
+            return;
+        Scripting::ProcessCommand(&g_pedBehaviorObjectAnimationCommand, m_parachuteObject, "PARA_STEERL_O", "PARACHUTE", 1.0, 1, 1);
+    }
+    else if (!strcmp(name, "PARA_LAND_WATER"))
+    {
+        if (!OpenParachute())
+            return;
+        Scripting::ProcessCommand(&g_pedBehaviorObjectAnimationCommand, m_parachuteObject, "PARA_LAND_WATER_O", "PARACHUTE", 1.0, 0, 1);
+    }
 }
 
 // 0x000b00b0

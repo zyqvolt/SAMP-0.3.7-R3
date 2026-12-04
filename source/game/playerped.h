@@ -501,41 +501,8 @@ extern const Scripting::OpcodeInfo g_pedBehaviorObjectAnimationCommand;
 // 0x000eceac
 extern const Scripting::OpcodeInfo g_pedBehaviorEffectCommand;
 
-// 0x000ed204
-extern const char g_pedParachuteOpen[10];
-
-// 0x000ed1f8
-extern const char g_pedParachuteDecel[11];
-
-// 0x000ed1dc
-extern const char g_pedParachuteFloat[11];
-
-// 0x000ed1c0
-extern const char g_pedParachuteSteerRight[12];
-
-// 0x000ed1a4
-extern const char g_pedParachuteSteerLeft[12];
-
-// 0x000ed184
-extern const char g_pedParachuteLandWater[16];
-
 // 0x000ed158
 extern const char g_pedParachuteOpenObject[12];
-
-// 0x000ed1e8
-extern const char g_pedParachuteDecelObject[13];
-
-// 0x000ed1cc
-extern const char g_pedParachuteFloatObject[13];
-
-// 0x000ed1b0
-extern const char g_pedParachuteSteerRightObject[14];
-
-// 0x000ed194
-extern const char g_pedParachuteSteerLeftObject[14];
-
-// 0x000ed170
-extern const char g_pedParachuteLandWaterObject[18];
 
 // 0x000e8898
 extern const double g_pedParachuteOne;
