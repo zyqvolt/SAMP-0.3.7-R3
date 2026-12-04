@@ -564,16 +564,14 @@ void ScrAttachCameraToObject(RPCParameters* parameters)
     WORD id;
     stream.Read(id);
     CObjectPool* pool = ((CNetGame*)g_pNetGame)->pools->objects;
-    if (id <= 1000 && pool->active[id])
+    if (pool->IsActive(id))
     {
-        CLocalPlayer* local = ((CNetGame*)g_pNetGame)->pools->players->local;
+        CPlayerPool* players = ((CNetGame*)g_pNetGame)->pools->players;
+        CLocalPlayer* local = players->local;
         local->m_state.spectateProcessed = 1;
         CObjectPool* objects = ((CNetGame*)g_pNetGame)->pools->objects;
-        CEntity* object = 0;
-        if (id <= 1000 && objects->active[id])
-            object = objects->objects[id];
-        CCamera* camera = g_pGame->m_pCamera;
-        camera->Attach(object);
+        CEntity* object = objects->Get(id);
+        g_pGame->m_pCamera->Attach(object);
     }
 }
 
