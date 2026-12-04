@@ -286,6 +286,34 @@ for k, (va_o, osize, sim) in list(guess.items()):
         results[k] = (r[0], r[1], r[2], r[3], r[4], va_o)
         del guess[k]
 
+# ---- remaining exact copies: an unmatched function (>= 8 bytes) whose masked bytes occur verbatim in free
+# original code, at any alignment. With several identical copies, take the one nearest to where the same
+# object's other functions landed.
+obj_hits = collections.defaultdict(list)
+for r in results:
+    if r[5] is not None: obj_hits[r[1]].append(r[5] - O)
+for k in sorted(range(len(results)), key=lambda k: -results[k][3]):
+    r = results[k]
+    if r[5] is not None or r[3] < 8 or r[0].startswith(("$L", "__ehhandler$")): continue
+    mb = masked(built, r[4] - B, r[3])
+    cands = []
+    if r[3] >= KEY:
+        cands = [c for c in index.get(mb[:KEY], ()) if not any(taken[c:c + r[3]])]
+    else:
+        pos = omasked.find(mb)
+        while pos != -1 and len(cands) < 64:
+            if not any(taken[pos:pos + r[3]]): cands.append(pos)
+            pos = omasked.find(mb, pos + 1)
+    cands = [c for c in cands if masked(orig, c, r[3]) == mb]
+    if not cands: continue
+    hs = obj_hits.get(r[1])
+    ref = sorted(hs)[len(hs) // 2] if hs else (guess[k][0] - O if k in guess else 0)
+    c = min(cands, key=lambda c: abs(c - ref))
+    taken[c:c + r[3]] = b"\1" * r[3]
+    results[k] = (r[0], r[1], r[2], r[3], r[4], O + c)
+    obj_hits[r[1]].append(c)
+    guess.pop(k, None)
+
 # ---- totals (bytes of original .text that our functions reproduce exactly)
 orig_code = len(ocode)
 # Alignment filler: int3 runs not inside a matched function that end on a 16-byte boundary. It is not
