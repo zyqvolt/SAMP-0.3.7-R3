@@ -917,11 +917,11 @@ DWORD CLocalPlayer::HasDataChanged(const void* previous, const void* current, DW
 void CLocalPlayer::ProcessSurfing()
 {
     void* floor = m_state.ped->GetFloor();
+    WORD vehicleId = 0xffff, objectId = 0xffff;
+    DWORD mode = 0;
     BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
     CVehiclePool* vehicles = *(CVehiclePool**)(pools + 0x0);
     CObjectPool* objects = *(CObjectPool**)(pools + 0xc);
-    WORD vehicleId = 0xffff, objectId = 0xffff;
-    DWORD mode = 0;
     if (floor)
     {
         vehicleId = vehicles->Find(floor);
@@ -989,10 +989,9 @@ void CLocalPlayer::ProcessSurfing()
                 m_state.surfingLocked = 1;
             }
             m_state.surfingContactState = 1;
+            return;
         }
-        else
-            m_state.surfingContactState = 0xffffffff;
-        return;
+        goto lost;
     }
     if (mode == 1)
     {
@@ -1028,6 +1027,9 @@ void CLocalPlayer::ProcessSurfing()
         }
     }
     m_state.surfingContactState = 2;
+    return;
+lost:
+    m_state.surfingContactState = 0xffffffff;
 }
 
 // R5 address to verify
@@ -1826,15 +1828,16 @@ void CLocalPlayer::DrawCameraTargetLabels()
 {
     if (!g_commandCameraTargetLabels)
         return;
-    char text[257] = {0};
+    char text[257];
+    memset(text, 0, sizeof(text));
     g_deviceLabel->Begin();
     CMatrix matrix;
     CVector position;
     if (m_state.cameraTargets[0] != 0xffff)
     {
         sprintf(text, g_localCameraTargetObjectText, (unsigned)m_state.cameraTargets[0]);
-        CNetGamePools* pools = ((CNetGame*)g_pNetGame)->pools;
-        CEntity* entity = pools->objects->Get(m_state.cameraTargets[0]);
+        CObjectPool* objects = ((CNetGame*)g_pNetGame)->pools->objects;
+        CEntity* entity = objects->Get(m_state.cameraTargets[0]);
         if (entity)
         {
             entity->GetMatrix(&matrix);
@@ -1847,8 +1850,9 @@ void CLocalPlayer::DrawCameraTargetLabels()
     if (m_state.cameraTargets[1] != 0xffff)
     {
         sprintf(text, g_localCameraTargetVehicleText, (unsigned)m_state.cameraTargets[1]);
-        CNetGamePools* pools = ((CNetGame*)g_pNetGame)->pools;
-        CEntity* entity = pools->vehicles->Get(m_state.cameraTargets[1]);
+        CVehiclePool* vehicles = ((CNetGame*)g_pNetGame)->pools->vehicles;
+        WORD id = m_state.cameraTargets[1];
+        CEntity* entity = id < 2000 && vehicles->m_bNotEmpty[id] ? vehicles->m_pObjects[id] : 0;
         if (entity)
         {
             entity->GetMatrix(&matrix);
@@ -1861,8 +1865,9 @@ void CLocalPlayer::DrawCameraTargetLabels()
     if (m_state.cameraTargets[2] != 0xffff)
     {
         sprintf(text, g_localCameraTargetPlayerText, (unsigned)m_state.cameraTargets[2]);
-        CNetGamePools* pools = ((CNetGame*)g_pNetGame)->pools;
-        CRemotePlayer* remote = pools->players->GetPlayer(m_state.cameraTargets[2]);
+        CPlayerPool* players = ((CNetGame*)g_pNetGame)->pools->players;
+        WORD id = m_state.cameraTargets[2];
+        CRemotePlayer* remote = id <= 1004 && players->players[id] ? players->players[id]->remote : 0;
         CEntity* entity = remote ? remote->m_state.ped : 0;
         if (entity)
         {
@@ -1876,8 +1881,8 @@ void CLocalPlayer::DrawCameraTargetLabels()
     if (m_state.cameraTargets[3] != 0xffff)
     {
         sprintf(text, g_localCameraTargetActorText, (unsigned)m_state.cameraTargets[3]);
-        CNetGamePools* pools = ((CNetGame*)g_pNetGame)->pools;
-        CEntity* entity = pools->actors->Get(m_state.cameraTargets[3]);
+        CActorPool* actors = ((CNetGame*)g_pNetGame)->pools->actors;
+        CEntity* entity = actors->Get(m_state.cameraTargets[3]);
         if (entity)
         {
             entity->GetMatrix(&matrix);
