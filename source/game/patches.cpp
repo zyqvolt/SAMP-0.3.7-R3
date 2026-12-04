@@ -56,6 +56,92 @@ void UnFuck(void* address, SIZE_T size)
     VirtualProtect(address, size, PAGE_EXECUTE_READWRITE, &oldProtect);
 }
 
+// 0x000aa470
+void GameWaitUnprotect(BYTE* address, SIZE_T size, BYTE expected)
+{
+    DWORD oldProtect;
+    VirtualProtect(address, size, PAGE_EXECUTE_READWRITE, &oldProtect);
+    if (expected != *address)
+    {
+        do
+        {
+            Sleep(1);
+        }
+        while (expected != *address);
+        VirtualProtect(address, size, PAGE_EXECUTE_READWRITE, &oldProtect);
+    }
+}
+
+// 0x000aa710
+BOOL GameInitializeVersionPatches()
+{
+    BYTE* version = (BYTE*)0x747483;
+    int count = 0;
+    while (*version != 0x89 && *version != 0xc8)
+    {
+        if (*(BYTE*)0xba6831 == 1)
+            return FALSE;
+        Sleep(10);
+        if (++count > 6000)
+            return FALSE;
+    }
+    if (*version == 0x89)
+        g_gameVersion = 1;
+    else if (*version == 0xc8)
+        g_gameVersion = 2;
+    if (g_gameVersion == 1)
+    {
+        UnFuck((void*)0x747483, 6);
+        *(BYTE*)0xc8d4c0 = 5;
+        memset((void*)0x747483, 0x90, 6);
+    }
+    else if (g_gameVersion == 2)
+    {
+        UnFuck((void*)0x7474d3, 6);
+        *(BYTE*)0xc8d4c0 = 5;
+        memset((void*)0x7474d3, 0x90, 6);
+    }
+    UnFuck((void*)0x866cd8, 10);
+    UnFuck((void*)0x866ccc, 10);
+    memcpy((void*)0x866cd8, g_gameStartupTitle, 6);
+    memcpy((void*)0x866ccc, g_gameStartupTitle, 6);
+    UnFuck((void*)0x745b87, 0x44);
+    memset((void*)0x745b87, 0x90, 0x44);
+    UnFuck((void*)0x7459e1, 2);
+    memset((void*)0x7459e1, 0x90, 2);
+    GameWaitUnprotect((BYTE*)0x561872, 0x1e, 0x85);
+    *(BYTE*)0x561872 = 0x33;
+    *(BYTE*)0x561873 = 0xc0;
+    memset((void*)0x561874, 0x90, 27);
+    MEMORYSTATUSEX memory;
+    memory.dwLength = sizeof(memory);
+    GlobalMemoryStatusEx(&memory);
+    g_gamePhysicalMegabytes = (DWORD)(memory.ullTotalPhys >> 20);
+    if (g_gamePhysicalMegabytes > 4000)
+        g_gameStreamingBytes = 0x40000000;
+    else if (g_gamePhysicalMegabytes > 2000)
+        g_gameStreamingBytes = 0x20000000;
+    else if (g_gamePhysicalMegabytes > 1000)
+        g_gameStreamingBytes = 0x10000000;
+    else if (g_gamePhysicalMegabytes > 500)
+        g_gameStreamingBytes = 0x8000000;
+    else
+        g_gameStreamingBytes = 0x6000000;
+    UnFuck((void*)0x5b8e6a, 4);
+    *(DWORD*)0x5b8e6a = g_gameStreamingBytes;
+    GameWaitUnprotect((BYTE*)0x4083c0, 1, 0xb8);
+    *(BYTE*)0x4083c0 = 0xc3;
+    UnFuck((void*)0x590099, 5);
+    memset((void*)0x590099, 0x90, 5);
+    UnFuck((void*)0x53e94c, 1);
+    *(BYTE*)0x53e94c = 2;
+    UnFuck((void*)0x731f60, 4);
+    *(DWORD*)0x731f60 = 20000;
+    // R5 never installs GameFrameNodeNameHook (0x72fad6) or GameDataReadHook (0x6fa996): no reference to
+    // either function or site exists in samp.dll, the bodies are dead code there.
+    return TRUE;
+}
+
 // 0x000aabe0
 void GameApplyManualVehicleControlPatches()
 {
