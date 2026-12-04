@@ -129,6 +129,12 @@ inline void CModelFileStream::Reset()
     ended = 0;
 }
 
+// 0x000b9520
+inline DWORD CModelFileStream::WriteByte(BYTE value)
+{
+    return Write(&value, 1);
+}
+
 // R5 address to verify
 inline DWORD CModelFileStream::WriteDword(DWORD value)
 {

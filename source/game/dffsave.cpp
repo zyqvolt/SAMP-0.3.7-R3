@@ -48,8 +48,7 @@ DWORD CDffFile::SaveCompressedFile(const char* filename)
         return 0;
     DWORD value = 0x504d4153;
     output.Write(&value, 4);
-    BYTE mode = 1;
-    output.Write(&mode, 1);
+    output.WriteByte(1);
     value = root->stream.length;
     output.Write(&value, 4);
     root->stream.Compress();

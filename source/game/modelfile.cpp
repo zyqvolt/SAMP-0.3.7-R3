@@ -1843,12 +1843,6 @@ DWORD CDffFile::ReadGeometries()
 }
 
 // R5 address to verify
-DWORD CModelFileStream::WriteByte(BYTE value)
-{
-    return Write(&value, 1);
-}
-
-// R5 address to verify
 WORD CModelFileStream::ReadWord()
 {
     WORD value = 0;
