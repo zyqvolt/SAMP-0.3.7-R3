@@ -274,6 +274,11 @@ const double g_pedStuffOffset3Y = 0.10000000149011612;
 // 0x000ed288
 const double g_pedStuffOffset3Z = -0.019999999552965164;
 // R5 address to verify
+struct PedPoseQuaternion
+{
+    DWORD value[4];
+};
+
 static const DWORD g_pedDancePose[9][5] = {
     {0x00000009, 0xbf2b14fd, 0x3e38cda7, 0xbf38b8e1, 0xbc4c0bdd}, {0x0000000a, 0x3d2bd2b7, 0x3f07455a, 0x3d9ce0fc, 0x3f583090},
     {0x0000000b, 0xbdcc5543, 0x3f0e6245, 0x3e959429, 0x3f4586fd}, {0x0000000c, 0xbf05aa93, 0xbec5dfa8, 0xbee184a1, 0x3f1ea37b},
@@ -2585,10 +2590,9 @@ void CPed::ApplySecondaryPose()
 {
     for (int i = 0; i < 12; i++)
     {
-        volatile DWORD* destination = (volatile DWORD*)GetBoneQuaternion(g_pedSecondaryPose[i][0]);
+        PedPoseQuaternion* destination = (PedPoseQuaternion*)GetBoneQuaternion(g_pedSecondaryPose[i][0]);
         if (destination)
-            for (int j = 0; j < 4; j++)
-                destination[j] = g_pedSecondaryPose[i][j + 1];
+            *destination = *(const PedPoseQuaternion*)&g_pedSecondaryPose[i][1];
     }
     void* backend = m_pGamePed;
     if (backend)
@@ -2609,10 +2613,9 @@ void CPed::ApplyDancePose()
 {
     for (int i = 0; i < 9; i++)
     {
-        volatile DWORD* destination = (volatile DWORD*)GetBoneQuaternion(g_pedDancePose[i][0]);
+        PedPoseQuaternion* destination = (PedPoseQuaternion*)GetBoneQuaternion(g_pedDancePose[i][0]);
         if (destination)
-            for (int j = 0; j < 4; j++)
-                destination[j] = g_pedDancePose[i][j + 1];
+            *destination = *(const PedPoseQuaternion*)&g_pedDancePose[i][1];
     }
     float factor = 0.0f;
     void* root = GetBoneQuaternion(0);
