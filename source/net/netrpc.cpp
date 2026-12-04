@@ -567,15 +567,12 @@ void RequestSpawn(RPCParameters* parameters)
     int rpcBits = parameters->numberOfBitsOfData;
     RakNet::BitStream stream((char*)rpcData, rpcBits / 8 + 1, false);
     stream.Read(outcome);
-    CNetGamePools* pools = ((CNetGame*)g_pNetGame)->pools;
-    BYTE result = outcome;
-    CLocalPlayer* local = pools->players->local;
-    if (result != 2 && (!result || !local->m_state.waitingForSpawnReply))
-    {
+    CPlayerPool* pool = ((CNetGame*)g_pNetGame)->pools->players;
+    CLocalPlayer* local = pool->local;
+    if (outcome == 2 || (outcome && local->m_state.waitingForSpawnReply))
+        local->Spawn();
+    else
         local->m_state.waitingForSpawnReply = 0;
-        return;
-    }
-    local->Spawn();
 }
 
 // 0x00010540
