@@ -55,11 +55,10 @@ void CLabelPool::Create(WORD id, const char* text, DWORD color, float x, float y
         memset(&labels[id], 0, sizeof(TextLabel));
     }
     color = (color << 24) | (color >> 8);
-    char* allocated = (char*)calloc(1, strlen(text) + 1);
+    labels[id].text = (char*)calloc(1, strlen(text) + 1);
     TextLabel* entry = &labels[id];
-    entry->text = allocated;
     // Native copies after freeing the old text and does not recover from OOM.
-    strcpy(allocated, text);
+    strcpy(entry->text, text);
     if (strlen(entry->text) < 400)
         ChatPrepareMessage(entry->text, 399);
     entry->color = color;
@@ -142,6 +141,8 @@ void CLabelPool::Draw()
             CVector transformed;
             GameTransformPoint(&transformed, &matrix, &offset);
             position = transformed;
+            g_deviceLabel->Draw(&position, entry->text, entry->color, shadow, entry->behindWalls);
+            continue;
         }
         else
         {
