@@ -410,12 +410,9 @@ void CPlayerPool::ProcessPlayerPosesAndAccessories()
     }
 }
 
-static inline CObject* FindPedAccessory(CPed* ped, int slot)
-{
-    if (slot < 0 || slot >= 10 || !ped->m_accessoryOccupied[slot])
-        return 0;
-    return (CObject*)ped->m_accessoryObjects[slot];
-}
+#define GET_PED_ACCESSORY(ped, slot) \
+    ((slot) >= 0 && (slot) < 10 && (ped)->m_accessoryOccupied[slot] \
+        ? (CObject*)(ped)->m_accessoryObjects[slot] : 0)
 
 // 0x00013b70
 CObject* CPlayerPool::FindAccessory(void* backend)
@@ -425,9 +422,9 @@ CObject* CPlayerPool::FindAccessory(void* backend)
     if (ped)
         for (int slot = 0; slot < 10; slot++)
         {
-            CObject* object = FindPedAccessory(ped, slot);
+            CObject* object = GET_PED_ACCESSORY(ped, slot);
             if (object && ((CEntity*)object)->m_pGameEntity == backend)
-                return FindPedAccessory(ped, slot);
+                return GET_PED_ACCESSORY(ped, slot);
         }
     int highest = largestId;
     for (WORD player = 0; (int)player <= highest; ++player)
@@ -442,13 +439,15 @@ CObject* CPlayerPool::FindAccessory(void* backend)
             continue;
         for (int slot = 0; slot < 10; slot++)
         {
-            CObject* object = FindPedAccessory(ped, slot);
+            CObject* object = GET_PED_ACCESSORY(ped, slot);
             if (object && ((CEntity*)object)->m_pGameEntity == backend)
-                return FindPedAccessory(ped, slot);
+                return GET_PED_ACCESSORY(ped, slot);
         }
     }
     return 0;
 }
+
+#undef GET_PED_ACCESSORY
 
 // 0x000175c0
 const char* CPlayerPool::GetName(WORD player)
