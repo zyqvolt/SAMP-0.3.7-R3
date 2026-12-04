@@ -127,14 +127,15 @@ void GameRemoveBuildingsInRange(int model, float x, float y, float z, float radi
 void GameRemoveBuilding(int model, float x, float y, float z, float radius)
 {
     GameRemoveBuildingsInRange(model, x, y, z, radius);
-    int count = g_buildingRemovalCount;
-    BuildingRemovalRecord* record = (BuildingRemovalRecord*)((BYTE*)g_buildingRemovalRecords + (DWORD)count * 20);
-    record->model = model;
-    memcpy(&record->x, &x, 4);
-    memcpy(&record->y, &y, 4);
-    memcpy(&record->z, &z, 4);
-    memcpy(&record->radius, &radius, 4);
-    g_buildingRemovalCount = (int)((DWORD)count + 1);
+    const int count = static_cast<volatile int&>(g_buildingRemovalCount);
+    // Keep the X coordinate as raw bits across the model store.
+    const DWORD firstCoordinate = reinterpret_cast<volatile DWORD&>(x);
+    static_cast<volatile int&>(g_buildingRemovalRecords[count].model) = model;
+    reinterpret_cast<volatile DWORD&>(g_buildingRemovalRecords[count].x) = firstCoordinate;
+    g_buildingRemovalRecords[count].y = static_cast<volatile float&>(y);
+    g_buildingRemovalRecords[count].z = static_cast<volatile float&>(z);
+    g_buildingRemovalRecords[count].radius = static_cast<volatile float&>(radius);
+    g_buildingRemovalCount = static_cast<int>(static_cast<DWORD>(count) + 1);
 }
 // Native ST0 returns an unspilled x87 result. Order is dz^2 + dy^2 + dx^2;
 // reassociation or a float temporary changes radius-boundary comparisons.
