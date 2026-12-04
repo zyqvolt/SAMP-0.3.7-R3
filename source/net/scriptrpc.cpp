@@ -1069,19 +1069,25 @@ void ScrMoveObject(RPCParameters* parameters)
     int rpcBits = parameters->numberOfBitsOfData;
     RakNet::BitStream stream((char*)rpcData, rpcBits / 8 + 1, false);
     WORD id;
-    CVector origin, position, rotation;
-    float speed;
+    // Keep scalar read slots in the native stack order.
+    struct
+    {
+        float positionZ, positionY, positionX;
+        CVector rotation;
+        float speed;
+        float originX, originZ, originY;
+    } values;
     stream.Read(id);
-    stream.Read(origin.x);
-    stream.Read(origin.y);
-    stream.Read(origin.z);
-    stream.Read(position.x);
-    stream.Read(position.y);
-    stream.Read(position.z);
-    stream.Read(speed);
-    stream.Read(rotation.x);
-    stream.Read(rotation.y);
-    stream.Read(rotation.z);
+    stream.Read(values.originX);
+    stream.Read(values.originY);
+    stream.Read(values.originZ);
+    stream.Read(values.positionX);
+    stream.Read(values.positionY);
+    stream.Read(values.positionZ);
+    stream.Read(values.speed);
+    stream.Read(values.rotation.x);
+    stream.Read(values.rotation.y);
+    stream.Read(values.rotation.z);
     CObjectEdit* edit = (CObjectEdit*)g_deviceObjectEdit;
     if (edit && edit->editing && edit->objectId == id)
         return;
@@ -1090,7 +1096,7 @@ void ScrMoveObject(RPCParameters* parameters)
     {
         CObject* object = *(CObject**)(pool + 0xfa4 + id * 4);
         if (object)
-            object->Move(position.x, position.y, position.z, speed, rotation.x, rotation.y, rotation.z);
+            object->Move(values.positionX, values.positionY, values.positionZ, values.speed, values.rotation.x, values.rotation.y, values.rotation.z);
     }
 }
 
