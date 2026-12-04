@@ -275,6 +275,17 @@ for obj, ks in by_obj.items():
         if k in used_k or c in used_c or sim < (0.2 if hits else 0.5): continue
         used_k.add(k); used_c.add(c); guess[k] = (O + c, ends[c] - c, sim)
 
+# ---- a guessed counterpart whose masked bytes are identical is a match (short functions that are not
+# 16-byte aligned in the original, e.g. after unwind funclets, are skipped by the first scan)
+for k, (va_o, osize, sim) in list(guess.items()):
+    r = results[k]
+    c = va_o - O
+    if r[5] is None and r[3] >= 4 and c + r[3] <= len(ocode) and not any(taken[c:c + r[3]]) \
+            and masked(orig, c, r[3]) == masked(built, r[4] - B, r[3]):
+        taken[c:c + r[3]] = b"\1" * r[3]
+        results[k] = (r[0], r[1], r[2], r[3], r[4], va_o)
+        del guess[k]
+
 # ---- totals (bytes of original .text that our functions reproduce exactly)
 orig_code = len(ocode)
 padding = sum(1 for b in ocode if b == 0xCC)  # rough: int3 alignment filler
