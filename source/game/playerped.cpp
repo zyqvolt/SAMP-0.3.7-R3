@@ -617,13 +617,15 @@ void CPed::DeleteArrow()
 // 0x000ae300
 void CPed::LoadShoppingDataSubsection(const char* name)
 {
-    const char* end = name;
-    while (*end)
-        ++end;
-    if ((DWORD)(end - name) <= 8)
+    if (strlen(name) <= 8)
     {
         // GTA SA virtual address: 0x0049bbe0, cdecl.
-        ((void(__cdecl*)(const char*))0x49bbe0)(name);
+        // clang-format off
+        _asm push name
+        _asm mov edx, 0x49bbe0
+        _asm call edx
+        _asm pop edx
+        // clang-format on
     }
 }
 
@@ -2483,22 +2485,44 @@ void CPed::ProcessDancing()
         DWORD style = *(DWORD*)m_danceMoveState;
         ApplyAnimation(g_pedDanceNames[style], g_pedDanceLibraries[style], 4.0f, 1, 0, 0, 0, 0);
     }
-    bool alternate = keys->keys1[16] != 0;
-    int move;
-    if (vertical > 0)
-        move = horizontal < 0 ? 4 : horizontal > 0 ? 5 : 0;
-    else if (vertical < 0)
-        move = horizontal < 0 ? 6 : horizontal > 0 ? 7 : 1;
-    else if (horizontal < 0)
+    int alternate = keys->keys1[16];
+    int move = 0;
+    if (vertical > 0 && !horizontal && !alternate)
+        move = 0;
+    else if (vertical < 0 && !horizontal && !alternate)
+        move = 1;
+    else if (!vertical && horizontal < 0 && !alternate)
         move = 2;
-    else if (horizontal > 0)
+    else if (!vertical && horizontal > 0 && !alternate)
         move = 3;
+    else if (vertical > 0 && horizontal < 0 && !alternate)
+        move = 4;
+    else if (vertical > 0 && horizontal > 0 && !alternate)
+        move = 5;
+    else if (vertical < 0 && horizontal < 0 && !alternate)
+        move = 6;
+    else if (vertical < 0 && horizontal > 0 && !alternate)
+        move = 7;
+    else if (vertical > 0 && !horizontal && alternate)
+        move = 8;
+    else if (vertical < 0 && !horizontal && alternate)
+        move = 9;
+    else if (!vertical && horizontal < 0 && alternate)
+        move = 10;
+    else if (!vertical && horizontal > 0 && alternate)
+        move = 11;
+    else if (vertical > 0 && horizontal < 0 && alternate)
+        move = 12;
+    else if (vertical > 0 && horizontal > 0 && alternate)
+        move = 13;
+    else if (vertical < 0 && horizontal < 0 && alternate)
+        move = 14;
+    else if (vertical < 0 && horizontal > 0 && alternate)
+        move = 15;
     else
         return;
-    if (alternate)
-        move += 8;
     DWORD* last = (DWORD*)(m_danceMoveState + 4);
-    if (*last == (DWORD)move)
+    if ((DWORD)move == *last)
         return;
     *last = move;
     const char* animation = GetAnimationForDance(move);
@@ -3084,16 +3108,34 @@ void CPed::ResetLocalControlWord()
 void CPed::ApplyClumpAnimation(int mode, DWORD first, DWORD second, DWORD third)
 {
     BYTE* ped = (BYTE*)m_pGamePed;
-    if (!ped || *(DWORD*)ped == 0x863c40)
+    void* rwObject = 0;
+    if (ped && *(DWORD*)ped != 0x863c40)
+        rwObject = *(void**)(ped + 0x18);
+    if (!rwObject)
         return;
-    void* clump = *(void**)(ped + 0x18);
-    if (!clump)
-        return;
+    void* clump = rwObject;
     // GTA SA virtual addresses: native clump animation backends.
+    // clang-format off
     if (mode == 1)
-        ((void(__cdecl*)(void*, DWORD, DWORD))0x4d3aa0)(clump, first, second);
+    {
+        _asm push second
+        _asm push first
+        _asm push clump
+        _asm mov edx, 0x4d3aa0
+        _asm call edx
+        _asm add esp, 12
+    }
     else if (mode == 2)
-        ((void(__cdecl*)(void*, DWORD, DWORD, DWORD))0x4d4610)(clump, first, second, third);
+    {
+        _asm push third
+        _asm push second
+        _asm push first
+        _asm push clump
+        _asm mov edx, 0x4d4610
+        _asm call edx
+        _asm add esp, 16
+    }
+    // clang-format on
 }
 
 // 0x000ae9e0
@@ -3721,13 +3763,13 @@ void CPed::DrawAnimationFrameIds()
     CMatrix matrix;
     GetMatrix(&matrix);
     g_deviceLabel->Begin();
+    CVector transformed;
     do
     {
         BYTE* frame = (BYTE*)GetBoneQuaternion(bone);
         if (frame)
         {
             CVector position;
-            CVector transformed;
             GameTransformPoint(&transformed, &matrix, (CVector*)(frame + 0x10));
             position = transformed;
             char text[256];
