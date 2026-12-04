@@ -2,6 +2,8 @@
 
 #include "game/game.h"
 #include "game/playerped.h"
+#include "game/util.h"
+#include "gui/chatwindow.h"
 #include "main.h"
 #include "net/actorpool.h"
 #include "net/localplayer.h"
@@ -441,11 +443,11 @@ CObject* CPlayerPool::FindAccessory(void* backend)
 const char* CPlayerPool::GetName(WORD player)
 {
     BYTE* state = (BYTE*)this;
-    if (player == *(WORD*)(state + 4))
-        return *(DWORD*)(state + 0x1e) >= 16 ? *(char**)(state + 0xa) : (char*)state + 0xa;
-    if (player > 1004)
-        return 0;
-    BYTE* entry = *(BYTE**)(state + 0x1f8a + player * 4);
+    if (player == localId)
+        return localName.c_str();
+    BYTE* entry = 0;
+    if (player <= 1004)
+        entry = *(BYTE**)(state + 0x1f8a + player * 4);
     if (!entry)
         return 0;
     return *(DWORD*)(entry + 0x2c) >= 16 ? *(char**)(entry + 0x18) : (char*)entry + 0x18;
@@ -530,4 +532,12 @@ DWORD GetCachedActivePlayerCount()
         }
     }
     return count;
+}
+
+// 0x00017610
+void CRemotePlayer::Chat(char* text)
+{
+    CPlayerPool* players = ((CNetGame*)g_pNetGame)->pools->players;
+    const char* name = players->GetName(m_state.id);
+    g_pChat->AddChatMessage(name, (PlayerColors::Get(m_state.id) >> 8) | 0xff000000, text);
 }

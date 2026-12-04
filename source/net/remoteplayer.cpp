@@ -1091,15 +1091,6 @@ void CRemotePlayer::OnExitVehicle()
     }
 }
 
-// 0x00017610
-void CRemotePlayer::Chat(char* text)
-{
-    WORD id = m_state.id;
-    const char* name = ((CNetGame*)g_pNetGame)->pools->players->GetName(id);
-    DWORD color = (PlayerColors::Get(id) >> 8) | 0xff000000;
-    g_pChat->AddChatMessage(name, color, text);
-}
-
 // 0x000165e0
 CRemotePlayer::CRemotePlayer()
 {
