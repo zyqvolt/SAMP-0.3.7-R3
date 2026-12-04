@@ -49,23 +49,28 @@ void CSpawnScreen::Draw()
 {
     if (!fonts || !spawnText)
         return;
-    FontSize measured = fonts->GetTextScreenSize(spawnText, 0);
-    // GTA SA virtual address: screen height 0x00C17048.
-    LONG bottom = *(int*)0xc17048 - 30;
-    LONG top = bottom - measured.cy;
-    RECT textRect = {20, top, measured.cx + 20, bottom};
-    fonts->DrawText(0, spawnText, textRect, 0xffffffff, TRUE);
-    int imageTop = top - 103;
-    int imageBottom = imageTop + 73;
+    FontSize size = fonts->GetTextScreenSize(spawnText, 0);
+    RECT rect;
+    rect.bottom = *(int*)0xc17048 - 30;
+    rect.top = rect.bottom - size.cy;
+    rect.left = 20;
+    rect.right = rect.left + size.cx;
+    DWORD white = 0xffffffff;
+    fonts->DrawText(0, spawnText, rect, white, TRUE);
+
+    rect.top -= 73 + 30;
+    rect.bottom = rect.top + 73;
+    rect.left = 20;
+    rect.right = rect.left + 185;
     if (texture)
     {
         SpawnScreenVertex vertices[4];
-        float topY = imageTop - g_textDrawHalf;
-        float bottomY = imageBottom + g_textDrawHalf;
-        vertices[0] = SpawnScreenVertex(D3DXVECTOR3(19.5f, bottomY, 0.1f), 1.0f, 0xffffffff, 0.0f, 1.0f);
-        vertices[1] = SpawnScreenVertex(D3DXVECTOR3(19.5f, topY, 0.1f), 1.0f, 0xffffffff, 0.0f, 0.0f);
-        vertices[2] = SpawnScreenVertex(D3DXVECTOR3(205.5f, bottomY, 0.1f), 1.0f, 0xffffffff, 1.0f, 1.0f);
-        vertices[3] = SpawnScreenVertex(D3DXVECTOR3(205.5f, topY, 0.1f), 1.0f, 0xffffffff, 1.0f, 0.0f);
+        float topY = rect.top - g_textDrawHalf;
+        float bottomY = rect.bottom + g_textDrawHalf;
+        vertices[0] = SpawnScreenVertex(D3DXVECTOR3(19.5f, bottomY, 0.1f), 1.0f, white, 0.0f, 1.0f);
+        vertices[1] = SpawnScreenVertex(D3DXVECTOR3(19.5f, topY, 0.1f), 1.0f, white, 0.0f, 0.0f);
+        vertices[2] = SpawnScreenVertex(D3DXVECTOR3(205.5f, bottomY, 0.1f), 1.0f, white, 1.0f, 1.0f);
+        vertices[3] = SpawnScreenVertex(D3DXVECTOR3(205.5f, topY, 0.1f), 1.0f, white, 1.0f, 0.0f);
         states[0]->Capture();
         states[1]->Apply();
         device->SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
@@ -75,10 +80,12 @@ void CSpawnScreen::Draw()
         device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, vertices, 28);
         states[0]->Apply();
     }
-    FontSize size = fonts->GetTextScreenSize(g_spawnVersionText, 0);
-    LONG left = (LONG)(20u + (DWORD)((int)(185u - (DWORD)size.cx) / 2));
-    RECT versionRect = {left, imageBottom, (LONG)((DWORD)left + (DWORD)size.cx), (LONG)((DWORD)imageBottom + (DWORD)size.cy)};
-    fonts->DrawText(0, g_spawnVersionText, versionRect, 0xff27abfa, TRUE);
+    size = fonts->GetTextScreenSize(g_spawnVersionText, 0);
+    rect.top = rect.bottom;
+    rect.bottom = rect.top + size.cy;
+    rect.left = 20 + (185 - size.cx) / 2;
+    rect.right = rect.left + size.cx;
+    fonts->DrawText(0, g_spawnVersionText, rect, 0xff27abfa, TRUE);
 }
 
 // 0x00070b90
@@ -128,7 +135,7 @@ void CSpawnScreen::OnResetDevice()
             DWORD size = g_pArchive->GetFileSize(index);
             D3DXCreateTextureFromFileInMemory(device, data, size, &texture);
         }
-        for (index = 0; index < 2; ++index)
+        for (int pass = 0; pass < 2; ++pass)
         {
             device->BeginStateBlock();
             device->SetTexture(0, texture);
@@ -160,8 +167,10 @@ void CSpawnScreen::OnResetDevice()
             device->SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_POINT);
             device->SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_POINT);
             device->SetSamplerState(0, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
-            IDirect3DDevice9* d = device;
-            d->EndStateBlock(index == 0 ? &states[0] : &states[1]);
+            if (pass == 0)
+                device->EndStateBlock(&states[0]);
+            else
+                device->EndStateBlock(&states[1]);
         }
     }
     if (fonts && fonts != g_deviceFonts)

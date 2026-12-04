@@ -176,50 +176,49 @@ void CDeathWindow::AddMessage(const char* killer, const char* victim, DWORD kill
 void CDeathWindow::Draw()
 {
     // GTA SA screen height 0x00c17048, width 0x00c17044.
-    int x, y;
-    y = (int)(*(int*)0xc17048 * g_deathWindowVerticalFactor);
-    x = (int)(*(int*)0xc17044 * g_deathWindowHorizontalFactor);
+    RECT rect;
+    RECT measured;
+    int y = (int)(*(int*)0xc17048 * g_deathWindowVerticalFactor);
+    int x = (int)(*(int*)0xc17044 * g_deathWindowHorizontalFactor);
     int totalWidth = weaponWidth + longestNickWidth * 2;
     if (x + totalWidth > *(int*)0xc17044)
         x = *(int*)0xc17044 - totalWidth;
-    RECT rect;
-    rect.bottom = y + 30;
-    rect.right = x + 60;
+    rect.top = y;
     rect.left = x;
+    rect.bottom = rect.top + 30;
+    rect.right = rect.left + 60;
     if (!font || !weaponFont || !enabled)
         return;
     sprite->Begin(0x10);
-    RECT measured; // Native leaves this metric scratch untouched before DrawTextA.
     for (int i = 0; i < 5; i++)
     {
         if (strlen(entries[i].killer) && strlen(entries[i].victim))
         {
             font->DrawTextA(0, entries[i].killer, -1, &measured, 0x400, 0xffffffff);
-            RECT killer = {x + longestNickWidth - (measured.right - measured.left), y, rect.right, rect.bottom};
-            DrawText(entries[i].killer, killer, entries[i].killerColor, 0);
-            int left = x + longestNickWidth + 3;
-            rect.right = left + 35;
-            RECT icon = {left, y, rect.right, rect.bottom};
-            DrawWeaponSprite(GetWeaponSpriteId(entries[i].weapon), icon, 0xffffffff);
-            RECT victim = {left + weaponWidth, y, rect.right + weaponWidth, rect.bottom};
-            DrawText(entries[i].victim, victim, entries[i].victimColor, 0);
+            rect.left += longestNickWidth - (measured.right - measured.left);
+            DrawText(entries[i].killer, rect, entries[i].killerColor, 0);
+            rect.left = x + longestNickWidth + 3;
+            rect.right = rect.left + 35;
+            DrawWeaponSprite(GetWeaponSpriteId(entries[i].weapon), rect, 0xffffffff);
+            rect.left += weaponWidth;
+            rect.right += weaponWidth;
+            DrawText(entries[i].victim, rect, entries[i].victimColor, 0);
         }
         else if (!strlen(entries[i].killer) && strlen(entries[i].victim))
         {
             DWORD color = 0xffffffff;
             font->DrawTextA(0, entries[i].victim, -1, &measured, 0x400, 0xff000000);
-            RECT victim = {x + longestNickWidth - (measured.right - measured.left), y, rect.right, rect.bottom};
-            DrawText(entries[i].victim, victim, entries[i].victimColor, 0);
-            int left = x + longestNickWidth + 3;
-            rect.right = left + 35;
+            rect.left += longestNickWidth - (measured.right - measured.left);
+            DrawText(entries[i].victim, rect, entries[i].victimColor, 0);
+            rect.left = x + longestNickWidth + 3;
+            rect.right = rect.left + 35;
             if (entries[i].weapon == 200)
                 color = 0xff1111aa;
             else if (entries[i].weapon == 201)
                 color = 0xffaa1111;
-            RECT icon = {left, y, rect.right, rect.bottom};
-            DrawWeaponSprite(GetWeaponSpriteId(entries[i].weapon), icon, color);
+            DrawWeaponSprite(GetWeaponSpriteId(entries[i].weapon), rect, color);
         }
-        y += weaponHeight + 5;
+        rect.top += weaponHeight + 5;
         rect.bottom += weaponHeight + 5;
         rect.right = x + 60;
         rect.left = x;

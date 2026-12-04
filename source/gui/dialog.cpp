@@ -214,18 +214,21 @@ BOOL CDialog::PopulateList(const char* value, SIZE* size)
 {
     list->RemoveAllItems();
     list->columnCount = 0;
-    int totalHeight = 0;
+    const char* cursor = value;
+    int length;
     int widest = 0;
+    int totalHeight = 0;
     int row = 0;
-    if (value)
+    if (cursor)
     {
         do
         {
-            if (!*value)
+            if (!*cursor)
                 break;
             memset(g_dialogListLine, 0, sizeof(g_dialogListLine));
-            value = CopyLine(value, g_dialogListLine, sizeof(g_dialogListLine) - 1);
-            if (strlen(g_dialogListLine) != 0)
+            cursor = CopyLine(cursor, g_dialogListLine, sizeof(g_dialogListLine) - 1);
+            length = (int)strlen(g_dialogListLine);
+            if (length)
             {
                 int measured = GetTextWidth(g_dialogListLine);
                 if (measured > widest)
@@ -234,12 +237,12 @@ BOOL CDialog::PopulateList(const char* value, SIZE* size)
                 list->AddItem(g_dialogListLine, (void*)row, -1);
                 ++row;
             }
-            if (!value)
+            if (!cursor)
                 break;
-            if (*value == '\n')
-                ++value;
+            if (*cursor == '\n')
+                ++cursor;
         }
-        while (value);
+        while (cursor);
     }
     if (size)
     {
