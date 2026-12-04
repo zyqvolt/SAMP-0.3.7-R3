@@ -135,7 +135,10 @@ DWORD CModelGeometry::SetRepeatedVertexColors(const BYTE* first, const BYTE* sec
         ((ModelColor*)colors)[i].a = first[3];
         if (hasNormals && firstLight)
         {
-            ModelVector normal = ((ModelVector*)normals)[i];
+            ModelVector normal;
+            normal.x = ((ModelVector*)normals)[i].x;
+            normal.y = ((ModelVector*)normals)[i].y;
+            normal.z = ((ModelVector*)normals)[i].z;
             ModelLightVertexColor((BYTE*)&((ModelColor*)colors)[i], first, &normal, firstLight, minimum, maximum);
         }
     }
@@ -147,7 +150,10 @@ DWORD CModelGeometry::SetRepeatedVertexColors(const BYTE* first, const BYTE* sec
         ((ModelColor*)secondaryColors)[j].a = second[3];
         if (hasNormals && secondLight)
         {
-            ModelVector normal = ((ModelVector*)normals)[j];
+            ModelVector normal;
+            normal.x = ((ModelVector*)normals)[j].x;
+            normal.y = ((ModelVector*)normals)[j].y;
+            normal.z = ((ModelVector*)normals)[j].z;
             ModelLightVertexColor((BYTE*)&((ModelColor*)secondaryColors)[j], second, &normal, secondLight, minimum, maximum);
         }
     }
