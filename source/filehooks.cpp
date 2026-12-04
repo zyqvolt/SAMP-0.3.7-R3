@@ -170,18 +170,19 @@ HANDLE WINAPI Arch_CreateFileA(LPCSTR name, DWORD access, DWORD share, LPSECURIT
 // 0x00062670
 BOOL WINAPI Arch_ReadFile(HANDLE file, LPVOID buffer, DWORD requested, LPDWORD read, LPOVERLAPPED overlapped)
 {
+    HANDLE event = 0;
     int slot;
     if (ArchiveIsCustomHandle((DWORD)file) && (slot = ArchiveFindRecord(file)) != -1)
     {
         DWORD size = g_archiveOpenRecords[slot].size;
-        HANDLE event = 0;
         if (overlapped)
         {
             g_archiveOpenRecords[slot].position = overlapped->Offset;
             g_archiveOpenRecords[slot].current = (BYTE*)((DWORD)g_archiveOpenRecords[slot].start + overlapped->Offset);
             event = overlapped->hEvent;
         }
-        if (g_archiveOpenRecords[slot].position >= size)
+        const DWORD position = g_archiveOpenRecords[slot].position;
+        if (position >= size)
         {
             if (read)
                 *read = 0;
@@ -190,7 +191,7 @@ BOOL WINAPI Arch_ReadFile(HANDLE file, LPVOID buffer, DWORD requested, LPDWORD r
             SetLastError(ERROR_HANDLE_EOF);
             return TRUE;
         }
-        DWORD end = g_archiveOpenRecords[slot].position + requested;
+        DWORD end = position + requested;
         if (end >= size)
         {
             DWORD count = requested - (end - size);
@@ -347,10 +348,13 @@ void ArchiveCheckFileDigest(DWORD hash, HANDLE file)
     if (index == 0xffffffff)
         return;
     BYTE* data = g_pArchive->GetFileData(index);
-    BYTE count = *data++;
+    const BYTE count = *data;
+    ++data;
     BYTE node = 0;
-    while (node < count)
+    for (;;)
     {
+        if (node >= count)
+            break;
         BYTE* record = data + node * 8;
         LONG key = *(LONG*)record;
         if (key == (LONG)hash)
@@ -382,7 +386,10 @@ void ArchiveCheckFileDigest(DWORD hash, HANDLE file)
                     break;
             return;
         }
-        node = record[key < (LONG)hash ? 5 : 4];
+        if (key < (LONG)hash)
+            node = record[5];
+        else
+            node = record[4];
     }
 }
 

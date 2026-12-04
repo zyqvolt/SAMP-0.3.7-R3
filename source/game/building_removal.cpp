@@ -46,14 +46,16 @@ void GameHideBuildingEntity(void* entity)
 void GameRemoveLodBuildings(float x, float y, float z, float radius)
 {
     // GTA SA virtual addresses: count0x00c73f98, inline18-byte records0x00c73fa0.
-    int count = *(int*)0xc73f98;
-    short* record = (short*)0xc73fa4;
-    if (count > 0)
+    const int initialCount = *(int*)0xc73f98;
+    volatile short* record = (volatile short*)0xc73fa4;
+    if (initialCount > 0)
     {
+        volatile int count = initialCount;
         do
         {
-            if (GameDistanceBetweenPoints(record[-2] * g_buildingLodCoordinateScale, record[-1] * g_buildingLodCoordinateScale,
-                                          record[0] * g_buildingLodCoordinateScale, x, y, z) < radius)
+            int pz = record[0], py = record[-1], px = record[-2];
+            if (GameDistanceBetweenPoints(px * g_buildingLodCoordinateScale, py * g_buildingLodCoordinateScale,
+                                          pz * g_buildingLodCoordinateScale, x, y, z) < radius)
             {
                 record[-2] = 0;
                 record[-1] = 0;

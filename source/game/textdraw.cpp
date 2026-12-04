@@ -126,14 +126,10 @@ void CTextDraw::DrawTexture()
         GameDrawTextDrawTexture(g_textDrawTextures[data.format.textureSlot], &rect, &data.hoverColor);
     else
         GameDrawTextDrawTexture(g_textDrawTextures[data.format.textureSlot], &rect, &data.format.letterColor);
-    int left = (int)rect.left;
-    double right = (double)(data.format.lineWidth * scaleX) + left;
-    data.selectableRect.left = left;
-    data.selectableRect.right = (int)right;
-    int top = (int)rect.top;
-    double bottom = (double)(data.format.lineHeight * scaleY) + top;
-    data.selectableRect.top = top;
-    data.selectableRect.bottom = (int)bottom;
+    int left = (data.selectableRect.left = (int)rect.left);
+    data.selectableRect.right = (int)((double)(data.format.lineWidth * scaleX) + left);
+    int top = (data.selectableRect.top = (int)rect.top);
+    data.selectableRect.bottom = (int)((double)(data.format.lineHeight * scaleY) + top);
     data.hasSelectableRect = 1;
 }
 
@@ -365,15 +361,15 @@ void CTextDraw::LoadTexture()
     strcpy(texture, colon + 1);
     if (data.format.textureSlot == -1)
         return;
-    if (!memcmp(dictionary, "hud", 4))
+    if (!strcmp(dictionary, "hud"))
         strcpy(selected, "hud");
-    else if (!memcmp(dictionary, "samaps", 7))
+    else if (!strcmp(dictionary, "samaps"))
     {
         strcpy(selected, "samaps");
         if (!GameLoadTextureDictionary(selected, "samaps", 1))
             return;
     }
-    else if (!memcmp(dictionary, "vehicleprev", 12))
+    else if (!strcmp(dictionary, "vehicleprev"))
     {
         strcpy(selected, "vehicleprev");
         if (!GameLoadTextureDictionary(selected, "vehicles128", 1))

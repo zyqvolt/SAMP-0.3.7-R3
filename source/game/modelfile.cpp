@@ -416,9 +416,11 @@ DWORD CTxdFile::ReadTexture(CModelFileChunk* chunk)
     input->Read(header, 12);
     if (header[0] != 1)
         return 0;
-    // Native builds a temporary 88-byte descriptor; it is never published.
+    __declspec(align(8)) BYTE descriptor[88] = {0};
+    volatile DWORD* descriptorWords = (volatile DWORD*)descriptor;
     DWORD value = 0;
     input->Read(&value, 4);
+    descriptorWords[0] = value;
     if (value != 8 && value != 9)
     {
         if (!error)
@@ -427,6 +429,7 @@ DWORD CTxdFile::ReadTexture(CModelFileChunk* chunk)
     }
     value = 0;
     input->Read(&value, 4);
+    descriptorWords[1] = value;
     char name[65] = {0}, mask[65] = {0};
     input->Read(name, 32);
     if (strlen(name) > 31)
@@ -435,8 +438,7 @@ DWORD CTxdFile::ReadTexture(CModelFileChunk* chunk)
             error = 0xd2f5;
         return 0;
     }
-    char savedName[32], savedMask[32];
-    strncpy(savedName, name, 31);
+    strncpy((char*)descriptor + 8, name, 31);
     input->Read(mask, 32);
     if (strlen(mask) > 31)
     {
@@ -444,23 +446,30 @@ DWORD CTxdFile::ReadTexture(CModelFileChunk* chunk)
             error = 0xd2f5;
         return 0;
     }
-    strncpy(savedMask, mask, 31);
+    strncpy((char*)descriptor + 40, mask, 31);
     value = 0;
     input->Read(&value, 4);
+    descriptorWords[20] = value;
     value = 0;
     input->Read(&value, 4);
-    DWORD width = 0, height = 0;
-    input->Read(&width, 2);
-    input->Read(&height, 2);
-    if ((WORD)width > 2048 || (WORD)height > 2048)
+    descriptorWords[20] = value;
+    value = 0;
+    input->Read(&value, 2);
+    volatile WORD* dimensions = (volatile WORD*)(descriptor + 80);
+    dimensions[0] = (WORD)value;
+    value = 0;
+    input->Read(&value, 2);
+    dimensions[1] = (WORD)value;
+    if (dimensions[0] > 2048 || (WORD)value > 2048)
     {
         if (!error)
             error = 0xd2f7;
         return 0;
     }
-    input->ReadByte();
-    input->ReadByte();
-    input->ReadByte();
+    volatile BYTE* flags = descriptor + 84;
+    flags[0] = input->ReadByte();
+    flags[1] = input->ReadByte();
+    flags[2] = input->ReadByte();
     input->ReadByte();
     ++parsedCount;
     return 1;
@@ -864,7 +873,7 @@ DWORD CModelMeshArray::GetCount()
 }
 
 // 0x0000c9e0
-bool CModelMaterialArray::Resize(DWORD size)
+__declspec(noinline) bool CModelMaterialArray::Resize(DWORD size)
 {
     if (!size)
     {
@@ -894,7 +903,7 @@ bool CModelMaterialArray::Resize(DWORD size)
 }
 
 // 0x0000ca50
-bool CModelMeshArray::Resize(DWORD size)
+__declspec(noinline) bool CModelMeshArray::Resize(DWORD size)
 {
     if (!size)
     {
@@ -2580,66 +2589,67 @@ DWORD CModelCollisionFile::BuildFaceGroups()
 DWORD CModelCollisionFile::SaveFile(const char* filename, const char* modelName)
 {
     CModelFileStream output;
-    strncpy((char*)nativeState + 8, modelName, 20);
+    BYTE* state = nativeState;
+    strncpy((char*)state + 8, modelName, 20);
     SetInitialHeaderSize();
-    output.Write(nativeState, 0x78);
-    DWORD total = *(DWORD*)(nativeState + 0x84);
+    output.Write(state, 0x78);
+    DWORD total = *(DWORD*)(state + 0x84);
     if (total)
     {
         DWORD offset = output.position - 4;
-        *(WORD*)(nativeState + 0x48) = (WORD)total;
+        *(WORD*)(state + 0x48) = (WORD)total;
         for (DWORD i = 0; i != total; ++i)
-            if (i < *(DWORD*)(nativeState + 0x84) && (*(void***)(nativeState + 0x80))[i])
+            if (i < *(DWORD*)(state + 0x84) && (*(void***)(state + 0x80))[i])
             {
-                void* entry = i < *(DWORD*)(nativeState + 0x84) ? (*(void***)(nativeState + 0x80))[i] : 0;
+                void* entry = i < *(DWORD*)(state + 0x84) ? (*(void***)(state + 0x80))[i] : 0;
                 output.Write(entry, 20);
             }
-        *(DWORD*)(nativeState + 4) += output.position - offset - 4;
-        *(DWORD*)(nativeState + 0x54) = offset;
+        *(DWORD*)(state + 4) += output.position - offset - 4;
+        *(DWORD*)(state + 0x54) = offset;
     }
-    total = *(DWORD*)(nativeState + 0x7c);
+    total = *(DWORD*)(state + 0x7c);
     if (total)
     {
         DWORD offset = output.position - 4;
-        *(WORD*)(nativeState + 0x4a) = (WORD)total;
+        *(WORD*)(state + 0x4a) = (WORD)total;
         for (DWORD i = 0; i != total; ++i)
-            if (i < *(DWORD*)(nativeState + 0x7c) && (*(void***)(nativeState + 0x78))[i])
+            if (i < *(DWORD*)(state + 0x7c) && (*(void***)(state + 0x78))[i])
             {
-                void* entry = i < *(DWORD*)(nativeState + 0x7c) ? (*(void***)(nativeState + 0x78))[i] : 0;
+                void* entry = i < *(DWORD*)(state + 0x7c) ? (*(void***)(state + 0x78))[i] : 0;
                 output.Write(entry, 28);
             }
-        *(DWORD*)(nativeState + 4) += output.position - offset - 4;
-        *(DWORD*)(nativeState + 0x58) = offset;
+        *(DWORD*)(state + 4) += output.position - offset - 4;
+        *(DWORD*)(state + 0x58) = offset;
     }
-    if (*(DWORD*)(nativeState + 0x9c))
+    if (*(DWORD*)(state + 0x9c))
     {
         DWORD offset = output.position;
-        *(DWORD*)(nativeState + 0x50) |= 8;
-        output.Write(*(void**)(nativeState + 0x98), *(DWORD*)(nativeState + 0x9c) * 28);
-        *(DWORD*)(nativeState + 4) += output.position - offset;
-        DWORD count = *(DWORD*)(nativeState + 0x9c);
+        *(DWORD*)(state + 0x50) |= 8;
+        output.Write(*(void**)(state + 0x98), *(DWORD*)(state + 0x9c) * 28);
+        *(DWORD*)(state + 4) += output.position - offset;
+        DWORD count = *(DWORD*)(state + 0x9c);
         output.Write(&count, 4);
-        *(DWORD*)(nativeState + 4) += 4;
+        *(DWORD*)(state + 4) += 4;
     }
-    if (*(DWORD*)(nativeState + 0x8c))
+    if (*(DWORD*)(state + 0x8c))
     {
         DWORD offset = output.position - 4;
-        DWORD count = *(DWORD*)(nativeState + 0x8c);
-        *(WORD*)(nativeState + 0x4c) = (WORD)count;
-        output.Write(*(void**)(nativeState + 0x88), count * 8);
-        *(DWORD*)(nativeState + 4) += output.position - offset - 4;
-        *(DWORD*)(nativeState + 0x64) = offset;
+        DWORD count = *(DWORD*)(state + 0x8c);
+        *(WORD*)(state + 0x4c) = (WORD)count;
+        output.Write(*(void**)(state + 0x88), count * 8);
+        *(DWORD*)(state + 4) += output.position - offset - 4;
+        *(DWORD*)(state + 0x64) = offset;
     }
-    if (*(DWORD*)(nativeState + 0x94))
+    if (*(DWORD*)(state + 0x94))
     {
         DWORD offset = output.position - 4;
-        output.Write(*(void**)(nativeState + 0x90), *(DWORD*)(nativeState + 0x94) * 6);
-        *(DWORD*)(nativeState + 4) += output.position - offset - 4;
-        *(DWORD*)(nativeState + 0x60) = offset;
+        output.Write(*(void**)(state + 0x90), *(DWORD*)(state + 0x94) * 6);
+        *(DWORD*)(state + 4) += output.position - offset - 4;
+        *(DWORD*)(state + 0x60) = offset;
     }
     output.position = 0;
     output.ended = 0;
-    output.Write(nativeState, 0x78);
+    output.Write(state, 0x78);
     output.SaveFile(filename);
     return 1;
 }

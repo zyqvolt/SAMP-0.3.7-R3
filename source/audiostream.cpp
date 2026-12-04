@@ -124,7 +124,7 @@ void CAudioStream::DrawInfo()
 }
 
 // R5 address to verify
-void __cdecl AudioStreamSwapYZNegateX(const CVector* input, CVector* output)
+__declspec(noinline) void __cdecl AudioStreamSwapYZNegateX(const CVector* input, CVector* output)
 {
     // clang-format off
     __asm {
@@ -142,7 +142,7 @@ void __cdecl AudioStreamSwapYZNegateX(const CVector* input, CVector* output)
 }
 
 // R5 address to verify
-void __cdecl AudioStreamSwapNegateYZ(const CVector* input, CVector* output)
+__declspec(noinline) void __cdecl AudioStreamSwapNegateYZ(const CVector* input, CVector* output)
 {
     // clang-format off
     __asm {

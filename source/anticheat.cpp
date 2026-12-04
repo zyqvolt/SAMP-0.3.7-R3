@@ -51,7 +51,7 @@ unsigned long g_clientD3D9ImageSize; // CheckDuplicateD3D9Dlls (legacy)
 // 0x0009d850
 __declspec(noinline) DWORD* GameIntegrityVehicleArray()
 {
-    DWORD** entries = *(DWORD** volatile*)0xb74494;
+    DWORD* volatile* entries = *(DWORD* volatile**)0xb74494;
     DWORD* volatile array = *entries;
     return array;
 }
@@ -59,7 +59,7 @@ __declspec(noinline) DWORD* GameIntegrityVehicleArray()
 // 0x0009d870
 __declspec(noinline) DWORD* GameIntegrityPedArray()
 {
-    DWORD** entries = *(DWORD** volatile*)0xb74490;
+    DWORD* volatile* entries = *(DWORD* volatile**)0xb74490;
     DWORD* volatile array = *entries;
     return array;
 }

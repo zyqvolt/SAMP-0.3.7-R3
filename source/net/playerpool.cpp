@@ -97,12 +97,18 @@ WORD CPlayerPool::FindInRay(float maxCameraDistance, const CVector* origin, cons
         CVector point;
         DWORD word;
     };
-    RayPoint from = {*origin, rayWord}, to = {*end, rayWord};
+    RayPoint from;
+    from.point = *origin;
+    from.word = rayWord;
+    RayPoint to;
+    to.point = *end;
+    to.word = rayWord;
     WORD selected = 0xffff;
     float closest = 100000.0f;
-    for (int i = 0; i <= largestId; ++i)
+    const DWORD* slot = connected;
+    for (int i = 0; i <= largestId; ++i, ++slot)
     {
-        if (!connected[i])
+        if (!*slot)
             continue;
         // Native GetPlayer admits low-WORD ID1004; remote itself is not guarded.
         CRemotePlayer* remote = GetPlayer((WORD)i);
@@ -404,6 +410,13 @@ void CPlayerPool::ProcessPlayerPosesAndAccessories()
     }
 }
 
+static inline CObject* FindPedAccessory(CPed* ped, int slot)
+{
+    if (slot < 0 || slot >= 10 || !ped->m_accessoryOccupied[slot])
+        return 0;
+    return (CObject*)ped->m_accessoryObjects[slot];
+}
+
 // 0x00013b70
 CObject* CPlayerPool::FindAccessory(void* backend)
 {
@@ -412,11 +425,9 @@ CObject* CPlayerPool::FindAccessory(void* backend)
     if (ped)
         for (int slot = 0; slot < 10; slot++)
         {
-            if (!*(volatile BOOL*)&ped->m_accessoryOccupied[slot])
-                continue;
-            CEntity* object = (CEntity*)ped->m_accessoryObjects[slot];
-            if (object && object->m_pGameEntity == backend)
-                return *(volatile BOOL*)&ped->m_accessoryOccupied[slot] ? (CObject*)ped->m_accessoryObjects[slot] : 0;
+            CObject* object = FindPedAccessory(ped, slot);
+            if (object && ((CEntity*)object)->m_pGameEntity == backend)
+                return FindPedAccessory(ped, slot);
         }
     int highest = largestId;
     for (WORD player = 0; (int)player <= highest; ++player)
@@ -431,11 +442,9 @@ CObject* CPlayerPool::FindAccessory(void* backend)
             continue;
         for (int slot = 0; slot < 10; slot++)
         {
-            if (!*(volatile BOOL*)&ped->m_accessoryOccupied[slot])
-                continue;
-            CEntity* object = (CEntity*)ped->m_accessoryObjects[slot];
-            if (object && object->m_pGameEntity == backend)
-                return *(volatile BOOL*)&ped->m_accessoryOccupied[slot] ? (CObject*)ped->m_accessoryObjects[slot] : 0;
+            CObject* object = FindPedAccessory(ped, slot);
+            if (object && ((CEntity*)object)->m_pGameEntity == backend)
+                return FindPedAccessory(ped, slot);
         }
     }
     return 0;
@@ -518,18 +527,19 @@ DWORD GetCachedActivePlayerCount()
     DWORD count = 0;
     g_activePlayerCountCountdown = 30;
     g_cachedActivePlayerCount = count;
-    if (!pool)
-        return count;
-    int largest = pool->largestId;
-    for (; (int)id <= largest; ++id)
+    if (pool)
     {
-        if (id < 1004 && pool->connected[id])
+        int largest = pool->largestId;
+        for (; (int)id <= largest; ++id)
         {
-            CPlayerInfo* info = pool->players[id];
-            CRemotePlayer* remote = info ? info->remote : 0;
-            // The native body deliberately has no null-remote guard here.
-            if (*(void**)((BYTE*)remote + 0x1dd) && remote->m_state.playerState)
-                g_cachedActivePlayerCount = ++count;
+            if (id < 1004 && pool->connected[id])
+            {
+                CPlayerInfo* info = pool->players[id];
+                CRemotePlayer* remote = info ? info->remote : 0;
+                // The native body deliberately has no null-remote guard here.
+                if (*(void**)((BYTE*)remote + 0x1dd) && remote->m_state.playerState)
+                    g_cachedActivePlayerCount = ++count;
+            }
         }
     }
     return count;
