@@ -1968,13 +1968,16 @@ BOOL CLocalPlayer::Process()
             m_state.ped->StopDancing();
         m_state.ped->ResetLocalControlWord();
         DWORD animation = m_state.ped->GetPackedAnimation();
-        if (animation)
+        if (!animation)
+        {
+            if (m_state.animation && m_state.animationSent)
+                m_state.animation = 0;
+        }
+        else
         {
             m_state.animation = animation;
             m_state.animationSent = 0;
         }
-        else if (m_state.animation && m_state.animationSent)
-            m_state.animation = 0;
         DWORD(WINAPI * const tick)() = GetTickCount;
         DWORD now = tick();
         if (g_localTrainCameraTick != 0xffffffff && now - g_localTrainCameraTick > 5000 && !m_state.ped->IsInVehicle())
@@ -2063,8 +2066,20 @@ BOOL CLocalPlayer::Process()
                 m_state.lastSendTick = tick();
                 SendOnfootData();
             }
-            DWORD aimRate = !(keys & 0x84) ? 1000 : (g_netStatsShotCompMode == 2 ? g_localAimSendRate : 100);
-            if (now - m_state.lastAimSendTick > aimRate)
+            BOOL sendAim = FALSE;
+            if (!(keys & 0x84))
+            {
+                if (now - m_state.lastAimSendTick > 1000)
+                    sendAim = TRUE;
+            }
+            else if (g_netStatsShotCompMode == 2)
+            {
+                if (now - m_state.lastAimSendTick > g_localAimSendRate)
+                    sendAim = TRUE;
+            }
+            else if (now - m_state.lastAimSendTick > 100)
+                sendAim = TRUE;
+            if (sendAim)
             {
                 m_state.lastAimSendTick = now;
                 SendAimData();
