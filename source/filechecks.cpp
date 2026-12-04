@@ -39,12 +39,14 @@ void ArchiveNameSha1::Reset()
 void ArchiveNameSha1::ProcessBlock()
 {
     DWORD words[80];
-    for (int i = 0; i < 16; ++i)
+    int i = 0;
+    const BYTE* input = block + 1;
+    for (; i < 16; ++i, input += 4)
     {
-        const BYTE* word = block + i * 4;
-        DWORD value = ((DWORD)word[0] << 8) | word[1];
-        value = (value << 8) | word[2];
-        words[i] = (value << 8) | word[3];
+        words[i] = ((DWORD)input[-1] << 24) |
+                   ((DWORD)input[0] << 16) |
+                   ((DWORD)input[1] << 8) |
+                   input[2];
     }
     for (int j = 16; j < 80; j++)
     {
