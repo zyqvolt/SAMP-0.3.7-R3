@@ -288,19 +288,20 @@ DWORD WINAPI Arch_GetFileType(HANDLE file)
 BOOL ArchiveIsIdeOrIplExtension(const char* extension)
 {
     const char first = *extension++;
-    if (((BYTE)first & 0xdf) == 'I')
+    if (((BYTE)first & 0xdf) != 'I')
+        return FALSE;
+    union { unsigned int value; BYTE low; } second = {0};
+    second.low = *extension;
+    if ((((signed char)second.low | 0x20) + 7) != 'k')
     {
-        const unsigned int second = (BYTE)*extension;
-        if ((((signed char)second | 0x20) + 7) == 'k')
-            return (((BYTE)extension[1] & 0xdf) - 'E') == 0;
-        if ((second & 0xdf) - 0x11 == 0x3f)
-        {
-            const int suffix = (extension[1] | 0x20) - 'k';
-            if (suffix == 1)
-                return suffix;
-        }
+        if ((second.value & 0xdf) - 0x11 != 0x3f)
+            return FALSE;
+        const int suffix = (extension[1] | 0x20) - 'k';
+        if (suffix != 1)
+            return FALSE;
+        return suffix;
     }
-    return FALSE;
+    return (((BYTE)extension[1] & 0xdf) - 'E') == 0;
 }
 
 // R5 address to verify

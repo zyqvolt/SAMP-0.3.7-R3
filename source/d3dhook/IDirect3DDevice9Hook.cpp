@@ -353,12 +353,18 @@ HRESULT __stdcall IDirect3DDevice9Hook::Clear(DWORD Count, CONST D3DRECT* pRects
 // R5 address to verify
 HRESULT __stdcall IDirect3DDevice9Hook::SetTransform(D3DTRANSFORMSTATETYPE State, CONST D3DMATRIX* mat)
 {
-    if (State == D3DTS_VIEW)
-        memcpy(&g_deviceViewMatrix, mat, 64);
-    else if (State == D3DTS_PROJECTION)
-        memcpy(&g_deviceProjectionMatrix, mat, 64);
-    else if (State == D3DTS_WORLD)
+    switch (State)
+    {
+    case D3DTS_WORLD:
         memcpy(&g_deviceWorldMatrix, mat, 64);
+        break;
+    case D3DTS_PROJECTION:
+        memcpy(&g_deviceProjectionMatrix, mat, 64);
+        break;
+    case D3DTS_VIEW:
+        memcpy(&g_deviceViewMatrix, mat, 64);
+        break;
+    }
     return g_gameD3DDevice->SetTransform(State, mat);
 }
 
@@ -853,8 +859,13 @@ void* GameGetVehiclePlateTexture()
 // 0x000c3e20
 void ClientSetRenderState(DWORD state, DWORD value)
 {
-    // GTA SA virtual address: RenderWare engine pointer, outside samp.dll.
-    ((void(__cdecl*)(DWORD, DWORD))(*(DWORD**)(*(DWORD*)0xc97b24 + 0x20)))(state, value);
+    // Call the RenderWare engine's render-state callback in GTA.
+    _asm push value
+    _asm push state
+    _asm mov ebx, 0xc97b24
+    _asm mov eax, [ebx]
+    _asm call dword ptr [eax+0x20]
+    _asm add esp, 8
 }
 
 // 0x00075730
