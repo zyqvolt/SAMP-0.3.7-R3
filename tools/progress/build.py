@@ -23,6 +23,11 @@ def win(path):
 
 ENV = dict(os.environ, WINEARCH="win32", WINEDEBUG="-all",
            WINEPREFIX=os.environ.get("R5_WINEPREFIX") or os.path.join(TOOLS, "wine"))
+# One build at a time per Wine prefix: concurrent builds sharing a wineserver can deadlock
+# (cl.exe left defunct, build never finishes). Later builds wait for the lock.
+import fcntl
+_lock = open(ENV["WINEPREFIX"].rstrip("/") + ".build.lock", "a")
+fcntl.flock(_lock, fcntl.LOCK_EX)
 if not os.path.isdir(ENV["WINEPREFIX"]):
     subprocess.run(["wineboot", "-i"], env=ENV, capture_output=True)
 ENV["INCLUDE"] = ";".join(win(p) for p in (f"{VS}/Vc7/include", f"{TOOLS}/sdk/include", f"{DX}/Include"))
