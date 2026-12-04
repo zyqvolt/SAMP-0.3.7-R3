@@ -1680,155 +1680,284 @@ WORD CPed::GetKeys(WORD* leftRight, WORD* upDown)
 void CPed::SetKeys(WORD mask, WORD leftRight, WORD upDown)
 {
     KeyPad* keys = KeyStuff::GetPlayerKeys(m_nPlayerNumber);
-    BOOL held = keys->keys1[0] != 0;
-    keys->keys1[0] = leftRight;
-    keys->keys2[0] = held && leftRight ? leftRight : 0;
-    held = keys->keys1[1] != 0;
-    keys->keys1[1] = upDown;
-    keys->keys2[1] = held && upDown ? upDown : 0;
-    if ((mask & 0x0001))
+    if (keys->keys1[0] && leftRight)
     {
-        WORD previous = keys->keys1[4];
-        keys->keys1[4] = 255;
-        keys->keys2[4] = previous != 0 ? 255 : 0;
+        keys->keys1[0] = leftRight;
+        keys->keys2[0] = leftRight;
+    }
+    else if (leftRight && !keys->keys1[0])
+    {
+        keys->keys1[0] = leftRight;
+        keys->keys2[0] = 0;
+    }
+    else if (!leftRight)
+    {
+        keys->keys1[0] = 0;
+        keys->keys2[0] = 0;
+    }
+    if (keys->keys1[1] && upDown)
+    {
+        keys->keys1[1] = upDown;
+        keys->keys2[1] = upDown;
+    }
+    else if (upDown && !keys->keys1[1])
+    {
+        keys->keys1[1] = upDown;
+        keys->keys2[1] = 0;
+    }
+    else if (!upDown)
+    {
+        keys->keys1[1] = 0;
+        keys->keys2[1] = 0;
+    }
+    if ((mask & 1))
+    {
+        if (keys->keys1[4] != 0)
+        {
+            keys->keys1[4] = 255;
+            keys->keys2[4] = 255;
+        }
+        else
+        {
+            keys->keys1[4] = 255;
+            keys->keys2[4] = 0;
+        }
     }
     else
     {
         keys->keys1[4] = 0;
         keys->keys2[4] = 0;
     }
-    BYTE* backend = (BYTE*)*(void* volatile*)&m_pGamePed;
-    if (backend && (*(volatile DWORD*)(backend + 0x46c) & 0x100) && (mask & 0x0002))
+    BYTE* backend = (BYTE*)m_pGamePed;
+    mask >>= 1;
+    if (backend && (*(volatile DWORD*)(backend + 0x46c) & 0x100) && (mask & 1))
     {
-        WORD previous = keys->keys1[18];
-        keys->keys1[18] = 255;
-        keys->keys2[18] = previous != 0 ? 255 : 0;
+        if (keys->keys1[18] != 0)
+        {
+            keys->keys1[18] = 255;
+            keys->keys2[18] = 255;
+        }
+        else
+        {
+            keys->keys1[18] = 255;
+            keys->keys2[18] = 0;
+        }
     }
     else
     {
         keys->keys1[18] = 0;
         keys->keys2[18] = 0;
     }
-    if ((mask & 0x0004))
+    mask >>= 1;
+    if ((mask & 1))
     {
-        WORD previous = keys->keys1[17];
-        keys->keys1[17] = 255;
-        keys->keys2[17] = previous != 0 ? 255 : 0;
+        if (keys->keys1[17] != 0)
+        {
+            keys->keys1[17] = 255;
+            keys->keys2[17] = 255;
+        }
+        else
+        {
+            keys->keys1[17] = 255;
+            keys->keys2[17] = 0;
+        }
     }
     else
     {
         keys->keys1[17] = 0;
         keys->keys2[17] = 0;
     }
-    if ((mask & 0x0008))
+    mask >>= 1;
+    if ((mask & 1))
     {
-        WORD previous = keys->keys1[16];
-        keys->keys1[16] = 255;
-        keys->keys2[16] = previous != 0 ? 255 : 0;
+        if (keys->keys1[16] != 0)
+        {
+            keys->keys1[16] = 255;
+            keys->keys2[16] = 255;
+        }
+        else
+        {
+            keys->keys1[16] = 255;
+            keys->keys2[16] = 0;
+        }
     }
     else
     {
         keys->keys1[16] = 0;
         keys->keys2[16] = 0;
     }
-    BOOL down = (mask & 0x0010) != 0;
-    if (down)
+    mask >>= 1;
+    BYTE* current;
+    BYTE* task;
+    if ((mask & 1) &&
+        (!(current = (BYTE*)*(void* volatile*)&m_pGamePed) ||
+         (*(volatile DWORD*)(current + 0x46c) & 0x100) ||
+         !(task = *(BYTE**)(*(BYTE**)(current + 0x47c) + 0x10)) ||
+         *(DWORD*)task != 0x8705c4))
     {
-        BYTE* current = (BYTE*)*(void* volatile*)&m_pGamePed;
-        if (current && !(*(volatile DWORD*)(current + 0x46c) & 0x100))
+        if (keys->keys1[15] != 0)
         {
-            BYTE* manager = *(BYTE**)(current + 0x47c);
-            BYTE* task = *(BYTE**)(manager + 0x10);
-            // GTA SA virtual address: jetpack task vtable0x008705c4.
-            if (task && *(DWORD*)task == 0x8705c4)
-                down = FALSE;
+            keys->keys1[15] = 255;
+            keys->keys2[15] = 255;
         }
-    }
-    if (down)
-    {
-        WORD previous = keys->keys1[15];
-        keys->keys1[15] = 255;
-        keys->keys2[15] = previous != 0 ? 255 : 0;
+        else
+        {
+            keys->keys1[15] = 255;
+            keys->keys2[15] = 0;
+        }
     }
     else
     {
         keys->keys1[15] = 0;
         keys->keys2[15] = 0;
     }
-    if ((mask & 0x0020))
+    mask >>= 1;
+    if ((mask & 1))
     {
-        WORD previous = keys->keys1[14];
-        keys->keys1[14] = 255;
-        keys->keys2[14] = previous != 0 ? 255 : 0;
+        if (keys->keys1[14] != 0)
+        {
+            keys->keys1[14] = 255;
+            keys->keys2[14] = 255;
+        }
+        else
+        {
+            keys->keys1[14] = 255;
+            keys->keys2[14] = 0;
+        }
     }
     else
     {
         keys->keys1[14] = 0;
         keys->keys2[14] = 0;
     }
-    if ((mask & 0x0040))
+    mask >>= 1;
+    if ((mask & 1))
     {
-        WORD previous = keys->keys1[7];
-        keys->keys1[7] = 255;
-        keys->keys2[7] = previous != 0 ? 255 : 0;
+        if (keys->keys1[7] != 0)
+        {
+            keys->keys1[7] = 255;
+            keys->keys2[7] = 255;
+        }
+        else
+        {
+            keys->keys1[7] = 255;
+            keys->keys2[7] = 0;
+        }
     }
     else
     {
         keys->keys1[7] = 0;
         keys->keys2[7] = 0;
     }
-    if ((mask & 0x0080))
+    mask >>= 1;
+    if ((mask & 1))
     {
-        WORD previous = keys->keys1[6];
-        keys->keys1[6] = 255;
-        keys->keys2[6] = previous != 0 ? 255 : 0;
+        if (keys->keys1[6] != 0)
+        {
+            keys->keys1[6] = 255;
+            keys->keys2[6] = 255;
+        }
+        else
+        {
+            keys->keys1[6] = 255;
+            keys->keys2[6] = 0;
+        }
     }
     else
     {
         keys->keys1[6] = 0;
         keys->keys2[6] = 0;
     }
-    if ((mask & 0x0100))
+    mask >>= 1;
+    if ((mask & 1))
     {
-        WORD previous = keys->keys1[5];
-        keys->keys1[5] = 255;
-        keys->keys2[5] = previous != 0 ? 255 : 0;
+        if (keys->keys1[5] != 0)
+        {
+            keys->keys1[5] = 255;
+            keys->keys2[5] = 255;
+        }
+        else
+        {
+            keys->keys1[5] = 255;
+            keys->keys2[5] = 0;
+        }
     }
     else
     {
         keys->keys1[5] = 0;
         keys->keys2[5] = 0;
     }
-    if ((mask & 0x0200))
+    mask >>= 1;
+    if ((mask & 1))
     {
-        WORD previous = keys->keys1[19];
-        keys->keys1[19] = 255;
-        keys->keys2[19] = previous == 255 ? 255 : 0;
+        if (keys->keys1[19] == 255)
+        {
+            keys->keys1[19] = 255;
+            keys->keys2[19] = 255;
+        }
+        else
+        {
+            keys->keys1[19] = 255;
+            keys->keys2[19] = 0;
+        }
     }
     else
     {
         keys->keys1[19] = 0;
         keys->keys2[19] = 0;
     }
-    if ((mask & 0x0400))
+    mask >>= 1;
+    if ((mask & 1))
     {
-        WORD previous = keys->keys1[21];
-        keys->keys1[21] = 255;
-        keys->keys2[21] = previous == 255 ? 255 : 0;
+        if (keys->keys1[21] == 255)
+        {
+            keys->keys1[21] = 255;
+            keys->keys2[21] = 255;
+        }
+        else
+        {
+            keys->keys1[21] = 255;
+            keys->keys2[21] = 0;
+        }
     }
     else
     {
         keys->keys1[21] = 0;
         keys->keys2[21] = 0;
     }
-    WORD direction = (mask >> 11) & 3;
-    WORD axis = direction == 2 ? 0x0080 : direction == 1 ? 0xff80 : 0;
-    keys->keys1[3] = axis;
-    keys->keys2[3] = axis;
-    direction = (mask >> 13) & 3;
-    axis = direction == 2 ? 0x0080 : direction == 1 ? 0xff80 : 0;
-    keys->keys1[2] = axis;
-    keys->keys2[2] = axis;
+    mask >>= 1;
+    BYTE direction = (BYTE)mask & 3;
+    if (direction == 2)
+    {
+        keys->keys1[3] = 0x0080;
+        keys->keys2[3] = 0x0080;
+    }
+    else if (direction == 1)
+    {
+        keys->keys1[3] = 0xff80;
+        keys->keys2[3] = 0xff80;
+    }
+    else
+    {
+        keys->keys1[3] = 0;
+        keys->keys2[3] = 0;
+    }
+    direction = ((BYTE)mask >> 2) & 3;
+    if (direction == 2)
+    {
+        keys->keys1[2] = 0x0080;
+        keys->keys2[2] = 0x0080;
+    }
+    else if (direction == 1)
+    {
+        keys->keys1[2] = 0xff80;
+        keys->keys2[2] = 0xff80;
+    }
+    else
+    {
+        keys->keys1[2] = 0;
+        keys->keys2[2] = 0;
+    }
     KeyStuff::SetKeys(m_nPlayerNumber, keys);
 }
 
@@ -2119,19 +2248,29 @@ void CPed::GetBoneMatrixById(CMatrix* out, int bone)
     memcpy(out, source, sizeof(CMatrix));
 }
 
-// R5 address to verify
+// The native callers expand the same backend bone lookup with stack-resident inputs.
+// clang-format off
+#define READ_MAPPED_BONE_ID(ped, index, output) \
+    _asm mov edi, ped \
+    _asm mov eax, index \
+    _asm mov edx, [edi + eax * 4 + 0x488] \
+    _asm mov eax, [edx + 0x14] \
+    _asm mov output, eax
+// clang-format on
+
+// 0x000ae960
+inline int CPed::GetBoneId(int bone)
+{
+    DWORD ped = (DWORD)m_pGamePed;
+    int id;
+    READ_MAPPED_BONE_ID(ped, bone, id)
+    return id;
+}
+
+// 0x000aec10
 void CPed::GetBoneMatrix(CMatrix* out, int bone)
 {
-    DWORD dwPed = (DWORD)m_pGamePed;
-    int id;
-    // clang-format off
-    _asm mov edi, dwPed
-    _asm mov eax, bone
-    _asm mov edx, [edi + eax * 4 + 0x488]
-    _asm mov eax, [edx + 0x14]
-    _asm mov id, eax
-    // clang-format on
-    GetBoneMatrixById(out, id);
+    GetBoneMatrixById(out, GetBoneId(bone));
 }
 
 // 0x000abc20
@@ -3387,13 +3526,6 @@ void CPed::ApplyPackedAnimation(DWORD packed)
         ProcessParachuteEvent(name);
 }
 
-// 0x000ae960
-int CPed::GetBoneId(int bone)
-{
-    BYTE* entry = *(BYTE**)((BYTE*)m_pGamePed + 0x488 + (DWORD)bone * 4);
-    return *(int*)(entry + 0x14);
-}
-
 // 0x000ae990
 DWORD CPed::GetBoneHierarchyFlags()
 {
@@ -3477,9 +3609,11 @@ void CPed::SetBackendShoppingName(const char* name)
 // 0x000aeee0
 void CPed::GetAimOffsetMatrix(CMatrix* matrix)
 {
-    BYTE* ped = (BYTE*)m_pGamePed;
-    BYTE* entry = *(BYTE**)(ped + 0x488 + 2 * sizeof(void*));
-    GetBoneMatrixById(matrix, *(int*)(entry + 0x14));
+    int bone = 2;
+    DWORD ped = (DWORD)m_pGamePed;
+    int id;
+    READ_MAPPED_BONE_ID(ped, bone, id)
+    GetBoneMatrixById(matrix, id);
     CameraAim* aim = AimStuff::GetInternalAim();
     // Native float constants at RVAs 0011b31c and 0011f384.
     matrix->position.x = aim->front.x * 0.04f + matrix->position.x;
@@ -3760,22 +3894,27 @@ void CPed::DrawBoneIds()
     g_deviceLabel->End();
 }
 
-// R5 address to verify
+// 0x000af020
 void CPed::DrawMappedBoneIds()
 {
+    int bone = 1;
     if (!g_deviceLabel)
         return;
     g_deviceLabel->Begin();
     CMatrix matrix;
-    for (int bone = 1; bone <= 18; bone++)
+    do
     {
-        GetBoneMatrix(&matrix, bone);
+        int index = bone;
+        DWORD ped = (DWORD)m_pGamePed;
+        int id;
+        READ_MAPPED_BONE_ID(ped, index, id)
+        GetBoneMatrixById(&matrix, id);
         CVector position;
         memcpy(&position, &matrix.position, 12);
         char text[256];
         sprintf(text, g_pedBoneIdFormat, bone);
         g_deviceLabel->Draw(&position, text, 0xffffffff, 1, 0);
-    }
+    } while (++bone <= 18);
     g_deviceLabel->End();
 }
 
@@ -3899,16 +4038,26 @@ BYTE* CPed::GetControlFlags()
     return m_nPlayerNumber ? GameGetPlayerControlFlags(m_nPlayerNumber) : 0;
 }
 
-// R5 address to verify
+// 0x000aed60
 float CPed::GetArmBoneDistance()
 {
     CMatrix first, second;
     memset(&first, 0, 64);
     memset(&second, 0, 64);
-    GetBoneMatrix(&first, 5);
-    GetBoneMatrix(&second, 6);
+    int leftBone = 5;
+    DWORD leftPed = (DWORD)m_pGamePed;
+    int leftId;
+    READ_MAPPED_BONE_ID(leftPed, leftBone, leftId)
+    GetBoneMatrixById(&first, leftId);
+    int rightBone = 6;
+    DWORD rightPed = (DWORD)m_pGamePed;
+    int rightId;
+    READ_MAPPED_BONE_ID(rightPed, rightBone, rightId)
+    GetBoneMatrixById(&second, rightId);
     return GameDistanceBetweenPoints(first.position.x, first.position.y, first.position.z, second.position.x, second.position.y, second.position.z);
 }
+
+#undef READ_MAPPED_BONE_ID
 
 // 0x000af280
 void CPed::SetBulletData(PedBulletData* data)
