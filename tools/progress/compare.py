@@ -158,6 +158,29 @@ for off, size, name, obj in sorted(funcs, key=lambda f: -f[1]):  # big first: av
     results.append((name, obj, area(obj), size, built["tva"] + built["base"] + off,
                     (orig["tva"] + orig["base"] + hit) if hit is not None else None))
 
+# ---- C++ EH handler thunks (__ehhandler$F: mov eax, FuncInfo; jmp __CxxFrameHandler) are tiny and
+# never 16-byte aligned, so the scan above cannot place them. A matched parent F names its thunk in its
+# prologue (push -1; push offset __ehhandler$F), so read the original thunk address from the parent.
+def eh_ref(img, off):
+    code = img["code"]
+    for i in range(off, min(off + 16, len(code) - 7)):
+        if code[i] == 0x6A and code[i + 1] == 0xFF and code[i + 2] == 0x68:
+            return struct.unpack_from("<I", code, i + 3)[0] - img["base"] - img["tva"]
+    return None
+
+
+by_name = {r[0]: k for k, r in enumerate(results)}
+for k, (name, obj, ar, size, va, hit) in enumerate(results):
+    if hit is not None or not name.startswith("__ehhandler$"): continue
+    pk = by_name.get(name[len("__ehhandler$"):])
+    if pk is None or results[pk][5] is None: continue
+    bo = eh_ref(built, results[pk][4] - built["base"] - built["tva"])
+    oo = eh_ref(orig, results[pk][5] - orig["base"] - orig["tva"])
+    if bo is None or oo is None or bo != va - built["base"] - built["tva"]: continue
+    if 0 <= oo < len(ocode) - size and not any(taken[oo:oo + size]) and masked(orig, oo, size) == masked(built, bo, size):
+        taken[oo:oo + size] = b"\1" * size
+        results[k] = (name, obj, ar, size, va, orig["tva"] + orig["base"] + oo)
+
 # ---- guess the original counterpart of every unmatched function
 # Original function starts: matched starts, IDA sub_ addresses (optional --ida <asm>),
 # call targets and 16-aligned code right after padding/ret.
