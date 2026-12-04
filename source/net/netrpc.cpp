@@ -645,37 +645,36 @@ void ExitVehicle(RPCParameters* parameters)
 // 0x000122f0
 void Chat(RPCParameters* parameters)
 {
-    char text[256];
     unsigned char* rpcData = parameters->input;
     int rpcBits = parameters->numberOfBitsOfData;
     RakNet::BitStream stream((char*)rpcData, rpcBits / 8 + 1, false);
-    if (((CNetGame*)g_pNetGame)->gameState == CNetGame::StateConnected)
+    WORD player;
+    BYTE length;
+    if (((CNetGame*)g_pNetGame)->gameState != CNetGame::StateConnected)
+        return;
+    char text[256];
+    memset(text, 0, sizeof(text));
+    stream.Read(player);
+    stream.Read(length);
+    stream.Read(text, length);
+    text[length] = 0;
+    CPlayerPool* pool = ((CNetGame*)g_pNetGame)->pools->players;
+    WORD localId = pool->localId;
+    if (player == localId)
     {
-        WORD player;
-        BYTE length;
-        memset(text, 0, sizeof(text));
-        stream.Read(player);
-        stream.Read(length);
-        stream.Read(text, length);
-        text[length] = 0;
-        CPlayerPool* pool = ((CNetGame*)g_pNetGame)->pools->players;
-        WORD localId = pool->localId;
-        if (player == localId)
+        CLocalPlayer* local = pool->local;
+        const BYTE* nameState = (const BYTE*)pool;
+        const char* name = *(const DWORD*)(nameState + 0x1e) >= 16 ? *(const char* const*)(nameState + 0xa) : (const char*)(nameState + 0xa);
+        g_pChat->AddChatMessage(name, local->GetColorAsARGB(), text);
+    }
+    else if (player <= 1004)
+    {
+        CPlayerInfo* info = *(CPlayerInfo**)((BYTE*)pool + offsetof(CPlayerPool, players) + player * sizeof(CPlayerInfo*));
+        if (info)
         {
-            CLocalPlayer* local = pool->local;
-            const BYTE* nameState = (const BYTE*)pool;
-            const char* name = *(const DWORD*)(nameState + 0x1e) >= 16 ? *(const char* const*)(nameState + 0xa) : (const char*)(nameState + 0xa);
-            g_pChat->AddChatMessage(name, local->GetColorAsARGB(), text);
-        }
-        else if (player <= 1004)
-        {
-            CPlayerInfo* info = *(CPlayerInfo**)((BYTE*)pool + offsetof(CPlayerPool, players) + player * sizeof(CPlayerInfo*));
-            if (info)
-            {
-                CRemotePlayer* remote = info->remote;
-                if (remote)
-                    remote->Chat(text);
-            }
+            CRemotePlayer* remote = info->remote;
+            if (remote)
+                remote->Chat(text);
         }
     }
 }
