@@ -473,10 +473,10 @@ void GameIncreasePoolLimits()
 // 0x000aa120
 inline void _patch(DWORD address, BYTE* data, int byteCount)
 {
-    DWORD oldProtection, ignoredProtection;
-    VirtualProtect((void*)address, byteCount, PAGE_EXECUTE_READWRITE, &oldProtection);
+    DWORD dwProtect[2];
+    VirtualProtect((void*)address, byteCount, PAGE_EXECUTE_READWRITE, &dwProtect[0]);
     memcpy((void*)address, data, byteCount);
-    VirtualProtect((void*)address, byteCount, oldProtection, &ignoredProtection);
+    VirtualProtect((void*)address, byteCount, dwProtect[0], &dwProtect[1]);
 }
 
 // Legacy allocation patches; native retains these allocations indefinitely.
