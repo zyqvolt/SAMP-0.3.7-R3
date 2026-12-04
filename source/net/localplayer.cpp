@@ -1203,41 +1203,57 @@ void CLocalPlayer::SendBullet(PedBulletData* data)
     CPed* ped = m_state.ped;
     if (!ped)
         return;
-    if ((BYTE)ped->GetCurrentWeapon() == 34 && !data->entity)
-        return;
+    BulletSyncData payload;
+    memset(&payload, 0, sizeof(payload));
     BYTE type = 0;
     WORD id = 0xffff;
+    if ((BYTE)ped->GetCurrentWeapon() == 34 && !data->entity)
+        return;
     if (data->entity)
     {
-        BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-        CPlayerPool* players = *(CPlayerPool**)(pools + 4);
-        CVehiclePool* vehicles = *(CVehiclePool**)(pools + 0x0);
-        CObjectPool* objects = *(CObjectPool**)(pools + 0xc);
+        CNetGamePools* pools = ((CNetGame*)g_pNetGame)->pools;
+        CPlayerPool* players = pools->players;
+        CVehiclePool* vehicles = pools->vehicles;
+        CObjectPool* objects = pools->objects;
         // Native requires player and vehicle pools, but does not check objects.
         if (players && vehicles)
         {
-            id = players->Find(data->entity);
-            if (id != 0xffff)
+            WORD playerId = players->Find(data->entity);
+            if (playerId != 0xffff)
+            {
                 type = 1;
+                id = playerId;
+            }
             else
             {
-                id = vehicles->Find(data->entity);
-                if (id != 0xffff)
+                WORD vehicleId = vehicles->Find(data->entity);
+                if (vehicleId != 0xffff)
+                {
                     type = 2;
+                    id = vehicleId;
+                }
                 else
                 {
-                    id = objects->GetId(data->entity);
-                    if (id != 0xffff)
+                    WORD objectId = objects->GetId(data->entity);
+                    if (objectId != 0xffff)
+                    {
                         type = 3;
+                        id = objectId;
+                    }
                     else
                     {
                         BYTE* backend = (BYTE*)data->entity;
+                        CVector world;
+                        world.x = 0;
+                        world.y = 0;
+                        world.z = 0;
                         CMatrix* matrix = *(CMatrix**)(backend + 0x14);
                         if (matrix)
                         {
-                            CVector world = {0, 0, 0};
                             GameTransformPoint(&world, matrix, &data->offset);
-                            memcpy(&data->offset, &world, 12);
+                            data->offset.x = world.x;
+                            data->offset.y = world.y;
+                            data->offset.z = world.z;
                         }
                         else
                         {
@@ -1250,12 +1266,17 @@ void CLocalPlayer::SendBullet(PedBulletData* data)
             }
         }
     }
-    BulletSyncData payload = {0};
     payload.type = type;
-    memcpy(&payload.targetId, &id, 2);
-    memcpy(&payload.origin, &data->origin, 12);
-    memcpy(&payload.target, &data->target, 12);
-    memcpy(&payload.offset, &data->offset, 12);
+    payload.targetId = id;
+    payload.origin.x = data->origin.x;
+    payload.origin.y = data->origin.y;
+    payload.origin.z = data->origin.z;
+    payload.target.x = data->target.x;
+    payload.target.y = data->target.y;
+    payload.target.z = data->target.z;
+    payload.offset.x = data->offset.x;
+    payload.offset.y = data->offset.y;
+    payload.offset.z = data->offset.z;
     payload.weapon = (BYTE)m_state.ped->GetCurrentWeapon();
     RakNet::BitStream stream;
     BYTE packet = 206;
@@ -2182,30 +2203,41 @@ DWORD CLocalPlayer::IsSpectating()
 BYTE CLocalPlayer::GetAimTargetOffset(WORD* id, CVector* offset)
 {
     CVector hit;
-    CPed* ped = m_state.ped;
-    CVector& position = hit;
+    void* entity = m_state.ped->GetCameraAimHit(&hit);
     BYTE kind = 0;
     WORD selected = 0xffff;
-    void* entity = ped->GetCameraAimHit(&position);
     if (!entity)
         return 0;
     CNetGamePools* pools = ((CNetGame*)g_pNetGame)->pools;
     CObjectPool* objects = pools->objects;
     CPlayerPool* players = pools->players;
     CVehiclePool* vehicles = pools->vehicles;
-    WORD found = players->Find(entity);
-    if (found != 0xffff)
-        kind = 1;
-    else if ((found = vehicles->Find(entity)) != 0xffff)
-        kind = 2;
-    else if ((found = objects->GetId(entity)) != 0xffff)
-        kind = 3;
-    if (found != 0xffff)
+    WORD playerId = players->Find(entity);
+    if (playerId != 0xffff)
     {
-        selected = found;
-        if (!selected)
-            return 0;
+        kind = 1;
+        selected = playerId;
     }
+    else
+    {
+        WORD vehicleId = vehicles->Find(entity);
+        if (vehicleId != 0xffff)
+        {
+            kind = 2;
+            selected = vehicleId;
+        }
+        else
+        {
+            WORD objectId = objects->GetId(entity);
+            if (objectId != 0xffff)
+            {
+                kind = 3;
+                selected = objectId;
+            }
+        }
+    }
+    if (!selected)
+        return 0;
     offset->x = hit.x - (*(CMatrix**)((BYTE*)entity + 0x14))->position.x;
     offset->y = hit.y - (*(CMatrix**)((BYTE*)entity + 0x14))->position.y;
     offset->z = hit.z - (*(CMatrix**)((BYTE*)entity + 0x14))->position.z;
