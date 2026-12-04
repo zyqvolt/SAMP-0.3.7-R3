@@ -2434,75 +2434,91 @@ void CPed::AddAccessory(int index, const PedAccessoryState* info)
 // 0x000ac850
 BYTE CPed::GetDeathInfo(WORD* killer)
 {
-    CNetGame* game = (CNetGame*)g_pNetGame;
-    if (!game)
+    BYTE reason;
+    WORD id;
+    CVehiclePool* vehicles;
+    CPlayerPool* players;
+
+    if (g_pNetGame)
+    {
+        vehicles = ((CNetGame*)g_pNetGame)->pools->vehicles;
+        players = ((CNetGame*)g_pNetGame)->pools->players;
+    }
+    else
     {
         *killer = 0xffff;
         return 0xff;
     }
+
+    if (m_pGamePed)
     {
-        CNetGamePools* pools = game->pools;
-        CVehiclePool* vehicles = pools->vehicles;
-        CPlayerPool* players = pools->players;
         BYTE* ped = (BYTE*)m_pGamePed;
-        if (ped)
+        reason = ped[0x760];
+        if (reason < 43 || reason == 50 || reason == 51)
         {
-            BYTE reason = ped[0x760];
-            if (reason < 43 || reason == 50 || reason == 51)
+            if (*(void**)(ped + 0x764))
             {
-                void* damager = *(void**)(ped + 0x764);
-                if (damager)
+                id = players->Find(*(void**)(ped + 0x764));
+                if (id != 0xffff)
                 {
-                    WORD id = players->Find(damager);
-                    if (id == 0xffff && vehicles->Find(*(void**)((BYTE*)m_pGamePed + 0x764)) != 0xffff)
-                    {
-                        BYTE* vehicle = *(BYTE**)((BYTE*)m_pGamePed + 0x764);
-                        id = players->Find(*(void**)(vehicle + 0x460));
-                    }
+                    *killer = id;
+                    return reason;
+                }
+                else if (vehicles->Find(*(void**)((BYTE*)m_pGamePed + 0x764)) != 0xffff)
+                {
+                    BYTE* vehicle = *(BYTE**)((BYTE*)m_pGamePed + 0x764);
+                    id = players->Find(*(void**)(vehicle + 0x460));
                     if (id != 0xffff)
                     {
                         *killer = id;
                         return reason;
                     }
                 }
-                *killer = 0xffff;
-                return 0xff;
             }
+            *killer = 0xffff;
+            return 0xff;
+        }
+        else
+        {
             if (reason == 53)
             {
                 *killer = 0xffff;
-                return reason;
+                return 53;
             }
-            if (reason == 49)
+            else if (reason == 49)
             {
-                void* damager = *(void**)(ped + 0x764);
-                if (damager && vehicles->Find(damager) != 0xffff)
+                if (*(void**)(ped + 0x764))
                 {
-                    BYTE* vehicle = *(BYTE**)((BYTE*)m_pGamePed + 0x764);
-                    WORD id = players->Find(*(void**)(vehicle + 0x460));
-                    if (id != 0xffff)
+                    if (vehicles->Find(*(void**)(ped + 0x764)) != 0xffff)
                     {
-                        *killer = id;
-                        return reason;
+                        BYTE* vehicle = *(BYTE**)((BYTE*)m_pGamePed + 0x764);
+                        id = players->Find(*(void**)(vehicle + 0x460));
+                        if (id != 0xffff)
+                        {
+                            *killer = id;
+                            return 49;
+                        }
                     }
                 }
             }
             else if (reason == 54)
             {
-                void* damager = *(void**)(ped + 0x764);
-                if (damager)
+                if (*(void**)(ped + 0x764))
                 {
-                    if (vehicles->Find(damager) == 0xffff)
+                    if (vehicles->Find(*(void**)(ped + 0x764)) != 0xffff)
+                    {
+                        BYTE* vehicle = *(BYTE**)((BYTE*)m_pGamePed + 0x764);
+                        id = players->Find(*(void**)(vehicle + 0x460));
+                        if (id != 0xffff)
+                        {
+                            *killer = id;
+                            return 54;
+                        }
+                    }
+                    else
                     {
                         *killer = 0xffff;
                         return 54;
-                    }
-                    BYTE* vehicle = *(BYTE**)((BYTE*)m_pGamePed + 0x764);
-                    WORD id = players->Find(*(void**)(vehicle + 0x460));
-                    if (id != 0xffff)
-                    {
-                        *killer = id;
-                        return reason;
                     }
                 }
             }
