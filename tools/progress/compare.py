@@ -288,8 +288,19 @@ for k, (va_o, osize, sim) in list(guess.items()):
 
 # ---- totals (bytes of original .text that our functions reproduce exactly)
 orig_code = len(ocode)
-padding = sum(1 for b in ocode if b == 0xCC)  # rough: int3 alignment filler
-total = orig_code
+# Alignment filler: int3 runs not inside a matched function that end on a 16-byte boundary. It is not
+# code (our build emits the same filler), so the percentage is over the remaining code bytes; the raw
+# .text figure is printed as well.
+padding, i = 0, 0
+while i < orig_code:
+    if ocode[i] == 0xCC and not taken[i]:
+        j = i
+        while j < orig_code and ocode[j] == 0xCC and not taken[j]: j += 1
+        if j % 16 == 0 or j == orig_code: padding += j - i
+        i = j
+    else:
+        i += 1
+total = orig_code - padding
 matching = sum(r[3] for r in results if r[5] is not None)
 built_unmatched = sum(r[3] for r in results if r[5] is None)
 non_matching = min(built_unmatched, total - matching)
@@ -304,11 +315,12 @@ for r in results:
 
 report = {
     "unit": "bytes",
-    "code": {"total": total, "matching": matching, "non_matching": non_matching},
+    "code": {"total": total, "matching": matching, "non_matching": non_matching, "text_bytes": orig_code, "alignment_padding": padding},
     "functions": {"total": fn_total, "matching": fn_match},
     "areas": [{"name": k, "code": v} for k, v in sorted(areas.items(), key=lambda kv: -kv[1]["total"])],
 }
-print(f"original .text {total} bytes; rebuilt functions {fn_total}, matching {fn_match}")
+print(f"original code {total} bytes (.text {orig_code} minus {padding} int3 alignment filler; "
+      f"{100*matching/orig_code:.2f}% of raw .text); rebuilt functions {fn_total}, matching {fn_match}")
 print(f"matching bytes {matching} ({100*matching/total:.2f}%), non-matching rebuilt bytes {built_unmatched}")
 for a in report["areas"]:
     c = a["code"]; print(f"  {a['name']:16} {c['matching']:>8}/{c['total']:<8} {100*c['matching']/max(1,c['total']):6.2f}%")
