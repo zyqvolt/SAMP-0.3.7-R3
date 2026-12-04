@@ -49,6 +49,13 @@ void GameInstallVehicleDamageFilter()
     protect(site, 5, restoreProtection, &ignoredProtection);
 }
 
+// 0x000aa4c0
+void UnFuck(void* address, SIZE_T size)
+{
+    DWORD oldProtect;
+    VirtualProtect(address, size, PAGE_EXECUTE_READWRITE, &oldProtect);
+}
+
 // 0x000aabe0
 void GameApplyManualVehicleControlPatches()
 {
@@ -80,8 +87,6 @@ void GameApplyManualVehicleControlPatches()
 // 0x000aaeb0
 void GameApplyInGamePatches()
 {
-    DWORD oldProtection;
-    DWORD* patch;
 
     if (g_gameVersion == 1)
     {
@@ -98,122 +103,121 @@ void GameApplyInGamePatches()
     GameRelocateModelFlags();
     GameRelocateModelRecords();
     GameIncreasePoolLimits();
-    VirtualProtect((void*)0x004df7e2, 2, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x004df7e2, 2);
     memset((void*)0x004df7e2, 0x90, 5);
-    VirtualProtect((void*)0x005b8fe4, 1, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x005b8fe4, 1);
     *(BYTE*)0x005b8fe4 = 0x7f;
-    VirtualProtect((void*)0x005720a5, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x005720a5, 5);
     memset((void*)0x005720a5, 0x90, 5);
-    VirtualProtect((void*)0x0053c159, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x0053c159, 5);
     memset((void*)0x0053c159, 0x90, 5);
-    VirtualProtect((void*)0x0053c136, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x0053c136, 5);
     memset((void*)0x0053c136, 0x90, 5);
     if (g_gameVersion == 1)
     {
-        VirtualProtect((void*)0x00748063, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
-        patch = (DWORD*)(void*)0x00748063;
+        UnFuck((void*)0x00748063, 5);
+        memset((void*)0x00748063, 0x90, 5);
     }
     else
     {
-        VirtualProtect((void*)0x007480b3, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
-        patch = (DWORD*)(void*)0x007480b3;
+        UnFuck((void*)0x007480b3, 5);
+        memset((void*)0x007480b3, 0x90, 5);
     }
-    memset(patch, 0x90, 5);
-    VirtualProtect((void*)0x0058fbe9, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x0058fbe9, 5);
     memset((void*)0x0058fbe9, 0x90, 5);
-    VirtualProtect((void*)0x0086d1ec, 1, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x0086d1ec, 1);
     *(BYTE*)0x0086d1ec = 0;
-    VirtualProtect((void*)0x0053c090, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x0053c090, 5);
     memset((void*)0x0053c090, 0x90, 5);
-    VirtualProtect((void*)0x00440833, 8, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x00440833, 8);
     memset((void*)0x00440833, 0x90, 8);
-    VirtualProtect((void*)0x0053ea08, 10, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x0053ea08, 10);
     memset((void*)0x0053ea08, 0x90, 10);
-    VirtualProtect((void*)0x0071162c, 1, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x0071162c, 1);
     *(BYTE*)0x0071162c = 0x50;
-    VirtualProtect((void*)0x00609c08, 0x27, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x00609c08, 0x27);
     memset((void*)0x00609c08, 0x90, 0x27);
-    VirtualProtect((void*)0x0056e0fa, 0x12, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x0056e0fa, 0x12);
     memset((void*)0x0056e0fa, 0x90, 0x12);
-    VirtualProtect((void*)0x006bc9eb, 2, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x006bc9eb, 2);
     memset((void*)0x006bc9eb, 0x90, 2);
-    VirtualProtect((void*)0x004bc6c1, 3, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x004bc6c1, 3);
     *(BYTE*)0x004bc6c1 = 0xb0;
     *(BYTE*)0x004bc6c2 = 0;
     *(BYTE*)0x004bc6c3 = 0x90;
-    VirtualProtect((void*)0x0044ac75, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x0044ac75, 5);
     memset((void*)0x0044ac75, 0x90, 5);
     *(BYTE*)0x0044ac75 = 0xb0;
     *(BYTE*)0x0044ac76 = 1;
-    VirtualProtect((void*)0x005b47b0, 1, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x005b47b0, 1);
     memset((void*)0x005b47b0, 0xc3, 1);
-    VirtualProtect((void*)0x005e63a6, 0x13, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x005e63a6, 0x13);
     memset((void*)0x005e63a6, 0x90, 0x13);
-    VirtualProtect((void*)0x00621aea, 0xc, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x00621aea, 0xc);
     memset((void*)0x00621aea, 0x90, 0xc);
-    VirtualProtect((void*)0x0062d331, 0xb, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x0062d331, 0xb);
     memset((void*)0x0062d331, 0x90, 0xb);
-    VirtualProtect((void*)0x00741fff, 0x1b, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x00741fff, 0x1b);
     memset((void*)0x00741fff, 0x90, 0x1b);
-    VirtualProtect((void*)0x00704e8a, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x00704e8a, 5);
     memset((void*)0x00704e8a, 0x90, 5);
-    VirtualProtect((void*)0x004090a0, 1, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x004090a0, 1);
     *(BYTE*)0x004090a0 = 0xc3;
-    VirtualProtect((void*)0x00441482, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x00441482, 5);
     memset((void*)0x00441482, 0x90, 5);
-    VirtualProtect((void*)0x00588be0, 1, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x00588be0, 1);
     *(BYTE*)0x00588be0 = 0xc3;
-    VirtualProtect((void*)0x0053c06a, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x0053c06a, 5);
     memset((void*)0x0053c06a, 0x90, 5);
-    VirtualProtect((void*)0x00434272, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x00434272, 5);
     memset((void*)0x00434272, 0x90, 5);
-    VirtualProtect((void*)0x60d64d, 2, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x60d64d, 2);
     *(BYTE*)0x0060d64e = 0x84;
-    VirtualProtect((void*)0x00542485, 0xb, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x00542485, 0xb);
     memset((void*)0x00542485, 0x90, 0xb);
-    VirtualProtect((void*)0x00612710, 3, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x00612710, 3);
     *(BYTE*)0x00612710 = 0x33;
     *(BYTE*)0x00612711 = 0xc0;
     *(BYTE*)0x00612712 = 0xc3;
-    VirtualProtect((void*)0x00613ba7, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x00613ba7, 5);
     memset((void*)0x00613ba7, 0x90, 5);
-    VirtualProtect((void*)0x00609a4e, 6, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x00609a4e, 6);
     memset((void*)0x00609a4e, 0x90, 6);
-    VirtualProtect((void*)0x006f8cf8, 0xc, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x006f8cf8, 0xc);
     memset((void*)0x006f8cf8, 0x90, 5);
     memcpy((void*)0x6f8cfd, g_gamePatchStreamBytes, 7);
-    VirtualProtect((void*)0x0053c1c1, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x0053c1c1, 5);
     memset((void*)0x0053c1c1, 0x90, 5);
-    VirtualProtect((void*)0x00540040, 10, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x00540040, 10);
     memset((void*)0x00540040, 0x90, 6);
     *(BYTE*)0x00540046 = 0x85;
     *(BYTE*)0x00540047 = 0xc9;
     *(BYTE*)0x00540048 = 0x74;
-    VirtualProtect((void*)0x0056e5ad, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x0056e5ad, 5);
     memset((void*)0x0056e5ad, 0x90, 5);
-    VirtualProtect((void*)0x00541df5, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
-    VirtualProtect((void*)0x00609cb4, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x00541df5, 5);
+    UnFuck((void*)0x00609cb4, 5);
     memset((void*)0x00609cb4, 0x90, 5);
-    VirtualProtect((void*)0x0060f2c4, 0x19, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x0060f2c4, 0x19);
     memset((void*)0x0060f2c4, 0x90, 0x19);
-    VirtualProtect((void*)0x006b18f1, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x006b18f1, 5);
     memset((void*)0x006b18f1, 0x90, 5);
-    VirtualProtect((void*)0x006b9298, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x006b9298, 5);
     memset((void*)0x006b9298, 0x90, 5);
-    VirtualProtect((void*)0x006f1793, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x006f1793, 5);
     memset((void*)0x006f1793, 0x90, 5);
-    VirtualProtect((void*)0x006f86b6, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x006f86b6, 5);
     memset((void*)0x006f86b6, 0x90, 5);
-    VirtualProtect((void*)0x0047c477, 1, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x0047c477, 1);
     *(BYTE*)0x0047c477 = 0xeb;
-    VirtualProtect((void*)0x0053a984, 2, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x0053a984, 2);
     *(BYTE*)0x0053a984 = 0xeb;
     *(BYTE*)0x0053a985 = 0x77;
-    VirtualProtect((void*)0x0060f289, 8, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x0060f289, 8);
     memset((void*)0x0060f289, 0x90, 8);
-    VirtualProtect((void*)0x0060f29d, 0x13, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x0060f29d, 0x13);
     memset((void*)0x0060f29d, 0x90, 0x13);
-    VirtualProtect((void*)0x0058db5f, 9, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x0058db5f, 9);
     *(BYTE*)0x0058db5f = 0xbd;
     *(BYTE*)0x0058db60 = 0;
     *(BYTE*)0x0058db61 = 0;
@@ -223,71 +227,71 @@ void GameApplyInGamePatches()
     *(BYTE*)0x0058db65 = 0x90;
     *(BYTE*)0x0058db66 = 0x90;
     *(BYTE*)0x0058db67 = 0x90;
-    VirtualProtect((void*)0x00575b0e, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x00575b0e, 5);
     memset((void*)0x00575b0e, 0x90, 5);
-    VirtualProtect((void*)0x0063adc8, 6, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x0063adc8, 6);
     memset((void*)0x0063adc8, 0x90, 6);
-    VirtualProtect((void*)0x0058fc2e, 0x1e, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x0058fc2e, 0x1e);
     memset((void*)0x0058fc2e, 0x90, 0x1e);
-    VirtualProtect((void*)0x005e1e70, 2, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x005e1e70, 2);
     *(BYTE*)0x005e1e70 = 0x33;
     *(BYTE*)0x005e1e71 = 0xc0;
-    VirtualProtect((void*)0x006a8500, 0x77, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x006a8500, 0x77);
     memset((void*)0x006a8500, 0xc3, 0x77);
-    VirtualProtect((void*)0x00593d7c, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x00593d7c, 5);
     memset((void*)0x00593d7c, 0x90, 5);
     if (g_gameVersion == 1)
     {
-        VirtualProtect((void*)0x007469af, 2, PAGE_EXECUTE_READWRITE, &oldProtection);
+        UnFuck((void*)0x007469af, 2);
         *(BYTE*)0x007469af = 0x33;
         *(BYTE*)0x007469b0 = 0xc0;
     }
     else
     {
-        VirtualProtect((void*)0x007469ff, 2, PAGE_EXECUTE_READWRITE, &oldProtection);
+        UnFuck((void*)0x007469ff, 2);
         *(BYTE*)0x007469ff = 0x33;
         *(BYTE*)0x00746a00 = 0xc0;
     }
-    VirtualProtect((void*)0x0061e0c2, 4, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x0061e0c2, 4);
     *(DWORD*)0x0061e0c2 = (DWORD)&g_gamePatchValue1546f0;
-    VirtualProtect((void*)0x00454cc9, 4, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x00454cc9, 4);
     *(DWORD*)0x00454cc9 = (DWORD)&g_gamePatchValue1546f4;
-    VirtualProtect((void*)0x005952a6, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x005952a6, 5);
     memset((void*)0x005952a6, 0x90, 5);
-    VirtualProtect((void*)0x006884c4, 6, PAGE_EXECUTE_READWRITE, &oldProtection);
-    VirtualProtect((void*)0x00688200, 6, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x006884c4, 6);
+    UnFuck((void*)0x00688200, 6);
     memset((void*)0x006884c4, 0x90, 6);
     memset((void*)0x00688200, 0x90, 6);
-    VirtualProtect((void*)0x00570535, 0xf, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x00570535, 0xf);
     memset((void*)0x00570535, 0x90, 0xf);
-    VirtualProtect((void*)0x005e7847, 0x11, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x005e7847, 0x11);
     memset((void*)0x005e7847, 0x90, 0x11);
-    VirtualProtect((void*)0x00570546, 0xaf, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x00570546, 0xaf);
     memset((void*)0x00570546, 0x90, 0xaf);
-    VirtualProtect((void*)0x006d1874, 0x18, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x006d1874, 0x18);
     *(DWORD*)0x006d1874 = 0x6d17d5;
     *(DWORD*)0x006d1878 = 0x6d17d5;
     *(DWORD*)0x006d187c = 0x6d17d5;
     *(DWORD*)0x006d1880 = 0x6d17d5;
     *(DWORD*)0x006d1884 = 0x6d17d5;
     *(DWORD*)0x006d1888 = 0x6d17d5;
-    VirtualProtect((void*)0x0064db49, 9, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x0064db49, 9);
     memset((void*)0x0064db49, 0x90, 9);
-    VirtualProtect((void*)0x0064bc9f, 9, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x0064bc9f, 9);
     memset((void*)0x0064bc9f, 0x90, 9);
-    VirtualProtect((void*)0x0064b872, 9, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x0064b872, 9);
     memset((void*)0x0064b872, 0x90, 9);
-    VirtualProtect((void*)0x005e7d62, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x005e7d62, 5);
     *(BYTE*)0x005e7d62 = 0x5e;
     *(BYTE*)0x005e7d63 = 0x5d;
     *(BYTE*)0x005e7d64 = 0xc2;
     *(BYTE*)0x005e7d65 = 0x1c;
     *(BYTE*)0x005e7d66 = 0;
-    VirtualProtect((void*)0x006348f6, 4, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x006348f6, 4);
     *(DWORD*)0x006348f6 = 0xffffffff;
-    VirtualProtect((void*)0x00634de2, 4, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x00634de2, 4);
     *(DWORD*)0x00634de2 = 0xffffffff;
-    VirtualProtect((void*)0x71a220, 0x400, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x71a220, 0x400);
     *(BYTE*)0x0071a223 = 3;
     *(BYTE*)0x0071a5d5 = 3;
     *(BYTE*)0x0071a247 = 3;
@@ -303,26 +307,26 @@ void GameApplyInGamePatches()
     *(BYTE*)0x0071a54b = 3;
     *(BYTE*)0x0071a5b6 = 3;
     *(BYTE*)0x0071a3bb = 3;
-    VirtualProtect((void*)0x007361b2, 4, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x007361b2, 4);
     *(DWORD*)0x007361b2 = (DWORD)&g_gamePatchValue1546cc;
-    VirtualProtect((void*)0x007361cb, 4, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x007361cb, 4);
     *(DWORD*)0x007361cb = (DWORD)&g_gamePatchValue1546c8;
-    VirtualProtect((void*)0x007361e0, 4, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x007361e0, 4);
     *(DWORD*)0x007361e0 = (DWORD)&g_gamePatchValue1546cc;
-    VirtualProtect((void*)0x007361f5, 4, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x007361f5, 4);
     *(DWORD*)0x007361f5 = (DWORD)&g_gamePatchValue1546c8;
-    VirtualProtect((void*)0x00524582, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x00524582, 5);
     memset((void*)0x00524582, 0x90, 5);
-    VirtualProtect((void*)0x00712025, 1, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x00712025, 1);
     *(BYTE*)0x00712025 = 1;
-    VirtualProtect((void*)0x858b90, 4, PAGE_EXECUTE_READWRITE, &oldProtection);
-    VirtualProtect((void*)0x0053bf28, 5, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x858b90, 4);
+    UnFuck((void*)0x0053bf28, 5);
     memset((void*)0x0053bf28, 0x90, 5);
-    VirtualProtect((void*)0x00859520, 8, PAGE_EXECUTE_READWRITE, &oldProtection);
-    VirtualProtect((void*)0x00c17044, 8, PAGE_EXECUTE_READWRITE, &oldProtection);
-    VirtualProtect((void*)0x004c3a5b, 10, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x00859520, 8);
+    UnFuck((void*)0x00c17044, 8);
+    UnFuck((void*)0x004c3a5b, 10);
     memset((void*)0x004c3a5b, 0x90, 10);
-    VirtualProtect((void*)0x0047bf54, 4, PAGE_EXECUTE_READWRITE, &oldProtection);
+    UnFuck((void*)0x0047bf54, 4);
     GameInstallEventOpcodes();
     return;
 }
