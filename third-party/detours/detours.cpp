@@ -64,26 +64,27 @@ static BOOL detour_insert_detour(PBYTE pbTarget,
     PBYTE pbCont = pbTarget;
     for (LONG cbTarget = 0; cbTarget < SIZE_OF_TRP_OPS;) {
         PBYTE pbOp = pbCont;
-        BYTE bOp = *pbOp;
+        union { DWORD storage; BYTE code; } op;
+        op.code = *pbOp;
         pbCont = DetourCopyInstruction(NULL, pbCont, NULL);
         cbTarget = pbCont - pbTarget;
 
-        if (bOp == OP_JMP ||
-            bOp == OP_JMP_EAX ||
-            bOp == OP_RET_POP ||
-            bOp == OP_RET) {
+        if (op.code == OP_JMP ||
+            op.code == OP_JMP_EAX ||
+            op.code == OP_RET_POP ||
+            op.code == OP_RET) {
 
             break;
         }
-        if (bOp == OP_PREFIX && pbOp[1] == OP_JMP_SEG) {
+        if (op.code == OP_PREFIX && pbOp[1] == OP_JMP_SEG) {
             break;
         }
-        if ((bOp == OP_PRE_ES ||
-             bOp == OP_PRE_CS ||
-             bOp == OP_PRE_SS ||
-             bOp == OP_PRE_DS ||
-             bOp == OP_PRE_FS ||
-             bOp == OP_PRE_GS) &&
+        if ((op.code == OP_PRE_ES ||
+             op.code == OP_PRE_CS ||
+             op.code == OP_PRE_SS ||
+             op.code == OP_PRE_DS ||
+             op.code == OP_PRE_FS ||
+             op.code == OP_PRE_GS) &&
             pbOp[1] == OP_PREFIX &&
             pbOp[2] == OP_JMP_SEG) {
             break;
@@ -369,54 +370,61 @@ PBYTE WINAPI DetourGetFinalCode(PBYTE pbCode, BOOL fSkipJmp)
 
 PBYTE WINAPI DetourFindFunction(PCHAR pszModule, PCHAR pszFunction)
 {
+    struct CFullSymbol : IMAGEHLP_SYMBOL {
+        CHAR szRestOfName[512];
+    };
+    struct {
+        CHAR szFullName[512];
+        HMODULE hModule;
+        IMAGEHLP_MODULE modinfo;
+        CFullSymbol symbol;
+        PBYTE pbCode;
+        PDETOUR_SYM_INFO pSymInfo;
+    } local;
+
     /////////////////////////////////////////////// First, Try GetProcAddress.
     //
-    HMODULE hModule = LoadLibraryA(pszModule);
-    if (hModule == NULL) {
+    local.hModule = LoadLibraryA(pszModule);
+    if (local.hModule == NULL) {
         return NULL;
     }
 
-    PBYTE pbCode = (PBYTE)GetProcAddress(hModule, pszFunction);
-    if (pbCode) {
-        return pbCode;
+    local.pbCode = (PBYTE)GetProcAddress(local.hModule, pszFunction);
+    if (local.pbCode) {
+        return local.pbCode;
     }
 
     ////////////////////////////////////////////////////// Then Try ImageHelp.
     //
-    PDETOUR_SYM_INFO pSymInfo = DetourLoadImageHlp();
-    if (pSymInfo == NULL || 
-        pSymInfo->pfSymLoadModule == NULL ||
-        pSymInfo->pfSymGetModuleInfo == NULL ||
-        pSymInfo->pfSymGetSymFromName == NULL) {
+    local.pSymInfo = DetourLoadImageHlp();
+    if (local.pSymInfo == NULL ||
+        local.pSymInfo->pfSymLoadModule == NULL ||
+        local.pSymInfo->pfSymGetModuleInfo == NULL ||
+        local.pSymInfo->pfSymGetSymFromName == NULL) {
 
         return NULL;
     }
     
-    (*pSymInfo->pfSymLoadModule)(pSymInfo->hProcess, NULL, pszModule, NULL, (DWORD)hModule, 0);
+    (*local.pSymInfo->pfSymLoadModule)(local.pSymInfo->hProcess, NULL, pszModule, NULL, (DWORD)local.hModule, 0);
 
-    IMAGEHLP_MODULE modinfo;
-    ZeroMemory(&modinfo, sizeof(modinfo));
-    if (!(*pSymInfo->pfSymGetModuleInfo)(pSymInfo->hProcess, (DWORD)hModule, &modinfo)) {
+    ZeroMemory(&local.modinfo, sizeof(local.modinfo));
+    if (!(*local.pSymInfo->pfSymGetModuleInfo)(local.pSymInfo->hProcess, (DWORD)local.hModule, &local.modinfo)) {
         return NULL;
     }
 
-    CHAR szFullName[512];
-    strcpy(szFullName, modinfo.ModuleName);
-    strcat(szFullName, "!");
-    strcat(szFullName, pszFunction);
+    strcpy(local.szFullName, local.modinfo.ModuleName);
+    strcat(local.szFullName, "!");
+    strcat(local.szFullName, pszFunction);
     
-    struct CFullSymbol : IMAGEHLP_SYMBOL {
-        CHAR szRestOfName[512];
-    } symbol;
-    ZeroMemory(&symbol, sizeof(symbol));
-    symbol.SizeOfStruct = sizeof(IMAGEHLP_SYMBOL);
-    symbol.MaxNameLength = sizeof(symbol.szRestOfName)/sizeof(0);
+    ZeroMemory(&local.symbol, sizeof(local.symbol));
+    local.symbol.SizeOfStruct = sizeof(IMAGEHLP_SYMBOL);
+    local.symbol.MaxNameLength = sizeof(local.symbol.szRestOfName)/sizeof(0);
 
-    if (!(*pSymInfo->pfSymGetSymFromName)(pSymInfo->hProcess, szFullName, &symbol)) {
+    if (!(*local.pSymInfo->pfSymGetSymFromName)(local.pSymInfo->hProcess, local.szFullName, &local.symbol)) {
         return NULL;
     }
 
-    return (PBYTE)symbol.Address;
+    return (PBYTE)local.symbol.Address;
 }
 
 //////////////////////////////////////////////////// Module Image Functions.
