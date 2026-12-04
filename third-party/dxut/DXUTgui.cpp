@@ -7396,6 +7396,7 @@ void CDXUTListBoxDL::UpdateRects()
 
 HRESULT CDXUTListBoxDL::AddItem(const char* value, void* data, int row)
 {
+    HRESULT result = S_OK;
     DXUTListBoxItemDL* item = new DXUTListBoxItemDL;
     if (!item)
         return E_OUTOFMEMORY;
@@ -7408,13 +7409,15 @@ HRESULT CDXUTListBoxDL::AddItem(const char* value, void* data, int row)
     // Native initializes only64 bytes of each129-byte subitem buffer.
     for (int i = 0; i < 3; ++i)
         memset(item->subitems[i], 0, 64);
-    HRESULT result = items.Add(item);
+    result = items.Add(item);
     if (FAILED(result))
     {
-        delete item;
-        return result;
+        SAFE_DELETE(item);
     }
-    scrollBar.SetTrackRange(0, items.GetSize());
+    else
+    {
+        scrollBar.SetTrackRange(0, items.GetSize());
+    }
     return result;
 }
 

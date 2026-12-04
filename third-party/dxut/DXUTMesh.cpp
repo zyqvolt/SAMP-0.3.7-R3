@@ -160,17 +160,21 @@ HRESULT CDXUTMesh::CreateMaterials( LPCSTR strPath, IDirect3DDevice9 *pd3dDevice
             if( d3dxMtrls[i].pTextureFilename )
             {
                 CHAR strTexture[MAX_PATH];
+                CHAR strTextureTemp[MAX_PATH];
                 D3DXIMAGE_INFO ImgInfo;
+
+                strcpy( strTextureTemp, d3dxMtrls[i].pTextureFilename );
+                strTextureTemp[MAX_PATH-1] = 0;
 
                 // First attempt to look for texture in the same folder as the input folder.
                 StringCchCopy( strTexture, MAX_PATH, strPath );
-                StringCchCat( strTexture, MAX_PATH, d3dxMtrls[i].pTextureFilename );
+                StringCchCat( strTexture, MAX_PATH, strTextureTemp );
 
                 // Inspect the texture file to determine the texture type.
                 if( FAILED( D3DXGetImageInfoFromFile( strTexture, &ImgInfo ) ) )
                 {
                     // Search the media folder
-                    if( FAILED( DXUTFindDXSDKMediaFileCch( strTexture, MAX_PATH, d3dxMtrls[i].pTextureFilename ) ) )
+                    if( FAILED( DXUTFindDXSDKMediaFileCch( strTexture, MAX_PATH, strTextureTemp ) ) )
                         continue;  // Can't find. Skip.
 
                     D3DXGetImageInfoFromFile( strTexture, &ImgInfo );
@@ -784,12 +788,14 @@ HRESULT CDXUTMeshFile::LoadFrame( LPDIRECT3DDEVICE9 pd3dDevice,
     if( Guid == TID_D3DRMFrame )
     {
         // Get the frame name
-        CHAR strName[512] = {0};
+        CHAR strAnsiName[512] = {0};
+        CHAR strName[512];
         SIZE_T dwNameLength = 512;
         SIZE_T cChildren;
-        if( FAILED( hr = pFileData->GetName( strName, &dwNameLength ) ) )
+        if( FAILED( hr = pFileData->GetName( strAnsiName, &dwNameLength ) ) )
             return hr;
 
+        strcpy( strAnsiName, strName );
         strName[511] = 0;
 
         // Create the frame
