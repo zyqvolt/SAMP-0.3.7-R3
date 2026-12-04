@@ -902,82 +902,92 @@ void ScrSetVehicleParamsEx(RPCParameters* parameters)
     unsigned char* rpcData = parameters->input;
     int rpcBits = parameters->numberOfBitsOfData;
     RakNet::BitStream stream((char*)rpcData, rpcBits / 8 + 1, false);
-    if (((CNetGame*)g_pNetGame)->pools->vehicles)
+    WORD id;
+    if (!((CNetGame*)g_pNetGame)->pools->vehicles)
+        return;
+
+    // The packet contains 16 byte flags. DWORD storage preserves the native wide loads for the window flags.
+    DWORD paramsStorage[4];
+    BYTE* params = (BYTE*)paramsStorage;
+    stream.Read(id);
+    stream.Read((char*)params, sizeof(paramsStorage));
+    CVehiclePool* pool = ((CNetGame*)g_pNetGame)->pools->vehicles;
+    if (id < 2000 && pool->m_bNotEmpty[id])
     {
-        WORD id;
-        BYTE params[16];
-        stream.Read(id);
-        stream.Read((char*)params, 16);
-        CVehiclePool* pool = ((CNetGame*)g_pNetGame)->pools->vehicles;
-        if (id >= 2000 || !pool->m_bNotEmpty[id])
-            return;
         CVehicle* vehicle = pool->m_pObjects[id];
-        if (!vehicle)
-            return;
-        if (params[0] == 0)
-            vehicle->SetEngineState(0);
-        else if (params[0] == 1)
-            vehicle->SetEngineState(1);
-        if (params[1] == 0)
-            vehicle->SetLightsState(0);
-        else if (params[1] == 1)
-            vehicle->SetLightsState(1);
-        if (params[3] == 0)
-            vehicle->Lock(0);
-        else if (params[3] == 1)
-            vehicle->Lock(1);
-        if (params[6] <= 1)
-            ((BYTE*)vehicle)[0x64] = params[6];
-        if (params[5] <= 1)
-            vehicle->OpenAutomobileDoor(1, 0x11, params[5] ? 0x3f800000 : 0);
-        if (params[4] <= 1)
-            vehicle->OpenAutomobileDoor(0, 0x10, params[4] ? 0x3f800000 : 0);
-        if (params[2] == 0)
+        if (vehicle)
         {
-            vehicle->EnableSiren(0);
-            vehicle->SetAlarmState(0);
+            if (params[0] == 0)
+                vehicle->SetEngineState(0);
+            else if (params[0] == 1)
+                vehicle->SetEngineState(1);
+            if (params[1] == 0)
+                vehicle->SetLightsState(0);
+            else if (params[1] == 1)
+                vehicle->SetLightsState(1);
+            if (params[3] == 0)
+                vehicle->Lock(0);
+            else if (params[3] == 1)
+                vehicle->Lock(1);
+            if (params[6] == 0)
+                ((BYTE*)vehicle)[0x64] = 0;
+            else if (params[6] == 1)
+                ((BYTE*)vehicle)[0x64] = 1;
+            if (params[5] == 0)
+                vehicle->OpenAutomobileDoor(1, 0x11, 0);
+            else if (params[5] == 1)
+                vehicle->OpenAutomobileDoor(1, 0x11, 0x3f800000);
+            if (params[4] == 0)
+                vehicle->OpenAutomobileDoor(0, 0x10, 0);
+            else if (params[4] == 1)
+                vehicle->OpenAutomobileDoor(0, 0x10, 0x3f800000);
+            if (params[2] == 0)
+            {
+                vehicle->EnableSiren(0);
+                vehicle->SetAlarmState(0);
+            }
+            else if (params[2] == 1)
+            {
+                vehicle->EnableSiren(1);
+                vehicle->SetAlarmState(20000);
+            }
+            if (params[7] == 0)
+                vehicle->EnableSiren(0);
+            else if (params[7] == 1)
+                vehicle->EnableSiren(1);
+            if (params[8] == 0)
+                vehicle->OpenAutomobileDoor(2, 10, 0);
+            else if (params[8] == 1)
+                vehicle->OpenAutomobileDoor(2, 10, 0x3f800000);
+            if (params[9] == 0)
+                vehicle->OpenAutomobileDoor(3, 8, 0);
+            else if (params[9] == 1)
+                vehicle->OpenAutomobileDoor(3, 8, 0x3f800000);
+            if (params[10] == 0)
+                vehicle->OpenAutomobileDoor(4, 11, 0);
+            else if (params[10] == 1)
+                vehicle->OpenAutomobileDoor(4, 11, 0x3f800000);
+            if (params[11] == 0)
+                vehicle->OpenAutomobileDoor(5, 9, 0);
+            else if (params[11] == 1)
+                vehicle->OpenAutomobileDoor(5, 9, 0x3f800000);
+            if (params[12] == 0)
+                vehicle->SetWindowOpenFlag(10);
+            else if (params[12] == 1)
+                vehicle->ClearWindowOpenFlag(10);
+            if (params[13] == 0)
+                vehicle->SetWindowOpenFlag(8);
+            else if (params[13] == 1)
+                vehicle->ClearWindowOpenFlag(8);
+            if (params[14] == 0)
+                vehicle->SetWindowOpenFlag(11);
+            else if (params[14] == 1)
+                vehicle->ClearWindowOpenFlag(11);
+            if (params[15] == 0)
+                vehicle->SetWindowOpenFlag(9);
+            else if (params[15] == 1)
+                vehicle->ClearWindowOpenFlag(9);
         }
-        else if (params[2] == 1)
-        {
-            vehicle->EnableSiren(1);
-            vehicle->SetAlarmState(20000);
-        }
-        if (params[7] == 0)
-            vehicle->EnableSiren(0);
-        else if (params[7] == 1)
-            vehicle->EnableSiren(1);
-        if (params[8] == 0)
-            vehicle->OpenAutomobileDoor(2, 10, 0);
-        else if (params[8] == 1)
-            vehicle->OpenAutomobileDoor(2, 10, 0x3f800000);
-        if (params[9] == 0)
-            vehicle->OpenAutomobileDoor(3, 8, 0);
-        else if (params[9] == 1)
-            vehicle->OpenAutomobileDoor(3, 8, 0x3f800000);
-        if (params[10] == 0)
-            vehicle->OpenAutomobileDoor(4, 11, 0);
-        else if (params[10] == 1)
-            vehicle->OpenAutomobileDoor(4, 11, 0x3f800000);
-        if (params[11] == 0)
-            vehicle->OpenAutomobileDoor(5, 9, 0);
-        else if (params[11] == 1)
-            vehicle->OpenAutomobileDoor(5, 9, 0x3f800000);
-        if (params[12] == 0)
-            vehicle->SetWindowOpenFlag(10);
-        else if (params[12] == 1)
-            vehicle->ClearWindowOpenFlag(10);
-        if (params[13] == 0)
-            vehicle->SetWindowOpenFlag(8);
-        else if (params[13] == 1)
-            vehicle->ClearWindowOpenFlag(8);
-        if (params[14] == 0)
-            vehicle->SetWindowOpenFlag(11);
-        else if (params[14] == 1)
-            vehicle->ClearWindowOpenFlag(11);
-        if (params[15] == 0)
-            vehicle->SetWindowOpenFlag(9);
-        else if (params[15] == 1)
-            vehicle->ClearWindowOpenFlag(9);
     }
 }
 
