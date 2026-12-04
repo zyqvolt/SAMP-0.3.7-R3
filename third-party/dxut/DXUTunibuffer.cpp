@@ -243,25 +243,24 @@ HRESULT CUniBuffer::Analyse()
 
     if( !m_pFontNode )
         return E_FAIL;
-    // Native selects its branch before GetDC and captures the DC before lengths.
-    const bool masked = m_nativeMaskText;
-    ID3DXFont* font = m_pFontNode->pFont;
-    HDC dc = font ? font->GetDC() : NULL;
-    int glyphCount =
-                                       lstrlenW(masked ? InputMaskWideText( m_pwszBuffer ) : m_pwszBuffer ) * 3 / 2 + 16;
-    int characterCount = lstrlenW(masked ? InputMaskWideText(m_pwszBuffer) : m_pwszBuffer) + 1;
-    const WCHAR* text = masked ? InputMaskWideText(m_pwszBuffer) : m_pwszBuffer;
-    HRESULT result =
-        _ScriptStringAnalyse(dc, text, characterCount, glyphCount,
-                                       -1,
-                                       SSA_BREAK | SSA_GLYPHS | SSA_FALLBACK | SSA_LINK,
-                                       0,
-                                       &control,
-                                       &state,
-                                       NULL,
-                                       NULL,
-                                       NULL,
-                                       &m_Analysis );
+    HRESULT result;
+    if (!m_nativeMaskText)
+    {
+        HDC dc = m_pFontNode->pFont ? m_pFontNode->pFont->GetDC() : NULL;
+        result = _ScriptStringAnalyse(dc, m_pwszBuffer, lstrlenW(m_pwszBuffer) + 1,
+            lstrlenW(m_pwszBuffer) * 3 / 2 + 16, -1,
+            SSA_BREAK | SSA_GLYPHS | SSA_FALLBACK | SSA_LINK,
+            0, &control, &state, NULL, NULL, NULL, &m_Analysis);
+    }
+    else
+    {
+        HDC dc = m_pFontNode->pFont ? m_pFontNode->pFont->GetDC() : NULL;
+        result = _ScriptStringAnalyse(dc, InputMaskWideText(m_pwszBuffer),
+            lstrlenW(InputMaskWideText(m_pwszBuffer)) + 1,
+            lstrlenW(InputMaskWideText(m_pwszBuffer)) * 3 / 2 + 16, -1,
+            SSA_BREAK | SSA_GLYPHS | SSA_FALLBACK | SSA_LINK,
+            0, &control, &state, NULL, NULL, NULL, &m_Analysis);
+    }
     if( SUCCEEDED(result ) )
         m_bAnalyseRequired = false;
     return result;
