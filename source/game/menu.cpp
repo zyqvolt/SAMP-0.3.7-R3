@@ -62,7 +62,11 @@ void CMenu::SetTitle(const char* text)
 // 0x000a7580
 void CMenu::AddItem(BYTE column, BYTE row, const char* text)
 {
-    strcpy(items[row][column], text);
+    if (strlen(text) <= 32 && column < 2 && row < 12)
+    {
+        memset(items[row][column], 0, sizeof(items[row][column]));
+        strcpy(items[row][column], text);
+    }
 }
 
 // 0x000a7600
