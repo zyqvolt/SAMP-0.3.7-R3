@@ -549,14 +549,19 @@ void RequestClass(RPCParameters* parameters)
     unsigned char* rpcData = parameters->input;
     int rpcBits = parameters->numberOfBitsOfData;
     RakNet::BitStream stream((char*)rpcData, rpcBits / 8 + 1, false);
-    CLocalPlayer* local = ((CNetGame*)g_pNetGame)->pools->players->local;
     BYTE outcome = 0;
-    BYTE info[LocalSpawnInfoWireSize] = {0};
+    BYTE info[LocalSpawnInfoWireSize];
+    CPlayerPool* pool = ((CNetGame*)g_pNetGame)->pools->players;
+    CLocalPlayer* local = pool->local;
     stream.Read(outcome);
     stream.Read((char*)info, sizeof(info));
     if (outcome)
+    {
         local->SetSpawnInfo(info);
-    local->PrepareForClassSelection_Outcome(outcome != 0);
+        local->PrepareForClassSelection_Outcome(true);
+    }
+    else
+        local->PrepareForClassSelection_Outcome(false);
 }
 
 // 0x000100a0
