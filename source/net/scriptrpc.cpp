@@ -1987,17 +1987,16 @@ void ScrSetPlayerPosition(RPCParameters* parameters)
     if (!players)
         return;
     CLocalPlayer* local = players->local;
-    if (local)
-    {
-        CVector position;
-        stream.Read(position.x);
-        stream.Read(position.y);
-        stream.Read(position.z);
-        local->m_state.surfingMode = 0;
-        local->SetSurfingEntity(0, 0);
-        CPed* ped = local->m_state.ped;
-        ped->Teleport(position.x, position.y, position.z);
-    }
+    if (!local)
+        return;
+    CVector position;
+    stream.Read(position.x);
+    stream.Read(position.y);
+    stream.Read(position.z);
+    local->m_state.surfingMode = 0;
+    local->SetSurfingEntity(0, 0);
+    CPed* ped = local->m_state.ped;
+    ped->Teleport(position.x, position.y, position.z);
 }
 
 // 0x00019440

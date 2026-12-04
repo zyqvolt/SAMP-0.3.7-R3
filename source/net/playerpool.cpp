@@ -366,13 +366,13 @@ WORD CPlayerPool::Find(void* ped)
 {
     for (WORD player = 0; (int)player <= largestId; ++player)
     {
-        if (player < 1004 && connected[player] == 1)
+        if (IsConnected(player) == 1)
         {
             CPlayerInfo* entry = players[player];
             CRemotePlayer* remote = entry ? entry->remote : 0;
             // Native reads the ped pointer without guarding a null remote record.
             CPed* wrapper = remote->m_state.ped;
-            if (wrapper && wrapper->m_pGamePed && wrapper->m_pGamePed == ped)
+            if (wrapper && wrapper->m_pGamePed && ped == wrapper->m_pGamePed)
             {
                 entry = players[player];
                 remote = entry ? entry->remote : 0;

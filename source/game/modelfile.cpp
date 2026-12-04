@@ -167,9 +167,9 @@ int CModelFileStream::Decompress(DWORD outputLength)
         if (owned)
             free(data);
         const DWORD decodedLength = outputLength;
+        owned = 1;
         data = scratch;
         length = decodedLength;
-        owned = 1;
         compressed = 0;
     }
     else

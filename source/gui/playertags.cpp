@@ -270,11 +270,16 @@ void CPlayerTags::DrawLabel(const CVector* position, const char* text, DWORD col
     D3DXVec3Project(&projected, (D3DXVECTOR3*)&point, &viewport, (D3DXMATRIX*)&g_deviceProjectionMatrix, (D3DXMATRIX*)&g_deviceViewMatrix, &identity);
     if (projected.z > g_quaternionMatrixOne)
         return;
-    int x = (int)projected.x;
-    int y = (int)projected.y;
-    RECT badge = {x, y, x, y};
+    RECT badge;
+    badge.left = (int)projected.x;
+    badge.top = (int)projected.y;
+    badge.right = badge.left;
+    badge.bottom = badge.top;
+    RECT rect = badge;
     FontSize size = g_deviceFonts->GetLittleTextScreenSize(text, 0);
-    RECT rect = {x - size.cx / 2, y + 17 - size.cy, x + size.cx / 2, y};
+    rect.left -= size.cx / 2;
+    rect.right += size.cx / 2;
+    rect.top += 17 - size.cy;
     g_deviceFonts->DrawLittleText(sprite, text, rect, 0x100, color, TRUE);
     if (!drawStatus)
         return;
