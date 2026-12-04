@@ -449,8 +449,11 @@ void ClientCheck(RPCParameters* parameters)
     unsigned char* rpcData = parameters->input;
     int rpcBits = parameters->numberOfBitsOfData;
     RakNet::BitStream stream((char*)rpcData, rpcBits / 8 + 1, false);
-    BYTE type = 0, result = 0;
-    DWORD argument = 0, offset = 0, length = 0;
+    BYTE type = 0;
+    DWORD offset = 0;
+    DWORD length = 0;
+    BYTE result = 0;
+    DWORD argument = 0;
     stream.Read(type);
     stream.Read(argument);
     stream.ReadBits((unsigned char*)&offset, 16, true);
@@ -466,15 +469,15 @@ void ClientCheck(RPCParameters* parameters)
                 result = ClientCheckChecksum((void*)((DWORD)info + (WORD)offset), (WORD)length);
         }
         SendClientCheckResponse(0x46, argument, result);
+        return;
     }
-    else if (type == 2)
+    if (type == 2)
     {
         if (g_pGame->GetPlayerPed())
         {
             if (g_pGame->GetPlayerPed()->IsInVehicle() && !g_pGame->GetPlayerPed()->IsPassenger())
             {
-                BYTE* backend = *(BYTE**)((BYTE*)g_pGame->GetPlayerPed() + 0x2a4);
-                BYTE* vehicle = *(BYTE**)(backend + 0x58c);
+                BYTE* vehicle = *(BYTE**)(*(BYTE**)((BYTE*)g_pGame->GetPlayerPed() + 0x2a4) + 0x58c);
                 if (vehicle)
                 {
                     argument = *(DWORD*)(vehicle + 0x40);
@@ -492,8 +495,9 @@ void ClientCheck(RPCParameters* parameters)
             }
         }
         SendClientCheckResponse(2, argument, result);
+        return;
     }
-    else if (type == 0x47)
+    if (type == 0x47)
     {
         if (GameHasModelInfo(argument))
         {
@@ -519,8 +523,9 @@ void ClientCheck(RPCParameters* parameters)
             }
         }
         SendClientCheckResponse(0x47, argument, result);
+        return;
     }
-    else if (type == 5)
+    if (type == 5)
     {
         if (argument < 0x400000 || argument > 0x856e00)
             return;
@@ -539,7 +544,7 @@ void ClientCheck(RPCParameters* parameters)
     }
     else if (type == 0x48)
     {
-        SendClientCheckResponse(0x48, RakNet::GetTime(), 0);
+        SendClientCheckResponse(0x48, (RakNet::GetTime() & 0x0fffffff) | 0x30000000, 0);
     }
 }
 
