@@ -31,8 +31,11 @@ class CActorPool
     DWORD state3e84[1000];
 
 public:
-    // R5 address to verify
-    CActor* Get(WORD id);
+    // 0x00001610
+    CActor* Get(WORD id)
+    {
+        return id < 1000 && active[id] ? actors[id] : 0;
+    }
     // Raw active DWORD, not normalized to bool.
     // 0x00001640
     BOOL DoesExist(WORD id);

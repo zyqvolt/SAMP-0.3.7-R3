@@ -1090,7 +1090,7 @@ void ScrMoveObject(RPCParameters* parameters)
     {
         CObject* object = *(CObject**)(pool + 0xfa4 + id * 4);
         if (object)
-            object->Move(position, speed, rotation);
+            object->Move(position.x, position.y, position.z, speed, rotation.x, rotation.y, rotation.z);
     }
 }
 

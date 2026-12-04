@@ -166,7 +166,7 @@ public:
     void Rotate(float x, float y, float z);
     // Original consumes seven float words.
     // 0x000a9bd0
-    void Move(CVector position, float speed, CVector rotation);
+    void Move(float posX, float posY, float posZ, float speed, float rotX, float rotY, float rotZ);
 };
 #pragma pack(pop)
 STATIC_ASSERT(sizeof(ObjectMaterialTextInfo) == 0xd7);

@@ -225,7 +225,7 @@ void CObject::AttachToObject(CObject* object)
 }
 
 // 0x000a9bd0
-void CObject::Move(CVector position, float speed, CVector rotation)
+void CObject::Move(float posX, float posY, float posZ, float speed, float rotX, float rotY, float rotZ)
 {
     CMatrix matrix;
     GetMatrix(&matrix);
@@ -241,23 +241,23 @@ void CObject::Move(CVector position, float speed, CVector rotation)
     }
     DWORD tick = RakNet::GetTime();
     moveStartTick = tick;
-    targetMatrix.position.x = position.x;
-    targetMatrix.position.y = position.y;
-    targetMatrix.position.z = position.z;
+    targetMatrix.position.x = posX;
+    targetMatrix.position.y = posY;
+    targetMatrix.position.z = posZ;
     moveSpeed = speed;
     motionFlags |= 1;
-    if (rotation.x > g_objectMotionRotationSentinel && rotation.y > g_objectMotionRotationSentinel && rotation.z > g_objectMotionRotationSentinel)
+    if (rotX > g_objectMotionRotationSentinel && rotY > g_objectMotionRotationSentinel && rotZ > g_objectMotionRotationSentinel)
     {
         rotationEnabled = 1;
         float x, y, z;
         GetEulerInverted(&x, &y, &z);
-        targetEuler.x = GameNormalizeAngle(rotation.y);
-        targetEuler.y = GameNormalizeAngle(rotation.x);
-        targetEuler.z = GameNormalizeAngle(rotation.z);
+        targetEuler.x = GameNormalizeAngle(rotY);
+        targetEuler.y = GameNormalizeAngle(rotX);
+        targetEuler.z = GameNormalizeAngle(rotZ);
         angleDelta.x = GetAngleDifference(x, targetEuler.x);
         angleDelta.y = GetAngleDifference(y, targetEuler.y);
         angleDelta.z = GetAngleDifference(z, targetEuler.z);
-        Rotate(rotation.x, rotation.y, rotation.z);
+        Rotate(rotX, rotY, rotZ);
         CMatrix rotated;
         GetMatrix(&rotated);
         GameQuaternionFromMatrix(&rotated, &startQuaternion);

@@ -7,12 +7,6 @@
 
 #include <static_assert.h>
 
-// R5 address to verify
-CActor* CActorPool::Get(WORD id)
-{
-    return id < 1000 && active[id] ? actors[id] : 0;
-}
-
 // 0x00001640
 BOOL CActorPool::DoesExist(WORD id)
 {

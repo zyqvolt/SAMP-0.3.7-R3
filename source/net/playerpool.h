@@ -102,7 +102,16 @@ public:
     WORD Find(void* ped);
     // The original also accepts player ID 1004.
     // 0x000010f0
-    CRemotePlayer* GetPlayer(WORD player);
+    CRemotePlayer* GetPlayer(WORD player)
+    {
+        if (player <= 1004)
+        {
+            BYTE* entry = *(BYTE**)((BYTE*)this + 0x1f8a + player * 4);
+            if (entry)
+                return *(CRemotePlayer**)(entry + 0x10);
+        }
+        return 0;
+    }
     // 0x00001a40
     CLocalPlayer* GetLocalPlayer();
     // Returns the raw slot DWORD, not a normalized bool.

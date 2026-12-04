@@ -259,8 +259,9 @@ apply:
 // 0x00073210
 void CObjectEdit::ApplyObjectChanges(int axis, float difference)
 {
-    float x = 0, y = 0, z = 0;
+    float x, y, z;
     CVector position = {0, 0, 0};
+    CVector delta = {0, 0, 0};
     BYTE* pool = (BYTE*)GetObjectEditPool(GetObjectEditNetGame());
     WORD id = objectId;
     if (id > 1000 || !*(DWORD*)(pool + 4 + id * 4))
@@ -273,24 +274,33 @@ void CObjectEdit::ApplyObjectChanges(int axis, float difference)
     CMatrix matrix;
     memcpy(&matrix, (BYTE*)this + 0xc3, 64);
     position = matrix.position;
-    CVector delta = {0, 0, 0};
-    if (axis >= 0 && axis < 3)
-    {
-        if (editMode == 0)
-        {
-            ((float*)&delta)[axis] = difference;
-            GameTransformPoint(&position, &matrix, &delta);
-            matrix.position = position;
-            CVector noRotation = {-1000.0f, -1000.0f, -1000.0f};
-            object->Move(position, 1.0f, noRotation);
-        }
-        else if (editMode == 1)
-        {
-            float* angle = (float*)(objectRotation + axis * 4);
-            *angle = GameNormalizeAngle(difference * g_objectRotationFactor + *angle);
-            object->SetRotation((CVector*)(objectRotation));
-        }
+#define APPLY_OBJECT_AXIS(axis, component) \
+    if (editMode == 0) \
+    { \
+        delta.component = difference; \
+        GameTransformPoint(&position, &matrix, &delta); \
+        matrix.position = position; \
+        object->Move(position.x, position.y, position.z, 1.0f, -1000.0f, -1000.0f, -1000.0f); \
+    } \
+    else if (editMode == 1) \
+    { \
+        float* angle = (float*)(objectRotation + (axis) * 4); \
+        *angle = GameNormalizeAngle(difference * 10.0f + *angle); \
+        object->SetRotation((CVector*)(objectRotation)); \
     }
+    if (axis == 0)
+    {
+        APPLY_OBJECT_AXIS(0, x)
+    }
+    else if (axis == 1)
+    {
+        APPLY_OBJECT_AXIS(1, y)
+    }
+    else if (axis == 2)
+    {
+        APPLY_OBJECT_AXIS(2, z)
+    }
+#undef APPLY_OBJECT_AXIS
     SendEditEndNotification(2);
     memcpy((BYTE*)this + 0xc3, &matrix, 64);
 }

@@ -326,18 +326,6 @@ DWORD CPlayerPool::GetLocalPing()
     return localPing;
 }
 
-// 0x000010f0
-CRemotePlayer* CPlayerPool::GetPlayer(WORD player)
-{
-    if (player <= 1004)
-    {
-        BYTE* entry = *(BYTE**)((BYTE*)this + 0x1f8a + player * 4);
-        if (entry)
-            return *(CRemotePlayer**)(entry + 0x10);
-    }
-    return 0;
-}
-
 // 0x000010b0
 DWORD CPlayerPool::IsConnected(WORD player)
 {
