@@ -3575,21 +3575,27 @@ const char* CPed::GetBackendShoppingName()
 // 0x000ae380
 void CPed::SetBackendShoppingName(const char* name)
 {
-    if (!m_pGamePed || !GamePoolPedGetAt(m_nHandle))
+    if (!IsPedValid(this))
         return;
-    BYTE* ped = (BYTE*)m_pGamePed;
+    DWORD ped = (DWORD)m_pGamePed;
     if (name && strlen(name))
     {
         if (strlen(name) > 31)
             return;
         memset(g_pedShoppingName, 0, 32);
         strncpy(g_pedShoppingName, name, 32);
-        *(char**)(ped + 0x78c) = g_pedShoppingName;
+        // clang-format off
+        _asm mov eax, ped
+        _asm mov ebx, offset g_pedShoppingName
+        _asm mov [eax+0x78c], ebx
+        // clang-format on
     }
     else
     {
-        // Native clears only the low byte of the field, not the whole pointer.
-        *(BYTE*)(ped + 0x78c) = 0;
+        // clang-format off
+        _asm mov eax, ped
+        _asm mov byte ptr [eax+0x78c], 0
+        // clang-format on
     }
 }
 
