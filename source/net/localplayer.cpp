@@ -917,11 +917,11 @@ DWORD CLocalPlayer::HasDataChanged(const void* previous, const void* current, DW
 void CLocalPlayer::ProcessSurfing()
 {
     void* floor = m_state.ped->GetFloor();
-    WORD vehicleId = 0xffff, objectId = 0xffff;
-    DWORD mode = 0;
     BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
     CVehiclePool* vehicles = *(CVehiclePool**)(pools + 0x0);
     CObjectPool* objects = *(CObjectPool**)(pools + 0xc);
+    WORD vehicleId = 0xffff, objectId = 0xffff;
+    DWORD mode = 0;
     if (floor)
     {
         vehicleId = vehicles->Find(floor);
@@ -989,9 +989,10 @@ void CLocalPlayer::ProcessSurfing()
                 m_state.surfingLocked = 1;
             }
             m_state.surfingContactState = 1;
-            return;
         }
-        goto lost;
+        else
+            m_state.surfingContactState = 0xffffffff;
+        return;
     }
     if (mode == 1)
     {
@@ -1027,9 +1028,6 @@ void CLocalPlayer::ProcessSurfing()
         }
     }
     m_state.surfingContactState = 2;
-    return;
-lost:
-    m_state.surfingContactState = 0xffffffff;
 }
 
 // R5 address to verify
@@ -1203,10 +1201,10 @@ void CLocalPlayer::SendBullet(PedBulletData* data)
     CPed* ped = m_state.ped;
     if (!ped)
         return;
-    BulletSyncData payload;
-    memset(&payload, 0, sizeof(payload));
     BYTE type = 0;
     WORD id = 0xffff;
+    BulletSyncData payload;
+    memset(&payload, 0, sizeof(payload));
     if ((BYTE)ped->GetCurrentWeapon() == 34 && !data->entity)
         return;
     if (data->entity)
@@ -1284,6 +1282,7 @@ void CLocalPlayer::SendBullet(PedBulletData* data)
     stream.Write((const char*)&payload, 40);
     STATIC_ASSERT(HIGH_PRIORITY == 1 && UNRELIABLE_SEQUENCED == 7);
     ((CNetGame*)g_pNetGame)->rakClient->Send(&stream, HIGH_PRIORITY, UNRELIABLE_SEQUENCED, 0);
+
 }
 
 // Shared native surfing work buffers; matrix.position aliases are not new globals.
@@ -1733,88 +1732,57 @@ void CLocalPlayer::ProcessSpectating()
 bool CLocalPlayer::GetCameraTarget(WORD* targets)
 {
     CameraAim* aim = AimStuff::GetInternalAim();
-    CVector origin, end;
     void* entity = 0;
-    BYTE collision[0x2c];
-    // clang-format off
-    // Retain the native overwritten endpoint calculations and output write order.
-    __asm {
-        mov esi,aim
-        fld dword ptr [esi]
-        fadd dword ptr [esi+0ch]
-        fstp dword ptr [origin]
-        fld dword ptr [esi+4]
-        fadd dword ptr [esi+10h]
-        fstp dword ptr [origin+4]
-        fld dword ptr [esi+8]
-        fadd dword ptr [esi+14h]
-        fstp dword ptr [origin+8]
-        fld dword ptr [esi]
-        fmul dword ptr [g_localCameraRayLength]
-        fadd dword ptr [origin]
-        fstp dword ptr [end]
-        fld dword ptr [esi+4]
-        fmul dword ptr [g_localCameraRayLength]
-        fadd dword ptr [origin+4]
-        fstp dword ptr [end+4]
-        fld dword ptr [esi+8]
-        mov edx,targets
-        mov word ptr [edx],0ffffh
-        fmul dword ptr [g_localCameraRayLength]
-        mov word ptr [edx+2],0ffffh
-        mov word ptr [edx+4],0ffffh
-        mov word ptr [edx+6],0ffffh
-        fadd dword ptr [origin+8]
-        fstp dword ptr [end+8]
-    }
-    // clang-format on
-    for (int stage = 0; stage < 3; ++stage)
-    {
-        // clang-format off
-        __asm {
-            mov eax,aim
-            fld dword ptr [eax]
-            fmul dword ptr [g_localCameraRayLength]
-            fadd dword ptr [eax+0ch]
-            fstp dword ptr [end]
-            fld dword ptr [eax+4]
-            fmul dword ptr [g_localCameraRayLength]
-            fadd dword ptr [eax+10h]
-            fstp dword ptr [end+4]
-            fld dword ptr [eax+8]
-            fmul dword ptr [g_localCameraRayLength]
-            fadd dword ptr [eax+14h]
-            fstp dword ptr [end+8]
-        }
-        // clang-format on
-        // Native ignores AL and keeps the same entity/collision storage for all3 calls.
-        GameProcessLineOfSightRaw(&origin, &end, collision, &entity, 1, stage == 2, 0, stage != 0, 0, 0, 0, 0);
-        if (entity)
-            memcpy(&end, collision, 12);
-        CNetGamePools* pools = ((CNetGame*)g_pNetGame)->pools;
-        WORD id;
-        if (stage == 0)
-        {
-            id = pools->objects->FindInRay(40.0f, &origin, &end);
-            if (id != 0xffff)
-                targets[0] = id;
-        }
-        else if (stage == 1)
-        {
-            id = pools->vehicles->FindInRay(40.0f, &origin, &end, 0x3f800000);
-            if (id != 0xffff)
-                targets[1] = id;
-        }
-        else
-        {
-            id = pools->players->FindInRay(20.0f, &origin, &end, 0x3f400000);
-            if (id != 0xffff)
-                targets[2] = id;
-            id = ((CNetGame*)g_pNetGame)->pools->actors->FindInRay(20.0f, &origin, &end, 0.75f);
-            if (id != 0xffff)
-                targets[3] = id;
-        }
-    }
+    CVector end, origin;
+    BYTE collision[0x34];
+
+    origin.x = aim->front.x + aim->source.x;
+    origin.y = aim->front.y + aim->source.y;
+    origin.z = aim->front.z + aim->source.z;
+    end.x = aim->front.x * g_localCameraRayLength + origin.x;
+    end.y = aim->front.y * g_localCameraRayLength + origin.y;
+    end.z = aim->front.z * g_localCameraRayLength + origin.z;
+    targets[0] = 0xffff;
+    targets[1] = 0xffff;
+    targets[2] = 0xffff;
+    targets[3] = 0xffff;
+
+    end.x = aim->front.x * g_localCameraRayLength + aim->source.x;
+    end.y = aim->front.y * g_localCameraRayLength + aim->source.y;
+    end.z = aim->front.z * g_localCameraRayLength + aim->source.z;
+    GameProcessLineOfSightRaw(&origin, &end, collision, &entity, 1, 0, 0, 0, 0, 0, 0, 0);
+    if (entity)
+        memcpy(&end, collision, 12);
+    CObjectPool* objects = ((CNetGame*)g_pNetGame)->pools->objects;
+    WORD id = objects->FindInRay(40.0f, &origin, &end);
+    if (id != 0xffff)
+        targets[0] = id;
+
+    end.x = aim->front.x * g_localCameraRayLength + aim->source.x;
+    end.y = aim->front.y * g_localCameraRayLength + aim->source.y;
+    end.z = aim->front.z * g_localCameraRayLength + aim->source.z;
+    GameProcessLineOfSightRaw(&origin, &end, collision, &entity, 1, 0, 0, 1, 0, 0, 0, 0);
+    if (entity)
+        memcpy(&end, collision, 12);
+    CVehiclePool* vehicles = ((CNetGame*)g_pNetGame)->pools->vehicles;
+    id = vehicles->FindInRay(40.0f, &origin, &end, 0x3f800000);
+    if (id != 0xffff)
+        targets[1] = id;
+
+    end.x = aim->front.x * g_localCameraRayLength + aim->source.x;
+    end.y = aim->front.y * g_localCameraRayLength + aim->source.y;
+    end.z = aim->front.z * g_localCameraRayLength + aim->source.z;
+    GameProcessLineOfSightRaw(&origin, &end, collision, &entity, 1, 1, 0, 1, 0, 0, 0, 0);
+    if (entity)
+        memcpy(&end, collision, 12);
+    CPlayerPool* players = ((CNetGame*)g_pNetGame)->pools->players;
+    id = players->FindInRay(20.0f, &origin, &end, 0x3f400000);
+    if (id != 0xffff)
+        targets[2] = id;
+    CActorPool* actors = ((CNetGame*)g_pNetGame)->pools->actors;
+    id = actors->FindInRay(20.0f, &origin, &end, 0.75f);
+    if (id != 0xffff)
+        targets[3] = id;
     return true;
 }
 
