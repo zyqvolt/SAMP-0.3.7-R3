@@ -1496,13 +1496,15 @@ WORD CLocalPlayer::GetAimedPlayer()
     void* target;
     CPlayerPool* pool;
     if (!ped)
+        goto invalid;
+    if (!(target = ped->GetAimedPed()))
+        goto invalid;
+    if (!(pool = ((CNetGame*)g_pNetGame)->pools->players))
+    {
+invalid:
         return 0xffff;
-    else if (!(target = ped->GetAimedPed()))
-        return 0xffff;
-    else if (!(pool = ((CNetGame*)g_pNetGame)->pools->players))
-        return 0xffff;
-    else
-        return (WORD)pool->Find(target);
+    }
+    return (WORD)pool->Find(target);
 }
 
 // R5 address to verify
@@ -1512,13 +1514,15 @@ WORD CLocalPlayer::GetAimedActor()
     void* target;
     CActorPool* pool;
     if (!ped)
+        goto invalid;
+    if (!(target = ped->GetAimedPed()))
+        goto invalid;
+    if (!(pool = ((CNetGame*)g_pNetGame)->pools->actors))
+    {
+invalid:
         return 0xffff;
-    else if (!(target = ped->GetAimedPed()))
-        return 0xffff;
-    else if (!(pool = ((CNetGame*)g_pNetGame)->pools->actors))
-        return 0xffff;
-    else
-        return (WORD)pool->Find(target);
+    }
+    return (WORD)pool->Find(target);
 }
 
 // 0x00006100

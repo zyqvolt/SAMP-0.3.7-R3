@@ -791,11 +791,13 @@ DWORD CPed::GetBonePosition(int bone, CVector* position)
 {
     void* backend = m_pGamePed;
     // GTA SA virtual addresses: excluded vtable0x00863c40, callee0x005e4280.
-    if (backend && *(DWORD*)backend != 0x863c40)
-        goto callBackend;
-    return 0;
-
-callBackend:
+    if (!backend)
+        goto invalid;
+    else if (*(DWORD*)backend == 0x863c40)
+    {
+invalid:
+        return 0;
+    }
     void* ped = backend;
     DWORD result;
     // clang-format off
@@ -3075,11 +3077,13 @@ DWORD CPed::GetFightingStyle()
 DWORD CPed::GetTransformedBonePosition(DWORD first, DWORD second)
 {
     void* backend = m_pGamePed;
-    if (backend && *(DWORD*)backend != 0x863c40)
-        goto callBackend;
-    return 0;
-
-callBackend:
+    if (!backend)
+        goto invalid;
+    else if (*(DWORD*)backend == 0x863c40)
+    {
+invalid:
+        return 0;
+    }
     void* ped = backend;
     DWORD result;
     // clang-format off

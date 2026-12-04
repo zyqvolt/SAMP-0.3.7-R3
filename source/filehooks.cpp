@@ -203,8 +203,8 @@ BOOL WINAPI Arch_ReadFile(HANDLE file, LPVOID buffer, DWORD requested, LPDWORD r
             if (event)
                 SetEvent(event);
             SetLastError(ERROR_HANDLE_EOF);
+            return TRUE;
         }
-        else
         {
             memcpy(buffer, g_archiveOpenRecords[slot].current, requested);
             g_archiveOpenRecords[slot].current += requested;
