@@ -576,7 +576,7 @@ bool CLocalPlayer::ProcessUnoccupiedSync(WORD id, CVehicle* vehicle)
     return false;
 }
 
-// R5 address to verify
+// 0x0000e420
 void CLocalPlayer::ClearSurfingState()
 {
     m_state.surfingMode = 0;
@@ -1317,12 +1317,14 @@ void CLocalPlayer::ApplySurfingPhysics()
     }
 }
 
+#pragma auto_inline(off)
 // 0x00003710
 void CLocalPlayer::SetSurfingEntity(CEntity* entity, DWORD locked)
 {
     m_state.surfingEntity = entity;
     m_state.surfingLocked = locked;
 }
+#pragma auto_inline(on)
 
 // 0x00003ab0
 DWORD CLocalPlayer::GetInCarSendRate()
