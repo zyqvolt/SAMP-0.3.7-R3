@@ -510,7 +510,7 @@ void CDialog::Close(char response)
     WORD dialogId = (WORD)id;
     char reply[129];
     memset(reply, 0, sizeof(reply));
-    int selection = -1;
+    volatile int selection = -1;
     BYTE length = 0;
     if (type == 2 || type == 4 || type == 5)
     {
@@ -532,8 +532,7 @@ void CDialog::Close(char response)
         RakNet::BitStream stream;
         stream.Write(dialogId);
         stream.Write(response);
-        DWORD selectionBits = selection;
-        stream.WriteBits((const unsigned char*)&selectionBits, 16, true);
+        stream.Write((WORD)selection);
         stream.Write(length);
         if (length)
             stream.Write(reply, length);
