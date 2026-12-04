@@ -726,31 +726,32 @@ void CRemotePlayer::UpdateOnfootXYSpeedAndPosition()
         return;
     CMatrix matrix;
     m_state.ped->GetMatrix(&matrix);
-    BOOL exists = m_state.ped->CEntity::DoesExist();
-    float targetX = m_state.onfootTargetPosition.x;
-    CVector speed;
-    if (exists)
+    if (!m_state.ped->CEntity::DoesExist())
     {
-        m_state.positionInaccuracy.x = FloatOffset(targetX, matrix.position.x);
-        float errorY = FloatOffset(m_state.onfootTargetPosition.y, matrix.position.y);
-        m_state.positionInaccuracy.y = errorY;
-        if (m_state.positionInaccuracy.x <= g_objectTurnVelocityScale && errorY <= g_objectTurnVelocityScale)
-            return;
-        if (!(m_state.positionInaccuracy.x > g_quaternionMatrixTwo || errorY > g_quaternionMatrixTwo))
-        {
-            m_state.ped->GetSpeed(&speed);
-            if (m_state.positionInaccuracy.x > g_objectPoolSecondsPerTick)
-                speed.x += (m_state.onfootTargetPosition.x - matrix.position.x) * g_objectMutationStep;
-            if (m_state.positionInaccuracy.y > g_objectPoolSecondsPerTick)
-                speed.y += (m_state.onfootTargetPosition.y - matrix.position.y) * g_objectMutationStep;
-            m_state.ped->SetSpeed(speed);
-            return;
-        }
-        targetX = m_state.onfootTargetPosition.x;
+        matrix.position.x = m_state.onfootTargetPosition.x;
+        matrix.position.y = m_state.onfootTargetPosition.y;
+        m_state.ped->SetMatrix(matrix);
+        return;
     }
-    matrix.position.x = targetX;
-    matrix.position.y = m_state.onfootTargetPosition.y;
-    m_state.ped->SetMatrix(matrix);
+    m_state.positionInaccuracy.x = FloatOffset(m_state.onfootTargetPosition.x, matrix.position.x);
+    float errorY = FloatOffset(m_state.onfootTargetPosition.y, matrix.position.y);
+    m_state.positionInaccuracy.y = errorY;
+    if (m_state.positionInaccuracy.x <= g_objectTurnVelocityScale && errorY <= g_objectTurnVelocityScale)
+        return;
+    if (m_state.positionInaccuracy.x > g_quaternionMatrixTwo || errorY > g_quaternionMatrixTwo)
+    {
+        matrix.position.x = m_state.onfootTargetPosition.x;
+        matrix.position.y = m_state.onfootTargetPosition.y;
+        m_state.ped->SetMatrix(matrix);
+        return;
+    }
+    CVector speed;
+    m_state.ped->GetSpeed(&speed);
+    if (m_state.positionInaccuracy.x > g_objectPoolSecondsPerTick)
+        speed.x += (m_state.onfootTargetPosition.x - matrix.position.x) * g_objectMutationStep;
+    if (m_state.positionInaccuracy.y > g_objectPoolSecondsPerTick)
+        speed.y += (m_state.onfootTargetPosition.y - matrix.position.y) * g_objectMutationStep;
+    m_state.ped->SetSpeed(speed);
 }
 
 // 0x00015140
