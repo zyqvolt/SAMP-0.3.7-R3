@@ -160,10 +160,8 @@ void CSpawnScreen::OnResetDevice()
             device->SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_POINT);
             device->SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_POINT);
             device->SetSamplerState(0, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
-            IDirect3DStateBlock9** state = &states[0];
-            if (index != 0)
-                state = &states[1];
-            device->EndStateBlock(state);
+            IDirect3DDevice9* d = device;
+            d->EndStateBlock(index == 0 ? &states[0] : &states[1]);
         }
     }
     if (fonts && fonts != g_deviceFonts)

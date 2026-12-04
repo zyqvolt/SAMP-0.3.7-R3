@@ -2556,19 +2556,28 @@ clearObject:
 // Raw quaternion DWORDs from the native animation-frame tables.
 
 // 0x000aebb0
-void* CPed::GetBoneQuaternion(int bone)
+inline void* CPed::GetBoneQuaternion(int bone)
 {
     BYTE* ped = (BYTE*)m_pGamePed;
+    DWORD clumpCheck = 0;
     // GTA SA virtual address: excluded vtable 0x00863c40.
-    if (!ped || *(DWORD*)ped == 0x863c40)
+    if (ped && *(DWORD*)ped != 0x863c40)
+        clumpCheck = *(DWORD*)(ped + 0x18);
+    if (!clumpCheck)
         return 0;
-    void* clump = *(void**)(ped + 0x18);
-    if (!clump)
-        return 0;
+    DWORD clump = clumpCheck;
+    BYTE* hierarchy = 0;
     // GTA SA virtual address: clump animation hierarchy lookup.
-    BYTE* hierarchy = ((BYTE * (__cdecl*)(void*))0x734a40)(clump);
+    DWORD getHierarchy = 0x734a40;
+    // clang-format off
+    _asm push clump
+    _asm mov edx, getHierarchy
+    _asm call edx
+    _asm pop edx
+    _asm mov hierarchy, eax
+    // clang-format on
     BYTE* animation = *(BYTE**)(hierarchy + 0x20);
-    return (void*)((DWORD)animation + 0x4c + *(DWORD*)(animation + 0x24) * (DWORD)bone);
+    return animation + 0x4c + *(DWORD*)(animation + 0x24) * bone;
 }
 
 // 0x000aecb0
@@ -3703,22 +3712,27 @@ void CPed::DrawMappedBoneIds()
 // 0x000af0f0
 void CPed::DrawAnimationFrameIds()
 {
+    int bone = 0;
     if (!g_deviceLabel)
         return;
     CMatrix matrix;
     GetMatrix(&matrix);
     g_deviceLabel->Begin();
-    for (int bone = 0; bone < 30; bone++)
+    do
     {
         BYTE* frame = (BYTE*)GetBoneQuaternion(bone);
-        if (!frame)
-            continue;
-        CVector position;
-        GameTransformPoint(&position, &matrix, (CVector*)(frame + 0x10));
-        char text[256];
-        sprintf(text, g_pedBoneIdFormat, bone);
-        g_deviceLabel->Draw(&position, text, 0xffffffff, 1, 0);
+        if (frame)
+        {
+            CVector position;
+            CVector transformed;
+            GameTransformPoint(&transformed, &matrix, (CVector*)(frame + 0x10));
+            position = transformed;
+            char text[256];
+            sprintf(text, g_pedBoneIdFormat, bone);
+            g_deviceLabel->Draw(&position, text, 0xffffffff, 1, 0);
+        }
     }
+    while (++bone != 30);
     g_deviceLabel->End();
 }
 
