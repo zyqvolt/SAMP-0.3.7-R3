@@ -495,10 +495,11 @@ BOOL CPed::IsOnGround()
 }
 
 // 0x000ac140
-void* CPed::GetCurrentWeaponSlot()
+inline void* CPed::GetCurrentWeaponSlot()
 {
-    BYTE* ped = (BYTE*)m_pGamePed;
-    return ped ? ped + 0x5a0 + ped[0x718] * 0x1c : 0;
+    if (m_pGamePed)
+        return (BYTE*)m_pGamePed + 0x5a0 + ((BYTE*)m_pGamePed)[0x718] * 0x1c;
+    return 0;
 }
 
 // 0x000abc30
@@ -3707,11 +3708,9 @@ BOOL CPed::FireWeapon()
         AimStuff::ApplyPlayerSkills(m_nPlayerNumber);
     }
     g_pedFiringContext = this;
-    BYTE* firingData = 0;
-    if (*(DWORD*)(m_bulletData + 44))
-        firingData = m_bulletData;
+    BYTE* firingData = *(DWORD*)(m_bulletData + 44) ? m_bulletData : 0;
     g_pedFiringData = firingData;
-    CVector muzzle = {0, 0, 0}, origin = {0, 0, 0};
+    CVector origin = {0, 0, 0}, muzzle = {0, 0, 0};
     DWORD weapon;
     if (IsPedValid(this))
     {
@@ -3719,21 +3718,13 @@ BOOL CPed::FireWeapon()
         const BYTE weaponId = (BYTE)weapon;
         if (weaponId == 34)
         {
-            BYTE* ped = (BYTE*)m_pGamePed;
-            if (ped)
-                GameWeaponFireSniper(ped + 0x5a0 + ped[0x718] * 0x1c, ped);
-            else
-                GameWeaponFireSniper(0, ped);
+            GameWeaponFireSniper(GetCurrentWeaponSlot(), m_pGamePed);
             goto restoreAim;
         }
     }
     GetWeaponAimOffsets(0, &origin, &muzzle);
     {
-        BYTE* ped = (BYTE*)m_pGamePed;
-        void* slot = 0;
-        if (ped)
-            slot = ped + 0x5a0 + ped[0x718] * 0x1c;
-        GameWeaponFireInstantHit(slot, ped, &origin, &muzzle, 0, 0, 0, 0, 1);
+        GameWeaponFireInstantHit(GetCurrentWeaponSlot(), m_pGamePed, &origin, &muzzle, 0, 0, 0, 0, 1);
     }
 restoreAim:
     g_pedFiringContext = 0;

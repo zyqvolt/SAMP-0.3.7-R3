@@ -15,7 +15,17 @@ struct LocalOnfootSyncData
     WORD leftRight, upDown, keys;
     CVector position;
     GameQuaternion rotation;
-    BYTE health, armour, weaponAim, specialAction;
+    BYTE health, armour;
+    union
+    {
+        BYTE weaponAim;
+        struct
+        {
+            BYTE weapon : 6;
+            BYTE additionalKey : 2;
+        };
+    };
+    BYTE specialAction;
     CVector speed, surfingOffset;
     WORD surfingVehicle;
     DWORD animation;
@@ -26,7 +36,17 @@ struct LocalIncarSyncData
     GameQuaternion rotation;
     CVector position, speed;
     float health;
-    BYTE pedHealth, armour, weaponAim, siren, landingGear;
+    BYTE pedHealth, armour;
+    union
+    {
+        BYTE weaponAim;
+        struct
+        {
+            BYTE weapon : 6;
+            BYTE additionalKey : 2;
+        };
+    };
+    BYTE siren, landingGear;
     WORD trailer;
     DWORD modelData;
 };
@@ -40,7 +60,16 @@ struct LocalAimSyncData
     BYTE cameraMode;
     BYTE vectors[24];
     float aimZ;
-    BYTE zoomWeapon, aspect;
+    union
+    {
+        BYTE zoomWeapon;
+        struct
+        {
+            BYTE zoom : 6;
+            BYTE weaponState : 2;
+        };
+    };
+    BYTE aspect;
 };
 struct LocalTrailerSyncData
 {
@@ -52,7 +81,26 @@ struct LocalTrailerSyncData
 struct LocalPassengerSyncData
 {
     WORD vehicle;
-    BYTE seatFlags, weaponAim, health, armour;
+    union
+    {
+        BYTE seatFlags;
+        struct
+        {
+            BYTE seat : 6;
+            BYTE driveBy : 1;
+            BYTE cuffed : 1;
+        };
+    };
+    union
+    {
+        BYTE weaponAim;
+        struct
+        {
+            BYTE weapon : 6;
+            BYTE additionalKey : 2;
+        };
+    };
+    BYTE health, armour;
     WORD leftRight, upDown, keys;
     CVector position;
 };

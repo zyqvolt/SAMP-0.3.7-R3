@@ -380,10 +380,8 @@ CModelFileChunk* CTxdFile::ReadChunk(CModelFileStream* input)
     word = 0;
     input->Read(&word, 2);
     chunk->version = (WORD)word;
-    const volatile CModelFileChunk* header = chunk;
-    const DWORD length = header->length;
-    chunk->SetBuffer(input->data + input->position, length);
-    DWORD next = header->length + input->position;
+    chunk->stream.SetBuffer(input->data + input->position, chunk->length);
+    DWORD next = chunk->length + input->position;
     if (next < input->length)
         input->position = next;
     else
@@ -795,10 +793,8 @@ CModelFileChunk* CDffFile::ReadChunk(CModelFileStream* input)
     word = 0;
     input->Read(&word, 2);
     chunk->version = (WORD)word;
-    const volatile CModelFileChunk* header = chunk;
-    const DWORD length = header->length;
-    chunk->SetBuffer(input->data + input->position, length);
-    DWORD next = header->length + input->position;
+    chunk->stream.SetBuffer(input->data + input->position, chunk->length);
+    DWORD next = chunk->length + input->position;
     if (next < input->length)
         input->position = next;
     else
@@ -1237,10 +1233,8 @@ CModelFileChunk* CModelGeometry::ReadChunk(CModelFileStream* input)
     word = 0;
     input->Read(&word, 2);
     chunk->version = (WORD)word;
-    const volatile CModelFileChunk* header = chunk;
-    const DWORD length = header->length;
-    chunk->SetBuffer(input->data + input->position, length);
-    DWORD next = header->length + input->position;
+    chunk->stream.SetBuffer(input->data + input->position, chunk->length);
+    DWORD next = chunk->length + input->position;
     if (next < input->length)
         input->position = next;
     else
@@ -1784,16 +1778,6 @@ DWORD CDffFile::ReadGeometries()
 }
 
 // R5 address to verify
-void CModelFileStream::SetBuffer(BYTE* buffer, DWORD size)
-{
-    data = buffer;
-    length = size;
-    position = 0;
-    ended = 0;
-    owned = 0;
-}
-
-// R5 address to verify
 DWORD CModelFileStream::WriteByte(BYTE value)
 {
     return Write(&value, 1);
@@ -1826,16 +1810,6 @@ CModelFileChunk::CModelFileChunk()
     length = 0;
     build = 0xffff;
     version = 0x1803;
-}
-
-// R5 address to verify
-void CModelFileChunk::SetBuffer(BYTE* buffer, DWORD size)
-{
-    stream.data = buffer;
-    stream.length = size;
-    stream.position = 0;
-    stream.ended = 0;
-    stream.owned = 0;
 }
 
 // R5 address to verify

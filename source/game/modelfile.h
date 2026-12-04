@@ -20,7 +20,14 @@ struct CModelFileStream
     int ReadInt();
 
     // R5 address to verify
-    void SetBuffer(BYTE* buffer, DWORD size);
+    void SetBuffer(BYTE* buffer, DWORD size)
+    {
+        data = buffer;
+        length = size;
+        position = 0;
+        ended = 0;
+        owned = 0;
+    }
     // R5 address to verify
     DWORD WriteByte(BYTE value);
     // R5 address to verify
@@ -103,8 +110,6 @@ struct CModelFileChunk
 {
     // 0x000b9570
     CModelFileChunk();
-    // R5 address to verify
-    void SetBuffer(BYTE* buffer, DWORD size);
     // R5 address to verify
     void UpdateLength();
     DWORD type, length;

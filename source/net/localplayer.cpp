@@ -206,41 +206,35 @@ void CLocalPlayer::SendOnfootData()
 {
     RakNet::BitStream stream;
     WORD leftRight, upDown;
-    WORD keys = GetPed()->GetKeys(&leftRight, &upDown);
-    BYTE aim = GetPed()->GetAim();
+    WORD keys = m_state.ped->GetKeys(&leftRight, &upDown);
+    BYTE aim = m_state.ped->GetAim();
     CMatrix matrix;
     CVector speed;
-    GetPed()->GetMatrix(&matrix);
-    GetPed()->GetSpeed(&speed);
+    m_state.ped->GetMatrix(&matrix);
+    m_state.ped->GetSpeed(&speed);
     LocalOnfootSyncData data;
     data.leftRight = leftRight;
     data.upDown = upDown;
     data.keys = keys;
+    data.additionalKey = aim;
     data.position = matrix.position;
-    data.weaponAim = (BYTE)(aim << 6);
     GameQuaternionFromMatrixComponents(&matrix, &data.rotation);
     GameQuaternionNormalize(&data.rotation);
-    float* current = (float*)&data.rotation;
-    float* previous = (float*)&m_state.onfoot.rotation;
-    int keepPrevious = 1;
-    for (int i = 0; i < 4; ++i)
-    {
-        if (!(FloatOffset(current[i], previous[i]) < g_localQuaternionSyncThreshold))
-        {
-            keepPrevious = 0;
-            break;
-        }
-    }
-    if (keepPrevious)
-        memcpy(&data.rotation, previous, 16);
-    data.health = (BYTE)(LONG)GetPed()->GetHealth();
-    data.armour = (BYTE)(LONG)GetPed()->GetArmour();
-    data.weaponAim |= (BYTE)(GetPed()->GetCurrentWeapon() & 0x3f);
+    if (FloatOffset(data.rotation.w, m_state.onfoot.rotation.w) < g_localQuaternionSyncThreshold &&
+        FloatOffset(data.rotation.x, m_state.onfoot.rotation.x) < g_localQuaternionSyncThreshold &&
+        FloatOffset(data.rotation.y, m_state.onfoot.rotation.y) < g_localQuaternionSyncThreshold &&
+        FloatOffset(data.rotation.z, m_state.onfoot.rotation.z) < g_localQuaternionSyncThreshold)
+        data.rotation = m_state.onfoot.rotation;
+    data.health = (BYTE)(LONG)m_state.ped->GetHealth();
+    data.armour = (BYTE)(LONG)m_state.ped->GetArmour();
+    data.weapon = m_state.ped->GetCurrentWeapon();
     data.specialAction = GetSpecialAction();
     data.speed = speed;
     if (m_state.surfingMode)
     {
-        memcpy(&data.surfingOffset, &m_state.surfingOffset, 12);
+        data.surfingOffset.x = m_state.surfingOffset.x;
+        data.surfingOffset.y = m_state.surfingOffset.y;
+        data.surfingOffset.z = m_state.surfingOffset.z;
         data.surfingVehicle = m_state.surfingId;
     }
     else
@@ -252,8 +246,9 @@ void CLocalPlayer::SendOnfootData()
     }
     data.animation = m_state.animation;
     m_state.animationSent = 1;
-    if (HasDataChanged(&m_state.onfoot, &data, 68))
+    if (GetTickCount() - m_state.lastChangedDataTick > 500 || memcmp(&m_state.onfoot, &data, 68))
     {
+        m_state.lastChangedDataTick = GetTickCount();
         stream.Write((BYTE)207);
         stream.Write((char*)&data, 68);
         ((CNetGame*)g_pNetGame)->rakClient->Send(&stream, HIGH_PRIORITY, UNRELIABLE_SEQUENCED, 1);
@@ -267,19 +262,22 @@ void CLocalPlayer::SendIncarData()
     RakNet::BitStream stream;
     CVehiclePool* vehicles = ((CNetGame*)g_pNetGame)->pools->vehicles;
     WORD leftRight, upDown;
-    WORD keys = GetPed()->GetKeys(&leftRight, &upDown);
-    BYTE aim = GetPed()->GetAim();
-    LocalIncarSyncData data = {0};
-    if (!GetPed())
+    WORD keys = m_state.ped->GetKeys(&leftRight, &upDown);
+    BYTE aim = m_state.ped->GetAim();
+    LocalIncarSyncData data;
+    memset(&data, 0, sizeof(data));
+    if (!m_state.ped)
         return;
-    data.vehicle = vehicles->Find(GetPed()->GetVehicle());
+    data.vehicle = vehicles->Find(m_state.ped->GetVehicle());
     if (data.vehicle == 0xffff)
         return;
     data.leftRight = leftRight;
     data.upDown = upDown;
     data.keys = keys;
-    data.weaponAim = (BYTE)(aim << 6);
-    CVehicle* vehicle = vehicles->Get(data.vehicle);
+    data.additionalKey = aim;
+    if (!vehicles->DoesExist(data.vehicle))
+        return;
+    CVehicle* vehicle = vehicles->m_pObjects[data.vehicle];
     if (!vehicle)
         return;
     CMatrix matrix;
@@ -290,25 +288,17 @@ void CLocalPlayer::SendIncarData()
     GameQuaternionFromMatrixComponents(&matrix, &rotation);
     GameQuaternionNormalize(&rotation);
     data.rotation = rotation;
-    float* current = (float*)&data.rotation;
-    float* previous = (float*)&m_state.incar.rotation;
-    int keepPrevious = 1;
-    for (int i = 0; i < 4; ++i)
-    {
-        if (!(FloatOffset(current[i], previous[i]) < g_localQuaternionSyncThreshold))
-        {
-            keepPrevious = 0;
-            break;
-        }
-    }
-    if (keepPrevious)
-        memcpy(&data.rotation, previous, 16);
+    if (FloatOffset(data.rotation.w, m_state.incar.rotation.w) < g_localQuaternionSyncThreshold &&
+        FloatOffset(data.rotation.x, m_state.incar.rotation.x) < g_localQuaternionSyncThreshold &&
+        FloatOffset(data.rotation.y, m_state.incar.rotation.y) < g_localQuaternionSyncThreshold &&
+        FloatOffset(data.rotation.z, m_state.incar.rotation.z) < g_localQuaternionSyncThreshold)
+        data.rotation = m_state.incar.rotation;
     data.position = matrix.position;
     data.speed = speed;
     data.health = vehicle->GetHealth();
-    data.pedHealth = (BYTE)(LONG)GetPed()->GetHealth();
-    data.armour = (BYTE)(LONG)GetPed()->GetArmour();
-    data.weaponAim |= (BYTE)(GetPed()->GetCurrentWeapon() & 0x3f);
+    data.pedHealth = (BYTE)(LONG)m_state.ped->GetHealth();
+    data.armour = (BYTE)(LONG)m_state.ped->GetArmour();
+    data.weapon = m_state.ped->GetCurrentWeapon();
     data.trailer = 0;
     CVehicle* trailer = vehicle->GetTrailer();
     if (trailer && trailer->m_pGameVehicle && trailer->GetTractor() == vehicle)
@@ -362,26 +352,21 @@ void CLocalPlayer::SendAimData()
     RakNet::BitStream stream;
     CameraAim* aim = GetPed()->GetCameraAim();
     LocalAimSyncData data;
-    if (GetPed()->m_nPlayerNumber)
-        data.cameraMode = AimStuff::GetPlayerCameraMode(GetPed()->m_nPlayerNumber);
-    else
+    CPed* aimPed = GetPed();
+    if (!aimPed->m_nPlayerNumber)
         data.cameraMode = AimStuff::GetCameraMode();
+    else
+        data.cameraMode = AimStuff::GetPlayerCameraMode(aimPed->m_nPlayerNumber);
     memcpy(data.vectors, aim, 24);
     data.aimZ = GetPed()->GetAimZ();
     volatile float zoom = AimStuff::GetCameraExtZoom();
     data.aspect = (BYTE)(int)(AimStuff::GetAspectRatio() * g_localAimAspectScale);
-    data.zoomWeapon = (BYTE)((int)(zoom * g_localAimZoomScale) & 0x3f);
+    data.zoom = (int)(zoom * g_localAimZoomScale);
     DWORD* slot = (DWORD*)GetPed()->GetCurrentWeaponSlot();
-    DWORD weapon;
     if (slot[1] == 2)
-        data.zoomWeapon |= 0xc0;
+        data.weaponState = 3;
     else
-    {
-        weapon = slot[2];
-        if (weapon > 1)
-            weapon = 2;
-        data.zoomWeapon = (data.zoomWeapon & 0x3f) | (BYTE)(weapon << 6);
-    }
+        data.weaponState = (slot[2] > 1) ? 2 : slot[2];
     if (HasDataChanged(&m_state.aim, &data, 31))
     {
         stream.Write((BYTE)203);
@@ -426,27 +411,30 @@ void CLocalPlayer::SendTrailerData(WORD id)
 void CLocalPlayer::SendPassengerData()
 {
     RakNet::BitStream stream;
-    CVehiclePool* vehicles = ((CNetGame*)g_pNetGame)->pools->vehicles;
     WORD leftRight, upDown;
-    WORD keys = GetPed()->GetKeys(&leftRight, &upDown);
-    BYTE aim = GetPed()->GetAim();
-    LocalPassengerSyncData data = {0};
-    data.vehicle = vehicles->Find(GetPed()->GetVehicle());
+    CVehiclePool* vehicles = ((CNetGame*)g_pNetGame)->pools->vehicles;
+    WORD keys = m_state.ped->GetKeys(&leftRight, &upDown);
+    BYTE aim = m_state.ped->GetAim();
+    LocalPassengerSyncData data;
+    memset(&data, 0, sizeof(data));
+    data.vehicle = vehicles->Find(m_state.ped->GetVehicle());
     if (data.vehicle == 0xffff)
         return;
-    data.weaponAim = (BYTE)(aim << 6);
     data.leftRight = leftRight;
     data.upDown = upDown;
     data.keys = keys;
-    data.health = (BYTE)(LONG)GetPed()->GetHealth();
-    data.armour = (BYTE)(LONG)GetPed()->GetArmour();
-    data.seatFlags = (BYTE)(GetPed()->GetVehicleSeatIndex() & 0x3f);
-    if (GetPed()->HasDanceState())
-        data.seatFlags |= 0x80;
-    data.seatFlags |= (BYTE)((*(BYTE*)&m_state.passengerDriveby & 1) << 6);
-    data.weaponAim |= (BYTE)(GetPed()->GetCurrentWeapon() & 0x3f);
+    data.additionalKey = aim;
+    data.health = (BYTE)(LONG)m_state.ped->GetHealth();
+    data.armour = (BYTE)(LONG)m_state.ped->GetArmour();
+    data.seat = m_state.ped->GetVehicleSeatIndex();
+    if (m_state.ped->HasDanceState())
+        data.cuffed = 1;
+    else
+        data.cuffed = 0;
+    data.driveBy = m_state.passengerDriveby;
+    data.weapon = m_state.ped->GetCurrentWeapon();
     CMatrix matrix;
-    GetPed()->GetMatrix(&matrix);
+    m_state.ped->GetMatrix(&matrix);
     data.position = matrix.position;
     if (HasDataChanged(&m_state.passenger, &data, 24))
     {
@@ -455,7 +443,9 @@ void CLocalPlayer::SendPassengerData()
         ((CNetGame*)g_pNetGame)->rakClient->Send(&stream, HIGH_PRIORITY, UNRELIABLE_SEQUENCED, 1);
         memcpy(&m_state.passenger, &data, 24);
     }
-    DWORD delay = m_state.passengerDriveby ? 100 : 1000;
+    DWORD delay = 1000;
+    if (m_state.passengerDriveby)
+        delay = 100;
     if (GetTickCount() - m_state.lastAimSendTick > delay)
     {
         m_state.lastAimSendTick = GetTickCount();
@@ -715,18 +705,18 @@ BOOL CLocalPlayer::Spawn()
     camera->Detach();
     camera->Restore();
     g_pGame->EnableHUD(TRUE);
-    GetPed()->SetControllable(TRUE);
+    m_state.ped->SetControllable(TRUE);
     if (!g_localSkipInitialState)
-        GetPed()->SetInitialState();
+        m_state.ped->SetInitialState();
     else
         g_localSkipInitialState = 0;
     g_pGame->RefreshRenderer(m_state.spawnInfo.position.x, m_state.spawnInfo.position.y);
-    if (GetPed()->HasDanceState())
-        GetPed()->SetDancePoseState(0);
-    GetPed()->SetSpawnInfo(&m_state.spawnInfo.position, m_state.spawnInfo.rotation);
-    GetPed()->SetModelIndex(m_state.spawnInfo.model);
-    GetPed()->ClearWeapons();
-    GetPed()->ResetDamageEntity();
+    if (m_state.ped->HasDanceState())
+        m_state.ped->SetDancePoseState(0);
+    m_state.ped->SetSpawnInfo(&m_state.spawnInfo.position, m_state.spawnInfo.rotation);
+    m_state.ped->SetModelIndex(m_state.spawnInfo.model);
+    m_state.ped->ClearWeapons();
+    m_state.ped->ResetDamageEntity();
     SetSpecialAction(0);
     int weapon = m_state.spawnInfo.weapons[2];
     m_state.surfingMode = 0;
@@ -737,22 +727,21 @@ BOOL CLocalPlayer::Spawn()
     m_state.surfingEntity = 0;
     m_state.surfingLocked = 0;
     if (weapon != -1)
-        GetPed()->GiveWeapon(weapon, m_state.spawnInfo.ammo[2]);
+        m_state.ped->GiveWeapon(weapon, m_state.spawnInfo.ammo[2]);
     weapon = m_state.spawnInfo.weapons[1];
     if (weapon != -1)
-        GetPed()->GiveWeapon(weapon, m_state.spawnInfo.ammo[1]);
+        m_state.ped->GiveWeapon(weapon, m_state.spawnInfo.ammo[1]);
     weapon = m_state.spawnInfo.weapons[0];
     if (weapon != -1)
-        GetPed()->GiveWeapon(weapon, m_state.spawnInfo.ammo[0]);
+        m_state.ped->GiveWeapon(weapon, m_state.spawnInfo.ammo[0]);
     g_pGame->DisableTrainTraffic();
     UnFuck((void*)0x50ac20, 3);
     // GTA SA virtual addresses: native three-byte permanent RET8 patch.
     *(BYTE*)0x50ac20 = 0xc2;
     *(BYTE*)0x50ac21 = 8;
     *(BYTE*)0x50ac22 = 0;
-    CVector position = {m_state.spawnInfo.position.x, m_state.spawnInfo.position.y, m_state.spawnInfo.position.z + g_textDrawHalf};
-    GetPed()->Teleport(position.x, position.y, position.z);
-    GetPed()->SetRotation(m_state.spawnInfo.rotation);
+    m_state.ped->Teleport(m_state.spawnInfo.position.x, m_state.spawnInfo.position.y, m_state.spawnInfo.position.z + 0.5f);
+    m_state.ped->SetRotation(m_state.spawnInfo.rotation);
     m_state.wasted = 0;
     m_state.active = 1;
     m_state.waitingForSpawnReply = 0;
@@ -912,13 +901,16 @@ STATIC_ASSERT(HIGH_PRIORITY == 1 && RELIABLE_ORDERED == 9 && RELIABLE_SEQUENCED 
 DWORD CLocalPlayer::HasDataChanged(const void* previous, const void* current, DWORD length)
 {
     if (GetTickCount() - m_state.lastChangedDataTick > 500)
-        goto changed;
-    if (memcmp(previous, current, length) == 0)
-        return 0;
-
-changed:
-    m_state.lastChangedDataTick = GetTickCount();
-    return 1;
+    {
+        m_state.lastChangedDataTick = GetTickCount();
+        return 1;
+    }
+    if (memcmp(previous, current, length))
+    {
+        m_state.lastChangedDataTick = GetTickCount();
+        return 1;
+    }
+    return 0;
 }
 
 // 0x00003730
@@ -1293,7 +1285,7 @@ void CLocalPlayer::ApplySurfingPhysics()
         memcpy(&g_localSurfPedSpeed.x, &g_localSurfEntitySpeed.x, 8);
         m_state.ped->SetSpeed(g_localSurfPedSpeed);
         m_state.ped->GetTurnSpeed(&g_localSurfPedTurnSpeed);
-        memcpy(&g_localSurfPedTurnSpeed.z, &g_localSurfEntityTurnSpeed.z, 4);
+        g_localSurfPedTurnSpeed.z = g_localSurfEntityTurnSpeed.z;
         m_state.ped->SetTurnSpeed(g_localSurfPedTurnSpeed);
     }
     else
@@ -1365,13 +1357,14 @@ void CLocalPlayer::ProcessHead()
     if (now - m_state.headUpdateTick > 1000)
     {
         CameraAim* aim = AimStuff::GetInternalAim();
-        const float x = aim->front.x * g_remoteHeadDistance + matrix.position.x;
-        const float y = aim->front.y * g_remoteHeadDistance + matrix.position.y;
+        CVector lookAt;
+        lookAt.x = aim->front.x * 20.0f + matrix.position.x;
+        lookAt.y = aim->front.y * 20.0f + matrix.position.y;
+        lookAt.z = aim->front.z * 20.0f + matrix.position.z;
         m_state.headUpdateTick = now;
-        volatile float z = aim->front.z * g_remoteHeadDistance + matrix.position.z;
-        m_state.headDirection.x = x - matrix.position.x;
-        m_state.headDirection.y = y - matrix.position.y;
-        m_state.headDirection.z = z - matrix.position.z;
+        m_state.headDirection.x = lookAt.x - matrix.position.x;
+        m_state.headDirection.y = lookAt.y - matrix.position.y;
+        m_state.headDirection.z = lookAt.z - matrix.position.z;
     }
     if (now - m_state.headTaskTick > 200)
     {
@@ -1490,38 +1483,32 @@ void CLocalPlayer::ProcessPassengerEntry()
 }
 
 // R5 address to verify
-WORD CLocalPlayer::GetAimedPlayer()
+inline WORD CLocalPlayer::GetAimedPlayer()
 {
     CPed* ped = m_state.ped;
-    void* target;
-    CPlayerPool* pool;
     if (!ped)
-        goto invalid;
-    if (!(target = ped->GetAimedPed()))
-        goto invalid;
-    if (!(pool = ((CNetGame*)g_pNetGame)->pools->players))
-    {
-invalid:
         return 0xffff;
-    }
+    void* target = ped->GetAimedPed();
+    if (!target)
+        return 0xffff;
+    CPlayerPool* pool = ((CNetGame*)g_pNetGame)->pools->players;
+    if (!pool)
+        return 0xffff;
     return (WORD)pool->Find(target);
 }
 
 // R5 address to verify
-WORD CLocalPlayer::GetAimedActor()
+inline WORD CLocalPlayer::GetAimedActor()
 {
     CPed* ped = m_state.ped;
-    void* target;
-    CActorPool* pool;
     if (!ped)
-        goto invalid;
-    if (!(target = ped->GetAimedPed()))
-        goto invalid;
-    if (!(pool = ((CNetGame*)g_pNetGame)->pools->actors))
-    {
-invalid:
         return 0xffff;
-    }
+    void* target = ped->GetAimedPed();
+    if (!target)
+        return 0xffff;
+    CActorPool* pool = ((CNetGame*)g_pNetGame)->pools->actors;
+    if (!pool)
+        return 0xffff;
     return (WORD)pool->Find(target);
 }
 
@@ -1596,23 +1583,18 @@ void CLocalPlayer::UpdateWeapons()
     stream.Write(packet);
     stream.Write(m_state.aimedPlayer);
     stream.Write(m_state.aimedActor);
-    BYTE index = 0;
-    volatile DWORD offset = 0;
-    for (; index < 13; ++index, offset += 0x1c)
+    BYTE index;
+    DWORD offset;
+    for (index = 0, offset = 0; index < 13; offset += 0x1c, ++index)
     {
-        BYTE* backend = (BYTE*)m_state.ped->m_pGamePed;
-        BYTE* slot = backend + offset;
+        BYTE* slot = (BYTE*)m_state.ped->m_pGamePed + offset;
         if ((DWORD)m_state.lastWeapons[index] != *(DWORD*)(slot + 0x5a0) || m_state.lastAmmo[index] != *(DWORD*)(slot + 0x5ac))
         {
             m_state.lastWeapons[index] = *(BYTE*)(slot + 0x5a0);
-            backend = (BYTE*)m_state.ped->m_pGamePed;
-            m_state.lastAmmo[index] = *(DWORD*)(backend + offset + 0x5ac);
-            BYTE sentIndex = index;
-            stream.Write(sentIndex);
-            BYTE type = m_state.lastWeapons[index];
-            stream.Write(type);
-            WORD ammo = *(WORD*)&m_state.lastAmmo[index];
-            stream.Write(ammo);
+            m_state.lastAmmo[index] = *(DWORD*)((BYTE*)m_state.ped->m_pGamePed + offset + 0x5ac);
+            stream.Write(index);
+            stream.Write(m_state.lastWeapons[index]);
+            stream.Write((WORD)m_state.lastAmmo[index]);
             changed = true;
         }
     }
