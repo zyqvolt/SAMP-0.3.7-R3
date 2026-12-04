@@ -27,13 +27,6 @@ const float g_modelCollisionVertexInvScale = 0.0078125f;
 extern const float g_textDrawHalf;
 
 // R5 address to verify
-void CModelFileStream::Reset()
-{
-    position = 0;
-    ended = 0;
-}
-
-// R5 address to verify
 BYTE CModelFileStream::HasEnded()
 {
     return ended;
@@ -297,23 +290,9 @@ DWORD CModelFileStream::LoadFile(const char* filename)
 
 // Equivalent native forwarding entry at RVA 0x000b9590; original duplicate identity unknown.
 // R5 address to verify
-DWORD CModelFileStream::WriteDword(DWORD value)
-{
-    return Write(&value, 4);
-}
-
-// R5 address to verify
 DWORD CModelFileStream::WriteWord(WORD value)
 {
     return Write(&value, 2);
-}
-
-// 0x000baa70
-DWORD CModelFileStream::ReadDword()
-{
-    DWORD value = 0;
-    Read(&value, 4);
-    return value;
 }
 
 // 0x000b3aa0
@@ -1806,15 +1785,6 @@ DWORD CModelFileStream::GetLength()
     return length;
 }
 
-// 0x000b9570
-CModelFileChunk::CModelFileChunk()
-{
-    type = 0;
-    length = 0;
-    build = 0xffff;
-    version = 0x1803;
-}
-
 // R5 address to verify
 void CModelFileChunk::UpdateLength()
 {
@@ -1843,28 +1813,6 @@ DWORD CDffFile::AppendChunk(CModelFileChunk* parent, const CModelFileChunk* chil
     parent->stream.Write(child->stream.data, child->stream.length);
     parent->length += child->stream.length + 12;
     return 1;
-}
-
-// 0x000b9e50
-DWORD CDffFile::AppendCollisionFile(const char* filename)
-{
-    CModelFileChunk chunk;
-    if (!root || !extension)
-        return (DWORD)-1;
-    if (!chunk.stream.LoadFile(filename))
-        return (DWORD)-2;
-    chunk.length = chunk.stream.length;
-    chunk.type = 0x253f2ff;
-    return AppendChunk(extension, &chunk);
-}
-
-// 0x000b9a60
-DWORD __stdcall ModelSaveChunk(const CModelFileChunk* chunk, const char* filename)
-{
-    CModelFileStream output;
-    output.Write(chunk, 12);
-    output.Write(chunk->stream.data, chunk->stream.length);
-    return output.SaveFile(filename);
 }
 
 // R5 address to verify
@@ -2002,54 +1950,6 @@ bool CDffFile::RebuildGeometryList()
     }
     geometryList = replacement;
     return true;
-}
-
-// 0x000b9b00
-DWORD CDffFile::SaveFile(const char* filename)
-{
-    CModelFileStream output;
-    if (!root)
-        return 0;
-    root->length = geometryList->length + extension->length + frames->length + structure->length + atomic->length + 60;
-    output.Write(root, 12);
-    structure->length = 12;
-    output.Write(structure, 12);
-    structure->stream.Reset();
-    DWORD value = 0;
-    structure->stream.Read(&value, 4);
-    output.Write(&value, 4);
-    value = 0;
-    output.Write(&value, 4);
-    value = 0;
-    output.Write(&value, 4);
-    output.Write(frames, 12);
-    output.Write(frames->stream.data, frames->stream.length);
-    output.Write(geometryList, 12);
-    output.Write(geometryList->stream.data, geometryList->stream.length);
-    output.Write(atomic, 12);
-    output.Write(atomic->stream.data, atomic->stream.length);
-    output.Write(extension, 12);
-    output.Write(extension->stream.data, extension->stream.length);
-    return output.SaveFile(filename);
-}
-
-// 0x000b9ce0
-DWORD CDffFile::SaveCompressedFile(const char* filename)
-{
-    CModelFileStream output;
-    if (!root)
-        return 0;
-    DWORD value = 0x504d4153;
-    output.Write(&value, 4);
-    BYTE mode = 1;
-    output.Write(&mode, 1);
-    value = root->stream.length;
-    output.Write(&value, 4);
-    root->stream.Compress();
-    value = root->stream.length;
-    output.Write(&value, 4);
-    output.Write(root->stream.data, root->stream.length);
-    return output.SaveFile(filename);
 }
 
 // R5 address to verify

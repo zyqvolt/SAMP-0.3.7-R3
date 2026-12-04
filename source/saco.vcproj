@@ -665,6 +665,9 @@
 				RelativePath="game\modelfile.h">
 			</File>
 			<File
+				RelativePath="game\dffsave.cpp">
+			</File>
+			<File
 				RelativePath="game\object.cpp">
 				<FileConfiguration
 					Name="Release|Win32">

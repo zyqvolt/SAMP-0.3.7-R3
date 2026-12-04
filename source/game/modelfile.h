@@ -98,6 +98,27 @@ inline CModelFileStream::CModelFileStream()
     scratch = 0;
 }
 
+// R5 address to verify
+inline void CModelFileStream::Reset()
+{
+    position = 0;
+    ended = 0;
+}
+
+// R5 address to verify
+inline DWORD CModelFileStream::WriteDword(DWORD value)
+{
+    return Write(&value, 4);
+}
+
+// 0x000baa70
+inline DWORD CModelFileStream::ReadDword()
+{
+    DWORD value = 0;
+    Read(&value, 4);
+    return value;
+}
+
 inline CModelFileStream::~CModelFileStream()
 {
     if (owned && data)
@@ -122,6 +143,15 @@ struct CModelFileChunk
     // R5 address to verify
     DWORD GetLength();
 };
+
+// 0x000b9570
+inline CModelFileChunk::CModelFileChunk()
+{
+    type = 0;
+    length = 0;
+    build = 0xffff;
+    version = 0x1803;
+}
 
 inline CModelFileChunk::~CModelFileChunk()
 {
