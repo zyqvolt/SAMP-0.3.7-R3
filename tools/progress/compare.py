@@ -57,7 +57,7 @@ def load(path):
                     for k in range(4):
                         if r + k < len(code): mask[r + k] = 1
         off += size
-    return dict(base=base, tva=tva, code=code, mask=mask)
+    return dict(base=base, tva=tva, code=code, mask=mask, raw=d, rva2off=rva2off)
 
 
 if capstone:
@@ -180,6 +180,37 @@ for k, (name, obj, ar, size, va, hit) in enumerate(results):
     if 0 <= oo < len(ocode) - size and not any(taken[oo:oo + size]) and masked(orig, oo, size) == masked(built, bo, size):
         taken[oo:oo + size] = b"\1" * size
         results[k] = (name, obj, ar, size, va, orig["tva"] + orig["base"] + oo)
+
+# ---- EH unwind funclets ($L...: e.g. lea ecx, [ebp-x]; jmp dtor) sit between the parent and its thunk.
+# The thunk loads the parent's FuncInfo (mov eax, offset FuncInfo); its unwind map lists every funclet
+# address in state order, so a matched thunk pairs the funclets of both sides entry by entry.
+def unwind_actions(img, thunk_off):
+    code = img["code"]
+    if code[thunk_off] != 0xB8: return None
+    fi = img["rva2off"](struct.unpack_from("<I", code, thunk_off + 1)[0] - img["base"])
+    if fi is None: return None
+    raw = img["raw"]
+    magic, nstates, umap = struct.unpack_from("<III", raw, fi)
+    if magic & 0xFFFFFFF0 != 0x19930520 or not 0 < nstates < 512: return None
+    um = img["rva2off"](umap - img["base"])
+    if um is None: return None
+    return [struct.unpack_from("<iI", raw, um + 8 * i)[1] for i in range(nstates)]
+
+
+by_va = {r[4]: k for k, r in enumerate(results)}
+for k, (name, obj, ar, size, va, hit) in enumerate(list(results)):
+    if hit is None or not name.startswith("__ehhandler$"): continue
+    ba = unwind_actions(built, va - built["base"] - built["tva"])
+    oa = unwind_actions(orig, hit - orig["base"] - orig["tva"])
+    if not ba or not oa or len(ba) != len(oa): continue
+    for b_va, o_va in zip(ba, oa):
+        fk = by_va.get(b_va)
+        if fk is None or not b_va or not o_va or results[fk][5] is not None: continue
+        fsize = results[fk][3]
+        bo, oo = b_va - built["base"] - built["tva"], o_va - orig["base"] - orig["tva"]
+        if 0 <= oo < len(ocode) - fsize and not any(taken[oo:oo + fsize]) and masked(orig, oo, fsize) == masked(built, bo, fsize):
+            taken[oo:oo + fsize] = b"\1" * fsize
+            r = results[fk]; results[fk] = (r[0], r[1], r[2], r[3], r[4], o_va)
 
 # ---- guess the original counterpart of every unmatched function
 # Original function starts: matched starts, IDA sub_ addresses (optional --ida <asm>),
