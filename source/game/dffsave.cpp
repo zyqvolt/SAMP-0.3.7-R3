@@ -19,14 +19,16 @@ DWORD CDffFile::SaveFile(const char* filename)
     CModelFileStream output;
     if (!root)
         return 0;
-    root->length = geometryList->length + extension->length + frames->length + structure->length + atomic->length + 60;
+    DWORD length = geometryList->length + extension->length + frames->length + structure->length;
+    root->length = length + atomic->length + 60;
     output.Write(root, 12);
     structure->length = 12;
     output.Write(structure, 12);
     structure->stream.Reset();
-    DWORD value = 0;
-    structure->stream.Read(&value, 4);
-    output.WriteDword(value);
+    {
+        DWORD value = structure->stream.ReadDword();
+        output.WriteDword(value);
+    }
     output.WriteDword(0);
     output.WriteDword(0);
     output.Write(frames, 12);
