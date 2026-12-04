@@ -54,14 +54,20 @@ __declspec(noinline) DWORD __stdcall GameAnimationKey(const char* name)
 // 0x0009cf00
 void GameInitializeAnimationKeys()
 {
-    for (int i = 0; i < 1812; i++)
+    for (int i = 0; i != 1812; i++)
     {
-        char library[32] = {0}, name[32] = {0};
+        char library[32], name[32];
+        memset(library, 0, sizeof(library));
+        memset(name, 0, sizeof(name));
         char* separator = strchr(g_animationNames[i], ':');
         if (separator)
         {
             strncpy(library, g_animationNames[i], separator - g_animationNames[i]);
-            strcpy(name, separator + 1);
+            const char* from = separator + 1;
+            char* to = name;
+            while ((*to++ = *from++) != 0)
+            {
+            }
             g_animationKeys[i] = GameAnimationKey(name);
         }
     }
@@ -79,7 +85,25 @@ WORD GameFindAnimationByKey(DWORD key)
 // 0x000b4430
 DWORD __stdcall GameGetAnimationGroupKey(int group, int animation)
 {
-    // GTA SA virtual address: lookup returns an opaque association descriptor.
-    BYTE* entry = ((BYTE * (__cdecl*)(int, int))0x4d3a60)(group, animation);
-    return entry ? **(DWORD**)(entry + 0x10) : 0;
+    // GTA SA virtual address: 0x004d3a60, cdecl.
+    BYTE* entry = 0;
+    DWORD result = 0;
+    // clang-format off
+    _asm push animation
+    _asm push group
+    _asm mov edx, 0x4d3a60
+    _asm call edx
+    _asm mov entry, eax
+    _asm pop edx
+    _asm pop edx
+    // clang-format on
+    if (entry)
+    {
+        // clang-format off
+        _asm mov edx, [eax+0x10]
+        _asm mov eax, [edx]
+        _asm mov result, eax
+        // clang-format on
+    }
+    return result;
 }

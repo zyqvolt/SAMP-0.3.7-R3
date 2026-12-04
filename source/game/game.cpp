@@ -1613,8 +1613,19 @@ void __stdcall GameSetModelCollision(int model, void* collision)
 // 0x000b4680
 DWORD __stdcall GameGetModelTxdIndex(int model)
 {
+    DWORD result = 0xffffffffu;
     const BYTE* info = (const BYTE*)GameGetModelInfo(model);
-    return info ? *(const WORD*)(info + 0xa) : 0xffffffffu;
+    if (info)
+    {
+        // Match the backend WORD read and keep the sentinel for a missing model.
+        // clang-format off
+        _asm mov edx, info
+        _asm xor eax, eax
+        _asm mov ax, [edx+0xa]
+        _asm mov result, eax
+        // clang-format on
+    }
+    return result;
 }
 
 // No null check is present in either of the following native entries.

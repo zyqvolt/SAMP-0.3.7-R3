@@ -51,16 +51,26 @@ unsigned long g_clientD3D9ImageSize; // CheckDuplicateD3D9Dlls (legacy)
 // 0x0009d850
 __declspec(noinline) DWORD* GameIntegrityVehicleArray()
 {
-    DWORD* volatile* entries = *(DWORD* volatile**)0xb74494;
-    DWORD* volatile array = *entries;
+    DWORD* array;
+    // clang-format off
+    _asm mov eax, 0xb74494
+    _asm mov edx, [eax]
+    _asm mov eax, [edx]
+    _asm mov array, eax
+    // clang-format on
     return array;
 }
 
 // 0x0009d870
 __declspec(noinline) DWORD* GameIntegrityPedArray()
 {
-    DWORD* volatile* entries = *(DWORD* volatile**)0xb74490;
-    DWORD* volatile array = *entries;
+    DWORD* array;
+    // clang-format off
+    _asm mov eax, 0xb74490
+    _asm mov edx, [eax]
+    _asm mov eax, [edx]
+    _asm mov array, eax
+    // clang-format on
     return array;
 }
 

@@ -219,9 +219,9 @@ ArchiveNameSha1& ArchiveNameSha1::operator<<(BYTE value)
     return *this;
 }
 
-// R5 address to verify
+// 0x00063b20
 DWORD ArchiveNameSha1::CircularShift(int bits, DWORD word)
 {
-    DWORD amount = (DWORD)bits & 31;
-    return (word << amount) | (word >> ((0 - amount) & 31));
+    // VC7 x86 masks each shift count to five bits.
+    return (word >> (32 - bits)) | (word << bits);
 }

@@ -113,28 +113,26 @@ void Commands::DebugCreateVehicle(char* params)
         return;
     }
     int model = atoi(params);
-    if (!g_pGame->IsStarted())
+    if (g_pGame->IsStarted())
     {
-        g_pChat->AddDebugMessage("game not loaded.");
-        return;
-    }
-    g_pGame->RequestModel(model, 2);
-    g_pGame->LoadRequestedModels();
-    CPed* ped = g_pGame->GetPlayerPed();
-    if (!ped)
-    {
+        g_pGame->RequestModel(model, 2);
+        g_pGame->LoadRequestedModels();
+        CPed* ped = g_pGame->GetPlayerPed();
+        if (ped)
+        {
+            CMatrix matrix;
+            ped->GetMatrix(&matrix);
+            char type[9] = {0};
+            sprintf(type, g_debugVehicleTypeFormat, model);
+            g_pGame->CreateVehicle(model, matrix.position.x - g_scoreboardHeaderInset,
+                                  matrix.position.y - g_scoreboardHeaderInset, matrix.position.z + 1.0f,
+                                  0, FALSE)->Add();
+            return;
+        }
         g_pChat->AddDebugMessage("I couldn't find the player actor.");
         return;
     }
-    CMatrix matrix;
-    ped->GetMatrix(&matrix);
-    char type[9] = {0};
-    sprintf(type, g_debugVehicleTypeFormat, model);
-    CVector position = matrix.position;
-    position.z += g_quaternionMatrixOne;
-    position.y -= g_scoreboardHeaderInset;
-    position.x -= g_scoreboardHeaderInset;
-    g_pGame->CreateVehicle(model, position.x, position.y, position.z, 0, FALSE)->Add();
+    g_pChat->AddDebugMessage("game not loaded.");
 }
 
 // 0x00068eb0
