@@ -770,14 +770,20 @@ DWORD CDffFile::LoadCollisionFile(const char* filename)
 // 0x000b9f60
 DWORD CDffFile::VerifyFrameExtension(CModelFileChunk* chunk)
 {
-    CModelFileStream* stream = &chunk->stream;
     while (!chunk->stream.ended)
     {
         DWORD header[3];
-        stream->Read(header, 12);
-        if (header[0] != 0x11e && header[0] == 0x253f2fe && header[1] >= 24)
-            return 0;
-        stream->Skip(header[1]);
+        chunk->stream.Read(header, 12);
+        if (header[0] == 0x11e)
+            chunk->stream.Skip(header[1]);
+        else if (header[0] == 0x253f2fe)
+        {
+            if (header[1] >= 24)
+                return 0;
+            chunk->stream.Skip(header[1]);
+        }
+        else
+            chunk->stream.Skip(header[1]);
     }
     return 1;
 }
