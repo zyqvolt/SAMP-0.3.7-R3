@@ -6842,16 +6842,13 @@ public:
         return s_CandList.bShowWindow;
     }
 
-    static bool ReadingWindowVisible()
-    {
-        return s_bShowReadingWindow;
-    }
+    friend bool ChatImeActive();
 };
 bool ChatImeActive()
 {
     if (InputImeActivityAccess::CandidateWindowVisible())
         return true;
-    if (InputImeActivityAccess::ReadingWindowVisible())
+    if (InputImeActivityAccess::s_bShowReadingWindow)
         return true;
     const DWORD now = GetTickCount();
     if ((LONG)(now - g_inputImeActivityTick) < 300)
