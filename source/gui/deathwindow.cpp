@@ -52,11 +52,13 @@ CDeathWindow::~CDeathWindow()
 }
 
 // 0x00069c20
+#pragma auto_inline(off)
 void CDeathWindow::PushBack()
 {
     for (size_t i = 0; i < 4 * sizeof(DeathWindowEntry); ++i)
         ((BYTE*)entries)[i] = ((BYTE*)(entries + 1))[i];
 }
+#pragma auto_inline(on)
 
 // 0x00069c40
 void CDeathWindow::DrawText(const char* text, RECT rect, DWORD color, int format)
@@ -137,33 +139,18 @@ void CDeathWindow::ResetFonts()
 void CDeathWindow::AddEntry(const char* killer, const char* victim, DWORD killerColor, DWORD victimColor, BYTE weapon)
 {
     PushBack();
-    DeathWindowEntry* entry = entries + 4;
-    entry->weapon = weapon;
-    entry->killerColor = killerColor;
-    entry->victimColor = victimColor;
+    entries[4].weapon = weapon;
+    entries[4].victimColor = victimColor;
+    entries[4].killerColor = killerColor;
     // Native copies are unbounded, and null names clear only their first byte.
     if (killer)
-    {
-        char* out = entry->killer;
-        do
-        {
-            *out++ = *killer;
-        }
-        while (*killer++);
-    }
+        strcpy(entries[4].killer, killer);
     else
-        entry->killer[0] = 0;
+        entries[4].killer[0] = 0;
     if (victim)
-    {
-        char* out = entry->victim;
-        do
-        {
-            *out++ = *victim;
-        }
-        while (*victim++);
-    }
+        strcpy(entries[4].victim, victim);
     else
-        entry->victim[0] = 0;
+        entries[4].victim[0] = 0;
 }
 
 // 0x0006a6b0
