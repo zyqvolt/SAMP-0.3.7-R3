@@ -257,11 +257,8 @@ void CPlayerTags::DrawHealthBar(const CVector* position, float health, float arm
 // 0x0006cda0
 void CPlayerTags::DrawLabel(const CVector* position, const char* text, DWORD color, float distance, BYTE drawStatus, int status)
 {
-    CVector point;
-    memcpy(&point, position, 12);
-    float lift = distance * 0.0475f;
-    point.z += lift;
-    point.z += 0.2f;
+    CVector point = *position;
+    point.z += distance * 0.0475f + 0.2f;
     D3DVIEWPORT9 viewport;
     device->GetViewport(&viewport);
     D3DXMATRIX identity;
@@ -270,10 +267,10 @@ void CPlayerTags::DrawLabel(const CVector* position, const char* text, DWORD col
     D3DXVec3Project(&projected, (D3DXVECTOR3*)&point, &viewport, (D3DXMATRIX*)&g_deviceProjectionMatrix, (D3DXMATRIX*)&g_deviceViewMatrix, &identity);
     if (projected.z > 1.0f)
         return;
-    int x = (int)projected.x;
-    int y = (int)projected.y;
-    RECT badge = {x, y, x, y};
-    RECT rect = {x, y, x, y};
+    RECT badge;
+    RECT rect;
+    rect.left = badge.left = rect.right = badge.right = (int)projected.x;
+    rect.top = badge.top = rect.bottom = badge.bottom = (int)projected.y;
     FontSize size = g_deviceFonts->GetLittleTextScreenSize(text, 0);
     rect.left -= size.cx / 2;
     rect.right += size.cx / 2;

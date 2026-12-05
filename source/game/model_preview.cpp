@@ -260,7 +260,13 @@ void* CModelPreview::RenderObject(int model, DWORD background, const CVector* ro
     void* result = GameRwCreateTexture(raster);
     if (!raster || !result)
         return 0;
-    if (model == 1373 || model == 3118 || model == 3552 || model == 3553)
+    if (model == 1373)
+        model = 18631;
+    else if (model == 3118)
+        model = 18631;
+    else if (model == 3552)
+        model = 18631;
+    else if (model == 3553)
         model = 18631;
     BOOL requested = FALSE;
     if (!g_pGame->IsModelAvailable(model))
@@ -274,7 +280,8 @@ void* CModelPreview::RenderObject(int model, DWORD background, const CVector* ro
     void* object = (void*)GameQueryModelVirtual2c(model);
     if (!object)
         return result;
-    const float distance = (-0.1f - 2.25f * GameGetModelCollisionRadius(model)) * zoom;
+    float r = GameGetModelCollisionRadius(model) * 2.25f;
+    float distance = (-0.1f - r) * zoom;
     CVector centre = {0, 0, 0};
     GameGetModelCollisionCentre(model, &centre);
     void* objectFrame = *(void**)((BYTE*)object + 4);

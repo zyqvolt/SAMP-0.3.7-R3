@@ -899,15 +899,16 @@ void ScrCreateActor(RPCParameters* parameters)
     int rpcBits = parameters->numberOfBitsOfData;
     RakNet::BitStream stream((char*)rpcData, rpcBits / 8 + 1, false);
     CActorPool* pool = ((CNetGame*)g_pNetGame)->pools->actors;
-    if (pool)
+    if (!pool)
+        return;
+    ActorCreateInfo info;
+    memset(&info, 0, sizeof(info));
+    stream.Read((char*)&info, sizeof(info));
+    if (GameIsPedModel(info.model))
     {
-        ActorCreateInfo info = {0};
-        stream.Read((char*)&info, sizeof(info));
-        if (GameIsPedModel(info.model))
-        {
-            pool->Create(&info);
-            (void)pool->Get(info.id);
-        }
+        pool->Create(&info);
+        if (!pool->Get(info.id))
+            return;
     }
 }
 

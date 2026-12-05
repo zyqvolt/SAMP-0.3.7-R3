@@ -1763,9 +1763,12 @@ bool CLocalPlayer::GetCameraTarget(WORD* targets)
     if (id != 0xffff)
         targets[0] = id;
 
-    end.x = aim->front.x * 70.0f + aim->source.x;
-    end.y = aim->front.y * 70.0f + aim->source.y;
-    end.z = aim->front.z * 70.0f + aim->source.z;
+    float fx = aim->front.x * 70.0f;
+    end.x = fx + aim->source.x;
+    float fy = aim->front.y * 70.0f;
+    end.y = fy + aim->source.y;
+    float fz = aim->front.z * 70.0f;
+    end.z = fz + aim->source.z;
     GameProcessLineOfSightRaw(&origin, &end, collision, &entity, 1, 0, 0, 1, 0, 0, 0, 0);
     if (entity)
         memcpy(&end, collision, 12);
@@ -1774,9 +1777,12 @@ bool CLocalPlayer::GetCameraTarget(WORD* targets)
     if (id != 0xffff)
         targets[1] = id;
 
-    end.x = aim->front.x * 70.0f + aim->source.x;
-    end.y = aim->front.y * 70.0f + aim->source.y;
-    end.z = aim->front.z * 70.0f + aim->source.z;
+    fx = aim->front.x * 70.0f;
+    end.x = fx + aim->source.x;
+    fy = aim->front.y * 70.0f;
+    end.y = fy + aim->source.y;
+    fz = aim->front.z * 70.0f;
+    end.z = fz + aim->source.z;
     GameProcessLineOfSightRaw(&origin, &end, collision, &entity, 1, 1, 0, 1, 0, 0, 0, 0);
     if (entity)
         memcpy(&end, collision, 12);

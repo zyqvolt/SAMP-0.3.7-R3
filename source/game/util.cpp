@@ -1894,13 +1894,11 @@ void GameSetCollisionPluginCurrentModel(DWORD value)
 {
     *(DWORD*)0x9689e0 = value;
 }
-// CRT helper consumes and returns ST0, not a C stack argument.
-// 0x000cb570
-extern "C" void __cdecl _CIasin();
-// R5 address to verify
+// 0x000b3a20
 float GameAsin(float value)
 {
-    return asinf(value);
+    float result = (float)asin((double)value);
+    return result;
 }
 
 // Raw GTA backend, sequential position publication and live matrix reloads.
