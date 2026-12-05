@@ -2007,13 +2007,13 @@ void ScrSetPlayerPositionFindZ(RPCParameters* parameters)
     unsigned char* rpcData = parameters->input;
     int rpcBits = parameters->numberOfBitsOfData;
     RakNet::BitStream stream((char*)rpcData, rpcBits / 8 + 1, false);
-    CLocalPlayer* local = ((CNetGame*)g_pNetGame)->pools->players->local;
+    CPlayerPool* players = ((CNetGame*)g_pNetGame)->pools->players;
+    CLocalPlayer* local = players->local;
     CVector position;
     stream.Read(position.x);
     stream.Read(position.y);
     stream.Read(position.z);
-    CGame* game = g_pGame;
-    position.z = game->FindGroundZ(position.x, position.y, position.z) + 1.5f;
+    position.z = g_pGame->FindGroundZ(position.x, position.y, position.z) + 1.5f;
     local->m_state.surfingMode = 0;
     local->SetSurfingEntity(0, 0);
     CPed* ped = local->m_state.ped;
