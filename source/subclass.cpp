@@ -396,7 +396,7 @@ BOOL ClientHandleKeyRelease(unsigned int key)
             g_renderScreenshotRequested = 1;
             return FALSE;
         case VK_F9:
-            *(DWORD*)g_deviceDeathWindow = *(DWORD*)g_deviceDeathWindow == 0;
+            ((CDeathWindow*)g_deviceDeathWindow)->ToggleEnabled();
             return FALSE;
         case VK_PRIOR:
             if (g_pNetGame && g_pChat && !g_pInput->IsActive())
