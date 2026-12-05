@@ -1610,7 +1610,7 @@ BOOL CCustomModels::RequestResource(DWORD index, BYTE type, DWORD hash, DWORD si
     (void)size;
     if (!g_pNetGame)
         return FALSE;
-    if (!*(DWORD*)(g_renderDownloadWindow->nativeState + 0x30))
+    if (!g_renderDownloadWindow->IsVisible())
         g_renderDownloadWindow->Show(MarkResourceRequests());
     RakNet::BitStream stream;
     stream.Write(hash);

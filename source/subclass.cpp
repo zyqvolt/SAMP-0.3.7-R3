@@ -55,7 +55,7 @@ LRESULT CALLBACK ClientWindowProcedure(HWND window, UINT message, WPARAM wparam,
         {
             if (!*(DWORD*)g_deviceScoreboard)
             {
-                if (!*(DWORD*)(g_renderPanel->nativeState + 0x24))
+                if (!g_renderPanel->IsVisible())
                     g_deviceScoreboard->Enable();
             }
             else
@@ -64,7 +64,7 @@ LRESULT CALLBACK ClientWindowProcedure(HWND window, UINT message, WPARAM wparam,
         if (*(DWORD*)g_deviceScoreboard && !g_pGame->IsMenuVisible())
             g_guiScoreboardDialog->MsgProc(window, message, wparam, lparam);
     }
-    if (g_renderSecondDialog && *((BYTE*)g_renderSecondDialog + 0x13) && !g_pGame->IsMenuVisible())
+    if (g_renderSecondDialog && g_renderSecondDialog->GetVisible() && !g_pGame->IsMenuVisible())
         g_renderSecondDialog->MsgProc(window, message, wparam, lparam);
     if (g_renderDialog && g_guiServerDialog && *(DWORD*)(g_renderDialog->nativeState + 0x28) && !*(DWORD*)g_deviceScoreboard && !g_pInput->m_bEnabled &&
         !g_pGame->IsMenuVisible() && g_guiServerDialog->MsgProc(window, message, wparam, lparam))
@@ -103,7 +103,7 @@ LRESULT CALLBACK ClientWindowProcedure(HWND window, UINT message, WPARAM wparam,
             return 0;
         }
     }
-    if (g_renderPanel && g_guiPanelDialog && *(DWORD*)(g_renderPanel->nativeState + 0x24) && !*(DWORD*)g_deviceScoreboard && !g_pInput->m_bEnabled && !g_pGame->IsMenuVisible() &&
+    if (g_renderPanel && g_guiPanelDialog && g_renderPanel->IsVisible() && !*(DWORD*)g_deviceScoreboard && !g_pInput->m_bEnabled && !g_pGame->IsMenuVisible() &&
         g_guiPanelDialog->MsgProc(window, message, wparam, lparam))
         return 0;
     // Native snapshots these five pointers before its message switch.
@@ -123,7 +123,7 @@ LRESULT CALLBACK ClientWindowProcedure(HWND window, UINT message, WPARAM wparam,
                     scoreboard->Close(true);
                 if (g_pInput && g_pInput->m_bEnabled)
                     g_pInput->Close();
-                if (g_renderSecondDialog && *((BYTE*)g_renderSecondDialog + 0x13))
+                if (g_renderSecondDialog && g_renderSecondDialog->GetVisible())
                     g_pGame->SetCursorMode(0, TRUE);
                 g_pGame->ProcessInputEnabling();
                 break;
@@ -137,7 +137,7 @@ LRESULT CALLBACK ClientWindowProcedure(HWND window, UINT message, WPARAM wparam,
             case WM_KEYDOWN:
                 if (wparam == VK_ESCAPE &&
                     ((input && input->m_bEnabled) || (scoreboard && *(DWORD*)scoreboard) || (g_renderDialog && *(DWORD*)(g_renderDialog->nativeState + 0x28)) ||
-                     (g_renderPanel && *(DWORD*)(g_renderPanel->nativeState + 0x24)) || (g_renderSecondDialog && *((BYTE*)g_renderSecondDialog + 0x13)) ||
+                     (g_renderPanel && g_renderPanel->IsVisible()) || (g_renderSecondDialog && g_renderSecondDialog->GetVisible()) ||
                      (edit && *(DWORD*)(edit + 0x80)) || (selection && selection->enabled) || (text && text->enabled)))
                     return 0;
                 break;

@@ -12,6 +12,8 @@ class CRenderPanel
 {
 public:
     BYTE nativeState[0x28];
+    // State DWORD 9: set by Show, cleared by Hide.
+    BOOL IsVisible() { return *(DWORD*)(nativeState + 0x24); }
     // 0x00071660
     CRenderPanel(IDirect3DDevice9* device);
     // 0x000716a0

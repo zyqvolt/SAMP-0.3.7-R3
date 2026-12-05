@@ -43,6 +43,8 @@ public:
     DownloadRecord* GetRecord(DWORD index);
     // R5 address to verify
     int GetFilesCount();
+    // Window state DWORD 12 (cleared by Hide).
+    BOOL IsVisible() { return *(DWORD*)(nativeState + 0x30); }
     // R5 address to verify
     // R5 address to verify
     void TrimRecords();
