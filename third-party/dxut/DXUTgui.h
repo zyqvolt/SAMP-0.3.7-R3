@@ -1214,6 +1214,7 @@ public:
     void SetColumnWidth(int column, int value);
     int GetColumnWidth(int column);
     int GetBorder() { return border; }
+    void SetStyle(DWORD dwStyle) { style = dwStyle; }
     CDXUTListBoxDL(CDXUTDialog* parent);
     virtual ~CDXUTListBoxDL();
     virtual void Render(IDirect3DDevice9* device, float elapsed);

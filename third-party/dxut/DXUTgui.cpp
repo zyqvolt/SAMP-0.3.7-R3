@@ -1055,7 +1055,7 @@ HRESULT CDXUTDialog::AddListBox( int ID, int x, int y, int width, int height, DW
     pListBox->SetID( ID );
     pListBox->SetLocation( x, y );
     pListBox->SetSize( width, height );
-    pListBox->style = dwStyle;
+    pListBox->SetStyle( dwStyle );
 
     return S_OK;
 }

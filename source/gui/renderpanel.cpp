@@ -102,13 +102,13 @@ void CRenderPanel::ProcessControls()
     if (!state[8])
         return;
     int value;
-    value = *(int*)((BYTE*)((CDXUTDialog*)state[8])->GetControl(30, 5) + 0x4d);
+    value = ((CDXUTDialog*)state[8])->GetSlider(30)->GetValue();
     if (value)
         ((CObjectEdit*)g_deviceObjectEdit)->ApplyChanges(0, value * g_objectPoolSecondsPerTick);
-    value = *(int*)((BYTE*)((CDXUTDialog*)state[8])->GetControl(32, 5) + 0x4d);
+    value = ((CDXUTDialog*)state[8])->GetSlider(32)->GetValue();
     if (value)
         ((CObjectEdit*)g_deviceObjectEdit)->ApplyChanges(1, value * g_objectPoolSecondsPerTick);
-    value = *(int*)((BYTE*)((CDXUTDialog*)state[8])->GetControl(34, 5) + 0x4d);
+    value = ((CDXUTDialog*)state[8])->GetSlider(34)->GetValue();
     if (value)
         ((CObjectEdit*)g_deviceObjectEdit)->ApplyChanges(2, value * g_objectPoolSecondsPerTick);
 }
