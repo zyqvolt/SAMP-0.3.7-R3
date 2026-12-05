@@ -2206,28 +2206,12 @@ void CModelCollisionNode::Split(CModelCollisionFile* file)
         right->Split(file);
 }
 
-// R5 address to verify
+// R5 builds no face-group tree: the native body is an unreferenced `return 0`
+// (the CModelCollisionNode helpers above have no R5 counterpart).
+// 0x000b8e60
 DWORD CModelCollisionFile::BuildFaceGroups()
 {
-    CModelCollisionNode root;
-    for (DWORD i = 0; i < *(DWORD*)(nativeState + 0x8c); ++i)
-        root.triangles.Insert((*(ModelCollisionTriangle**)(nativeState + 0x88))[i]);
-    memcpy(&root.bounds.maximum, nativeState + 0x2c, 12);
-    memcpy(&root.bounds.minimum, nativeState + 0x20, 12);
-    root.Split(this);
-    DWORD count = 0;
-    if (root.left)
-    {
-        root.left->CountLeaves(&count);
-        root.right->CountLeaves(&count);
-    }
-    else if (root.triangles.Size() > 0)
-        count = 1;
-    *(void**)(nativeState + 0x98) = calloc(count, 28);
-    *(DWORD*)(nativeState + 0x9c) = 0;
-    *(DWORD*)(nativeState + 0x8c) = 0;
-    root.WriteLeaves(this);
-    return count;
+    return 0;
 }
 
 // 0x000b6ad0
