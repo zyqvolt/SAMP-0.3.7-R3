@@ -371,7 +371,7 @@ int CDialog::PopulateTable(const char* value, SIZE* size, BOOL header)
         }                                                                                                            \
         if (self->width < self->buttonWidth * 2 + 30)                                                                \
             self->width = self->buttonWidth * 2 + 30;                                                                \
-        int listHeight = size.cy + self->list->border * 2;                                                           \
+        int listHeight = size.cy + self->list->GetBorder() * 2;                                                           \
         if (listHeight < 200)                                                                                        \
             listHeight = 200;                                                                                        \
         else if (listHeight > 400)                                                                                   \
@@ -464,7 +464,7 @@ void CDialog::Show(int requestId, int style, const char* caption, const char* va
                 width = 800;
             if (width < buttonWidth * 2 + 30)
                 width = buttonWidth * 2 + 30;
-            int listHeight = size.cy + list->border * 2;
+            int listHeight = size.cy + list->GetBorder() * 2;
             if (listHeight < 200)
                 listHeight = 200;
             else if (listHeight > 400)
