@@ -780,14 +780,16 @@ void __stdcall GameSetModelTxd(int model, int index)
 // 0x000b4730
 void __stdcall GameSetModelField8(int model, WORD value)
 {
-    BYTE* info = (BYTE*)GameGetModelInfo(model);
-    volatile int& modelSlot = model;
-    modelSlot = (int)info;
+    DWORD info = (DWORD)GameGetModelInfo(model);
     if (info)
     {
-        BYTE* target = (BYTE*)modelSlot;
-        volatile WORD& fieldValue = value;
-        *(WORD*)(target + 8) = fieldValue;
+        // clang-format off
+        __asm {
+            mov edx, info
+            mov bx, value
+            mov [edx+8], bx
+        }
+        // clang-format on
     }
 }
 

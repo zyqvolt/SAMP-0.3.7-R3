@@ -160,33 +160,24 @@ __declspec(noinline) void __cdecl AudioStreamSwapNegateYZ(const CVector* input, 
     // clang-format on
 }
 
+#pragma auto_inline(off)
 // 0x00066560
 BOOL CAudioStream::Stop(bool wait)
 {
-    if (initialized)
-    {
-        if (g_audioStreamRadioActive)
-            goto started;
-    }
-    return FALSE;
-
-started:
+    if (!initialized)
+        return FALSE;
+    if (!g_audioStreamRadioActive)
+        return FALSE;
     g_audioStreamStopRequested = 1;
-    if (wait)
+    while (wait && g_audioStreamRadioActive)
     {
-        void(WINAPI * sleep)(DWORD) = Sleep;
-        while (true)
-        {
-            if (*(volatile BYTE*)&g_audioStreamRadioActive)
-                sleep(2);
-            else
-                break;
-        }
+        Sleep(2);
     }
     BASS_StreamFree(g_audioStreamHandle);
     g_audioStreamHandle = 0;
     return TRUE;
 }
+#pragma auto_inline(on)
 
 // 0x000665c0
 void CAudioStream::ReadMetadata()

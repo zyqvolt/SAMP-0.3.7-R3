@@ -434,7 +434,7 @@ CModelFileChunk* CTxdFile::ReadChunk(CModelFileStream* input)
     word = 0;
     input->Read(&word, 2);
     chunk->version = (WORD)word;
-    chunk->stream.SetBuffer(input->data + input->position, chunk->length);
+    chunk->SetBuffer(input->data + input->position, chunk->length);
     DWORD next = chunk->length + input->position;
     if (next < input->length)
         input->position = next;
@@ -856,7 +856,7 @@ CModelFileChunk* CDffFile::ReadChunk(CModelFileStream* input)
     word = 0;
     input->Read(&word, 2);
     chunk->version = (WORD)word;
-    chunk->stream.SetBuffer(input->data + input->position, chunk->length);
+    chunk->SetBuffer(input->data + input->position, chunk->length);
     DWORD next = chunk->length + input->position;
     if (next < input->length)
         input->position = next;
@@ -1040,7 +1040,7 @@ CModelFileChunk* CModelGeometry::ReadChunk(CModelFileStream* input)
     word = 0;
     input->Read(&word, 2);
     chunk->version = (WORD)word;
-    chunk->stream.SetBuffer(input->data + input->position, chunk->length);
+    chunk->SetBuffer(input->data + input->position, chunk->length);
     DWORD next = chunk->length + input->position;
     if (next < input->length)
         input->position = next;

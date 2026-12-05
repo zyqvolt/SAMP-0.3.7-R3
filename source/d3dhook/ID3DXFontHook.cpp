@@ -189,13 +189,6 @@ HRESULT STDMETHODCALLTYPE CFontWrapper::OnResetDevice()
     return font->OnResetDevice();
 }
 
-// inline
-void InitializeFontDrawBuffers()
-{
-    g_fontOriginalText = (char*)calloc(1, 100001);
-    g_fontStrippedText = (char*)calloc(1, 100001);
-}
-
 // R5 address to verify
 void FontAnsiToWide(const char* text, wchar_t* output, int capacity)
 {

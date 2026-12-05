@@ -4960,15 +4960,21 @@ __declspec(naked) void GameHookPatchCustomObjectRenderPath()
     // clang-format on
 }
 
-// R5 address to verify
+// 0x000c3df0
 void ClientInstallRenderStateHook()
 {
-    // GTA SA VA: 0x00c97b24; capture the engine table once, as native does.
-    volatile DWORD hook = (DWORD)ClientRenderStateHook;
-    DWORD** tableSlot = (DWORD**)0xc97b24;
-    DWORD* table = *tableSlot;
-    g_clientPreviousRenderState = table[8];
-    table[8] = hook;
+    // GTA SA VA: 0x00c97b24; native uses an inline asm hook install.
+    DWORD hook = (DWORD)ClientRenderStateHook;
+    // clang-format off
+    __asm {
+        mov ebx, 0xc97b24
+        mov eax, [ebx]
+        mov edx, [eax+0x20]
+        mov g_clientPreviousRenderState, edx
+        mov edx, hook
+        mov [eax+0x20], edx
+    }
+    // clang-format on
 }
 
 // R5 address to verify
