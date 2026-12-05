@@ -1832,30 +1832,31 @@ __declspec(naked) float GameHeadingToRadiansBounded(float heading)
     // clang-format on
 }
 
+// GTA SA pool global: header pointer with the byte map inline at +4 and the capacity at +8.
+struct GamePoolGlobal
+{
+    BYTE* pool;
+    DWORD CountNonzero()
+    {
+        DWORD count = 0;
+        int capacity = *(int*)(pool + 8);
+        for (int index = 0; index < capacity; ++index)
+            if (pool[index + 4] > 0)
+                ++count;
+        return count;
+    }
+};
+
 // R5 address to verify
 DWORD GameCountNonzeroPoolBytesB7449C()
 {
-    // GTA SA virtual address: pool global. Bytes are inline at +4, not indirect.
-    BYTE* pool = *(BYTE**)0xb7449c;
-    int capacity = *(int*)(pool + 8);
-    DWORD count = 0;
-    for (int index = 0; index < capacity; ++index)
-        if (pool[index + 4] > 0)
-            ++count;
-    return count;
+    return ((GamePoolGlobal*)0xb7449c)->CountNonzero();
 }
 
 // R5 address to verify
 DWORD GameCountNonzeroPoolBytesC8800C()
 {
-    // GTA SA virtual address: pool global. Preserve the same raw inline-byte scan.
-    BYTE* pool = *(BYTE**)0xc8800c;
-    int capacity = *(int*)(pool + 8);
-    DWORD count = 0;
-    for (int index = 0; index < capacity; ++index)
-        if (pool[index + 4] > 0)
-            ++count;
-    return count;
+    return ((GamePoolGlobal*)0xc8800c)->CountNonzero();
 }
 
 // R5 address to verify
