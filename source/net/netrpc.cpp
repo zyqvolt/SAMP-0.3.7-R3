@@ -121,6 +121,40 @@ const int g_rpcScrCreateActor = 171;
 // 0x000e5e88
 const int g_rpcScrDestroyActor = 172;
 
+// Not registered with any RPC id in R5 (unreferenced).
+// 0x00011eb0
+void ScrAddCustomModel(RPCParameters* parameters)
+{
+    unsigned char* rpcData = parameters->input;
+    int rpcBits = parameters->numberOfBitsOfData;
+    RakNet::BitStream stream((char*)rpcData, rpcBits / 8 + 1, false);
+    BYTE record[94];
+    memset(record, 0, sizeof(record));
+    DWORD index = 0, count = 0;
+    if (!g_customModels)
+    {
+        g_customModels = new CCustomModels();
+        g_customModels->Initialize();
+    }
+    if (g_customModels)
+    {
+        stream.ReadBits((BYTE*)&index, 32, true);
+        stream.ReadBits((BYTE*)&count, 32, true);
+        stream.ReadBits(record + 0x7, 8, true);
+        stream.ReadBits(record + 0x8, 32, true);
+        stream.ReadBits(record + 0xc, 32, true);
+        stream.ReadBits(record + 0x10, 32, true);
+        stream.ReadBits(record + 0x46, 32, true);
+        stream.ReadBits(record + 0x4a, 32, true);
+        stream.ReadBits(record + 0x4e, 32, true);
+        stream.ReadBits(record + 0x52, 32, true);
+        stream.ReadBits(record + 0x56, 8, true);
+        stream.ReadBits(record + 0x57, 8, true);
+        g_customModels->AddRecord(index, record);
+        g_customModels->SetExpectedRecordCount(count);
+    }
+}
+
 // 0x000120b0
 void ScrCustomModelDownload(RPCParameters* parameters)
 {

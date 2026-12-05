@@ -124,6 +124,7 @@ void ScrDisableRaceCheckpoint(RPCParameters* parameters);
 // 0x0000ecc0
 void UnRegisterRPCs(RakClientInterface* client);
 // 0x000120b0
+void ScrAddCustomModel(RPCParameters* parameters);
 void ScrCustomModelDownload(RPCParameters* parameters);
 // 0x000e5f1c
 extern const int g_rpcScrSetIngameTimer;
