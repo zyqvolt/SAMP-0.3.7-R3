@@ -6,6 +6,7 @@
 #include "game/game.h"
 #include "game/model_preview.h"
 #include "game/util.h"
+#include "main.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -140,24 +141,13 @@ void CTextDraw::DrawText()
         return;
     if (!strlen(data.text))
         return;
-    char* buffer = data.processedText;
-    char* read = (char*)&data;
-    char current;
-    do
-    {
-        current = *read;
-        read[offsetof(TextDrawState, processedText)] = current;
-        ++read;
-    }
-    while (current);
+    strcpy(data.processedText, data.text);
 
-    int height = *(int*)0xc17048;
-    int width = *(int*)0xc17044;
-    float hudY = *(float*)0x859524;
-    float screenH = (float)height;
-    float hudX = *(float*)0x859520;
-    float screenW = (float)width;
-    Font_SetScale(screenW * data.format.letterWidth * hudX, screenH * data.format.letterHeight * hudY * g_textDrawHalf);
+    int width = g_pGame->GetScreenWidth();
+    int height = g_pGame->GetScreenHeight();
+    float hudY = g_pGame->GetHudVertScale();
+    float hudX = g_pGame->GetHudHorizScale();
+    Font_SetScale(hudX * data.format.letterWidth * (float)width, hudY * data.format.letterHeight * (float)height * 0.5f);
     if (data.hovered)
         Font_SetColor(data.hoverColor);
     else
@@ -169,9 +159,9 @@ void CTextDraw::DrawText()
         Font_SetOrientation(0);
     else
         Font_SetOrientation(1);
-    float wrapX = screenW * data.format.lineWidth * hudX;
+    float wrapX = hudX * data.format.lineWidth * (float)width;
     Font_SetLineWidth(wrapX);
-    float wrapY = screenW * data.format.lineHeight * hudX;
+    float wrapY = hudX * data.format.lineHeight * (float)width;
     Font_SetLineHeight(wrapY);
     Font_UseBox(data.format.box, 0);
     Font_UseBoxColor(data.format.boxColor);
@@ -182,34 +172,35 @@ void CTextDraw::DrawText()
     else
         Font_SetShadow(data.format.shadow);
     Font_SetFontStyle(data.format.style);
-    Font_GetTextSubstitutionAddress(buffer, -1, -1, -1, -1, -1, -1, buffer);
+    Font_GetTextSubstitutionAddress(data.processedText, -1, -1, -1, -1, -1, -1, data.processedText);
     if (data.hasKeyCodes)
-        Font_ExpandKeyTokens(buffer);
-    float posY = screenH - (g_textDrawVirtualHeight - data.format.y) * (screenH * hudY);
-    float posX = screenW - (g_textDrawVirtualWidth - data.format.x) * (screenW * hudX);
-    Font_PrintString(posX, posY, buffer);
+        Font_ExpandKeyTokens(data.processedText);
+    float posY = (float)height - (448.0f - data.format.y) * (hudY * (float)height);
+    float posX = (float)width - (640.0f - data.format.x) * (hudX * (float)width);
+    Font_PrintString(posX, posY, data.processedText);
     Font_SetOutline(0);
     if (data.format.alignRight)
     {
         data.selectableRect.left = (int)(posX - (wrapX - posX));
         data.selectableRect.right = (int)posX;
+        data.selectableRect.top = (int)posY;
+        data.selectableRect.bottom = (int)(posY + wrapY);
     }
     else if (data.format.centered)
     {
-        int left = (int)(posX - wrapY * g_textDrawHalf);
+        int left = (int)(posX - wrapY * 0.5f);
         data.selectableRect.left = left;
         data.selectableRect.right = left + (int)wrapY;
+        data.selectableRect.top = (int)posY;
+        data.selectableRect.bottom = (int)(posY + wrapX);
     }
     else
     {
         data.selectableRect.left = (int)posX;
         data.selectableRect.right = (int)((wrapX - posX) + posX);
-    }
-    data.selectableRect.top = (int)posY;
-    if (!data.format.alignRight && data.format.centered)
-        data.selectableRect.bottom = (int)(posY + wrapX);
-    else
+        data.selectableRect.top = (int)posY;
         data.selectableRect.bottom = (int)(posY + wrapY);
+    }
     data.hasSelectableRect = 1;
 }
 

@@ -672,51 +672,45 @@ void CRemotePlayer::UpdateOnfootSpeedAndPosition()
 
     CMatrix matrix;
     CVector speed;
-    float errorZ;
     m_state.ped->GetMatrix(&matrix);
     if (!m_state.ped->CEntity::DoesExist())
     {
         matrix.position.x = m_state.onfootTargetPosition.x;
         matrix.position.y = m_state.onfootTargetPosition.y;
         matrix.position.z = m_state.onfootTargetPosition.z;
-        goto setMatrix;
+        m_state.ped->SetMatrix(matrix);
+        return;
     }
 
     m_state.positionInaccuracy.x = FloatOffset(m_state.onfootTargetPosition.x, matrix.position.x);
     m_state.positionInaccuracy.y = FloatOffset(m_state.onfootTargetPosition.y, matrix.position.y);
-    errorZ = FloatOffset(m_state.onfootTargetPosition.z, matrix.position.z);
-    m_state.positionInaccuracy.z = errorZ;
+    m_state.positionInaccuracy.z = FloatOffset(m_state.onfootTargetPosition.z, matrix.position.z);
 
-    if (m_state.positionInaccuracy.x <= g_localQuaternionSyncThreshold &&
-        m_state.positionInaccuracy.y <= g_localQuaternionSyncThreshold &&
-        errorZ <= g_localQuaternionSyncThreshold)
+    if (m_state.positionInaccuracy.x <= 0.00001f &&
+        m_state.positionInaccuracy.y <= 0.00001f &&
+        m_state.positionInaccuracy.z <= 0.00001f)
         return;
 
-    if (m_state.positionInaccuracy.x > g_quaternionMatrixTwo ||
-        m_state.positionInaccuracy.y > g_quaternionMatrixTwo ||
-        errorZ > g_quaternionMatrixOne)
+    if (m_state.positionInaccuracy.x > 2.0f ||
+        m_state.positionInaccuracy.y > 2.0f ||
+        m_state.positionInaccuracy.z > 1.0f)
     {
         matrix.position.x = m_state.onfootTargetPosition.x;
         matrix.position.y = m_state.onfootTargetPosition.y;
         matrix.position.z = m_state.onfootTargetPosition.z;
-        goto setMatrix;
+        m_state.ped->SetMatrix(matrix);
+        return;
     }
 
-    {
-        m_state.ped->GetSpeed(&speed);
-        const float correction = g_remoteOnfootCorrection;
-        if (m_state.positionInaccuracy.x > g_localQuaternionSyncThreshold)
-            speed.x = (m_state.onfootTargetPosition.x - matrix.position.x) * correction + speed.x;
-        if (m_state.positionInaccuracy.y > g_localQuaternionSyncThreshold)
-            speed.y = (m_state.onfootTargetPosition.y - matrix.position.y) * correction + speed.y;
-        if (m_state.positionInaccuracy.z > g_localQuaternionSyncThreshold)
-            speed.z = (m_state.onfootTargetPosition.z - matrix.position.z) * correction + speed.z;
-        m_state.ped->SetSpeed(speed);
-    }
-    return;
-
-setMatrix:
-    m_state.ped->SetMatrix(matrix);
+    m_state.ped->GetSpeed(&speed);
+    const float correction = g_remoteOnfootCorrection;
+    if (m_state.positionInaccuracy.x > 0.00001f)
+        speed.x = (m_state.onfootTargetPosition.x - matrix.position.x) * correction + speed.x;
+    if (m_state.positionInaccuracy.y > 0.00001f)
+        speed.y = (m_state.onfootTargetPosition.y - matrix.position.y) * correction + speed.y;
+    if (m_state.positionInaccuracy.z > 0.00001f)
+        speed.z = (m_state.onfootTargetPosition.z - matrix.position.z) * correction + speed.z;
+    m_state.ped->SetSpeed(speed);
 }
 
 // R5 address to verify

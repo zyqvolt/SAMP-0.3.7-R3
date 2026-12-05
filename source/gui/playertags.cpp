@@ -259,23 +259,21 @@ void CPlayerTags::DrawLabel(const CVector* position, const char* text, DWORD col
 {
     CVector point;
     memcpy(&point, position, 12);
-    float lift = distance * g_playerTagDistanceHeight;
+    float lift = distance * 0.0475f;
     point.z += lift;
-    point.z += g_chatBubbleHeightLift;
+    point.z += 0.2f;
     D3DVIEWPORT9 viewport;
     device->GetViewport(&viewport);
     D3DXMATRIX identity;
     D3DXMatrixIdentity(&identity);
     D3DXVECTOR3 projected;
     D3DXVec3Project(&projected, (D3DXVECTOR3*)&point, &viewport, (D3DXMATRIX*)&g_deviceProjectionMatrix, (D3DXMATRIX*)&g_deviceViewMatrix, &identity);
-    if (projected.z > g_quaternionMatrixOne)
+    if (projected.z > 1.0f)
         return;
-    RECT badge;
-    badge.left = (int)projected.x;
-    badge.top = (int)projected.y;
-    badge.right = badge.left;
-    badge.bottom = badge.top;
-    RECT rect = badge;
+    int x = (int)projected.x;
+    int y = (int)projected.y;
+    RECT badge = {x, y, x, y};
+    RECT rect = {x, y, x, y};
     FontSize size = g_deviceFonts->GetLittleTextScreenSize(text, 0);
     rect.left -= size.cx / 2;
     rect.right += size.cx / 2;
@@ -295,8 +293,12 @@ void CPlayerTags::DrawLabel(const CVector* position, const char* text, DWORD col
     ID3DXFont* back = *(ID3DXFont**)(window->nativeState + 0x153);
     if (!front || !back)
         return;
-    RECT bounds = {0, 0, 0, 0};
-    back->DrawTextA(0, g_playerTagStatusBack, 1, &bounds, 0x505, 0);
+    RECT bounds;
+    bounds.left = 0;
+    bounds.top = 0;
+    bounds.right = 0;
+    bounds.bottom = 0;
+    back->DrawTextA(0, "C", 1, &bounds, 0x505, 0);
     badge.top += (bounds.bottom - bounds.top) / 2 + 17;
     badge.bottom = badge.top + 2;
     badge.left += -22 - (bounds.right - bounds.left) / 2;

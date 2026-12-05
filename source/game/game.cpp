@@ -320,30 +320,6 @@ DWORD g_gamePreviewPed[488];
 const Scripting::OpcodeInfo g_gameCurrentInteriorCommand = {0x77e, "v"};
 
 // R5 address to verify
-int CGame::GetScreenWidth()
-{
-    return *(int*)0xc17044;
-}
-
-// R5 address to verify
-int CGame::GetScreenHeight()
-{
-    return *(int*)0xc17048;
-}
-
-// R5 address to verify
-float CGame::GetHudVertScale()
-{
-    return *(const float*)0x859524;
-}
-
-// R5 address to verify
-float CGame::GetHudHorizScale()
-{
-    return *(const float*)0x859520;
-}
-
-// R5 address to verify
 int CGame::GetCursorMode()
 {
     return m_nCursorMode;

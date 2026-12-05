@@ -454,10 +454,18 @@ BYTE __stdcall NetIsTimestampedPacket(Packet* packet)
     return packet->data[0] == 40;
 }
 
+static inline void Packet_ModifiedPacket(Packet* packet)
+{
+    (void)packet;
+}
+
 // 0x0000b260
 void CNetGame::UpdateNetwork()
 {
-    for (Packet* packet = rakClient->Receive(); packet; packet = rakClient->Receive())
+    Packet* packet = rakClient->Receive();
+    if (!packet)
+        return;
+    do
     {
         const BYTE* data = packet->data;
         BYTE id = data[0];
@@ -512,6 +520,9 @@ void CNetGame::UpdateNetwork()
                 g_pChat->AddDebugMessage(g_netInvalidPasswordMessage);
                 rakClient->Disconnect(0, 0);
                 break;
+            case 38:
+                Packet_ModifiedPacket(packet);
+                break;
             case 29:
                 g_pChat->AddDebugMessage(g_netNoResponseMessage);
                 gameState = StateWaitingToConnect;
@@ -521,7 +532,9 @@ void CNetGame::UpdateNetwork()
                 break;
         }
         rakClient->DeallocatePacket(packet);
+        packet = rakClient->Receive();
     }
+    while (packet);
 }
 // Source-only wrapper for the two native BitStream<float> instantiations.
 // No fields or virtual interface are added: native ECX remains the base stream.

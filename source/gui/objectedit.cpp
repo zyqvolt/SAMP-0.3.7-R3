@@ -447,11 +447,10 @@ void __cdecl ObjectEditBuildCursorRay(float rayLength, CVector* origin, CVector*
     end->x = inverse._21 * normalized.y + inverse._11 * normalized.x + inverse._31;
     end->y = inverse._22 * normalized.y + inverse._12 * normalized.x + inverse._32;
     end->z = inverse._23 * normalized.y + inverse._13 * normalized.x + inverse._33;
-    float originX = inverse._41;
+    origin->x = inverse._41;
     origin->y = inverse._42;
-    origin->x = originX;
     origin->z = inverse._43;
-    end->x = rayLength * end->x + originX;
+    end->x = rayLength * end->x + origin->x;
     end->y = rayLength * end->y + origin->y;
     end->z = rayLength * end->z + origin->z;
 }

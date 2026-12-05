@@ -14,6 +14,7 @@ BuildingRemovalRecord g_buildingRemovalRecords[1000];
 // 0x0014fd88
 int g_buildingRemovalCount;
 
+#pragma auto_inline(off)
 // 0x0009cff0
 void GameHideObjectEntity(void* entity)
 {
@@ -41,31 +42,27 @@ void GameHideBuildingEntity(void* entity)
             *reinterpret_cast<float*>(matrix + 0x38) -= g_buildingRemovalDrop;
     }
 }
+#pragma auto_inline(on)
 
 // 0x0009d0c0
 void GameRemoveLodBuildings(float x, float y, float z, float radius)
 {
     // GTA SA virtual addresses: count0x00c73f98, inline18-byte records0x00c73fa0.
     const int initialCount = *(int*)0xc73f98;
-    volatile short* record = (volatile short*)0xc73fa4;
-    if (initialCount > 0)
+    short* record = (short*)0xc73fa0;
+    for (int i = 0; i < initialCount; i++)
     {
-        volatile int count = initialCount;
-        do
+        if (GameDistanceBetweenPoints(record[0] * g_buildingLodCoordinateScale, record[1] * g_buildingLodCoordinateScale,
+                                      record[2] * g_buildingLodCoordinateScale, x, y, z) < radius)
         {
-            int pz = record[0], py = record[-1], px = record[-2];
-            if (GameDistanceBetweenPoints(px * g_buildingLodCoordinateScale, py * g_buildingLodCoordinateScale,
-                                          pz * g_buildingLodCoordinateScale, x, y, z) < radius)
-            {
-                record[-2] = 0;
-                record[-1] = 0;
-                record[0] = 0;
-                record[1] = 0;
-                record[2] = 0;
-                record[3] = 0;
-            }
-            record += 9;
-        } while (--count);
+            record[0] = 0;
+            record[1] = 0;
+            record[2] = 0;
+            record[3] = 0;
+            record[4] = 0;
+            record[5] = 0;
+        }
+        record += 9;
     }
 }
 
@@ -74,52 +71,61 @@ void GameRemoveBuildingsInRange(int model, float x, float y, float z, float radi
 {
     BYTE* pool = (BYTE*)GamePoolBuildingGetArray();
     GameRemoveLodBuildings(x, y, z, 500.0f);
-    for (int count = 20000; count; --count, pool += 0x38)
+    for (int i = 0; i < 20000; i++)
     {
-        DWORD vtable = *(DWORD*)pool;
+        BYTE* entity = pool + i * 0x38;
+        DWORD vtable = *(DWORD*)entity;
         // GTA SA virtual address0x00863c40 identifies the skipped backend type.
         if (!vtable || vtable == 0x863c40)
             continue;
-        if ((int)*(WORD*)(pool + 0x22) != model && model != -1)
+        if ((int)*(WORD*)(entity + 0x22) != model && model != -1)
             continue;
-        BYTE* matrix = *(BYTE**)(pool + 0x14);
-        float* point = (float*)(matrix ? matrix + 0x30 : pool + 4);
-        if (GameDistanceBetweenPoints(point[0], point[1], point[2], x, y, z) <= radius)
-        {
-            GameHideBuildingEntity(pool);
-        }
+        BYTE* matrix = *(BYTE**)(entity + 0x14);
+        float dist;
+        if (matrix)
+            dist = GameDistanceBetweenPoints(*(float*)(matrix + 0x30), *(float*)(matrix + 0x34), *(float*)(matrix + 0x38), x, y, z);
+        else
+            dist = GameDistanceBetweenPoints(*(float*)(entity + 4), *(float*)(entity + 8), *(float*)(entity + 12), x, y, z);
+        if (dist <= radius)
+            GameHideBuildingEntity(entity);
     }
     pool = (BYTE*)GamePoolDummyGetArray();
-    for (int count = 4000; count; --count, pool += 0x38)
+    for (int i = 0; i < 4000; i++)
     {
-        DWORD vtable = *(DWORD*)pool;
+        BYTE* entity = pool + i * 0x38;
+        DWORD vtable = *(DWORD*)entity;
         // GTA SA virtual address0x00863c40 identifies the skipped backend type.
         if (!vtable || vtable == 0x863c40)
             continue;
-        if ((int)*(WORD*)(pool + 0x22) != model && model != -1)
+        if ((int)*(WORD*)(entity + 0x22) != model && model != -1)
             continue;
-        BYTE* matrix = *(BYTE**)(pool + 0x14);
-        float* point = (float*)(matrix ? matrix + 0x30 : pool + 4);
-        if (GameDistanceBetweenPoints(point[0], point[1], point[2], x, y, z) <= radius)
-        {
-            GameHideBuildingEntity(pool);
-        }
+        BYTE* matrix = *(BYTE**)(entity + 0x14);
+        float dist;
+        if (matrix)
+            dist = GameDistanceBetweenPoints(*(float*)(matrix + 0x30), *(float*)(matrix + 0x34), *(float*)(matrix + 0x38), x, y, z);
+        else
+            dist = GameDistanceBetweenPoints(*(float*)(entity + 4), *(float*)(entity + 8), *(float*)(entity + 12), x, y, z);
+        if (dist <= radius)
+            GameHideBuildingEntity(entity);
     }
     pool = (BYTE*)GamePoolObjectGetArray();
-    for (int count = 3000; count; --count, pool += 0x19c)
+    for (int i = 0; i < 3000; i++)
     {
-        DWORD vtable = *(DWORD*)pool;
+        BYTE* entity = pool + i * 0x19c;
+        DWORD vtable = *(DWORD*)entity;
         // GTA SA virtual address0x00863c40 identifies the skipped backend type.
         if (!vtable || vtable == 0x863c40)
             continue;
-        if ((int)*(WORD*)(pool + 0x22) != model && model != -1)
+        if ((int)*(WORD*)(entity + 0x22) != model && model != -1)
             continue;
-        BYTE* matrix = *(BYTE**)(pool + 0x14);
-        float* point = (float*)(matrix ? matrix + 0x30 : pool + 4);
-        if (GameDistanceBetweenPoints(point[0], point[1], point[2], x, y, z) <= radius)
-        {
-            GameHideObjectEntity(pool);
-        }
+        BYTE* matrix = *(BYTE**)(entity + 0x14);
+        float dist;
+        if (matrix)
+            dist = GameDistanceBetweenPoints(*(float*)(matrix + 0x30), *(float*)(matrix + 0x34), *(float*)(matrix + 0x38), x, y, z);
+        else
+            dist = GameDistanceBetweenPoints(*(float*)(entity + 4), *(float*)(entity + 8), *(float*)(entity + 12), x, y, z);
+        if (dist <= radius)
+            GameHideObjectEntity(entity);
     }
 }
 
@@ -136,16 +142,6 @@ void GameRemoveBuilding(int model, float x, float y, float z, float radius)
     g_buildingRemovalRecords[count].z = static_cast<volatile float&>(z);
     g_buildingRemovalRecords[count].radius = static_cast<volatile float&>(radius);
     g_buildingRemovalCount = static_cast<int>(static_cast<DWORD>(count) + 1);
-}
-// Native ST0 returns an unspilled x87 result. Order is dz^2 + dy^2 + dx^2;
-// reassociation or a float temporary changes radius-boundary comparisons.
-// 0x000b4970
-float __stdcall GameDistanceBetweenPoints(float x, float y, float z, float otherX, float otherY, float otherZ)
-{
-    const float dx = x - otherX;
-    const float dy = y - otherY;
-    const float dz = z - otherZ;
-    return (float)sqrt(dz * dz + dy * dy + dx * dx);
 }
 
 // 0x0009d050

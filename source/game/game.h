@@ -34,17 +34,29 @@ class CGame
 {
 public:
     // GTA SA VA: 0x00c17044; raw screen-width global, without a device query.
-    // R5 address to verify
-    int GetScreenWidth();
+    // 0x00060d30
+    int GetScreenWidth()
+    {
+        return *(int*)0xc17044;
+    }
     // GTA SA VA: 0x00c17048; same raw signed screen metric as the 0.2x wrapper.
-    // R5 address to verify
-    int GetScreenHeight();
+    // 0x00066460
+    int GetScreenHeight()
+    {
+        return *(int*)0xc17048;
+    }
     // GTA SA VA: 0x00859524; returns the raw HUD vertical scale in ST0.
-    // R5 address to verify
-    float GetHudVertScale();
+    // 0x000b2ad0
+    float GetHudVertScale()
+    {
+        return *(const float*)0x859524;
+    }
     // GTA SA VA: 0x00859520; returns the raw HUD horizontal scale in ST0.
-    // R5 address to verify
-    float GetHudHorizScale();
+    // 0x000b2ae0
+    float GetHudHorizScale()
+    {
+        return *(const float*)0x859520;
+    }
     // R5 address to verify
     int GetCursorMode();
     // Clears the delay only; no immediate cursor/input backend calls.

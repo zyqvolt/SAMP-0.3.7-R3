@@ -1025,15 +1025,11 @@ void ClientDrawLabels()
     CPlayerPool* players = *(CPlayerPool**)(pools + 4);
     g_pGame->GetPlayerPed()->GetMatrix(&g_nametagLocalMatrix);
     int highest = *(int*)((BYTE*)players + 0x2f3a);
-    for (DWORD counter = 0; (int)counter <= highest; counter++)
+    for (int counter = 0; counter <= highest; counter++)
     {
-        WORD id = (WORD)counter;
-        if (id >= 1004 || *(DWORD*)((BYTE*)players + 0x2a + id * 4) != 1)
+        if ((WORD)counter >= 1004 || *(DWORD*)((BYTE*)players + 0x2a + (WORD)counter * 4) != 1)
             continue;
-        BYTE* entry = *(BYTE**)((BYTE*)players + 0x1f8a + id * 4);
-        if (!entry)
-            continue;
-        CRemotePlayer* remote = *(CRemotePlayer**)(entry + 0x10);
+        CRemotePlayer* remote = players->GetPlayer((WORD)counter);
         if (!remote)
             continue;
         BYTE* remoteState = (BYTE*)remote;
@@ -1062,7 +1058,7 @@ void ClientDrawLabels()
                                                 aim->source.y, aim->source.z, 1, 0, 0, 1, 0);
         if (((CNetGame*)g_pNetGame)->settings->nameTagLineOfSight && !visible)
             continue;
-        sprintf(g_nametagName, g_nametagNameFormat, players->GetName(id), (int)counter);
+        sprintf(g_nametagName, g_nametagNameFormat, players->GetName((WORD)counter), counter);
         if (*(DWORD*)(remoteState + 0x10c))
             continue;
         g_devicePlayerTags->DrawLabel(&g_nametagDrawPosition, g_nametagName, remote->GetColorAsARGB(), ped->GetDistanceToCamera(),

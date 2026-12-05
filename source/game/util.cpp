@@ -1666,6 +1666,17 @@ float __stdcall GameDistance2D(float x, float y, float otherX, float otherY)
     return (float)sqrt((y - otherY) * (y - otherY) + (x - otherX) * (x - otherX));
 }
 
+// Native ST0 returns an unspilled x87 result. Order is dz^2 + dy^2 + dx^2;
+// reassociation or a float temporary changes radius-boundary comparisons.
+// 0x000b4970
+float __stdcall GameDistanceBetweenPoints(float x, float y, float z, float otherX, float otherY, float otherZ)
+{
+    const float dx = x - otherX;
+    const float dy = y - otherY;
+    const float dz = z - otherZ;
+    return (float)sqrt(dz * dz + dy * dy + dx * dx);
+}
+
 // dz squared plus dy squared then dx squared.
 // R5 address to verify
 float __stdcall GameSquaredDistance3D(float x, float y, float z, float otherX, float otherY, float otherZ)

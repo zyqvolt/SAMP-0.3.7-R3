@@ -2444,9 +2444,9 @@ HRESULT CDXUTDirectionWidget::OnRender( D3DXCOLOR color, const D3DXMATRIX* pmVie
 {
     m_mView = *pmView;
 
+    D3DXMATRIX mRotate;
     D3DXMATRIX mScale;
     D3DXMATRIX mTrans;
-    D3DXMATRIX mRotate;
     D3DXMATRIXA16 mWorldViewProj;
     HRESULT hr;
 
@@ -2457,7 +2457,7 @@ HRESULT CDXUTDirectionWidget::OnRender( D3DXCOLOR color, const D3DXMATRIX* pmVie
     D3DXVec3Normalize( &vEyePt, pEyePt );
 
     // Rotate arrow model to point towards origin
-    D3DXMATRIX mRotateB, mRotateA;
+    D3DXMATRIX mRotateA, mRotateB;
     D3DXVECTOR3 vAt = D3DXVECTOR3(0,0,0);
     D3DXVECTOR3 vUp = D3DXVECTOR3(0,1,0);
     D3DXMatrixRotationX( &mRotateB, D3DX_PI );
@@ -2465,10 +2465,9 @@ HRESULT CDXUTDirectionWidget::OnRender( D3DXCOLOR color, const D3DXMATRIX* pmVie
     D3DXMatrixInverse( &mRotateA, NULL, &mRotateA );
     mRotate = mRotateB * mRotateA;
 
-    D3DXVECTOR3 vL = m_vCurrentDir * m_fRadius;
+    D3DXVECTOR3 vL = m_vCurrentDir * m_fRadius * 1.0f;
     D3DXMatrixTranslation( &mTrans, vL.x, vL.y, vL.z );
-    float scale = m_fRadius * 0.2f;
-    D3DXMatrixScaling( &mScale, scale, scale, scale );
+    D3DXMatrixScaling( &mScale, m_fRadius*0.2f, m_fRadius*0.2f, m_fRadius*0.2f );
 
     D3DXMATRIX mWorld = mRotate * mScale * mTrans;
     mWorldViewProj = mWorld * (m_mView) * (*pmProj);
