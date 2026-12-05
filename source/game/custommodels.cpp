@@ -988,17 +988,18 @@ void __cdecl CustomModelDownloadThread(void* argument)
 // 0x0000c010
 bool CCustomModels::StartWorkers()
 {
-    for (int i = 0; i < 6; ++i)
+    int i = 0;
+    CustomModelWorker* worker = (CustomModelWorker*)(nativeState + 0x1345);
+    for (; i < 6; ++i, ++worker)
     {
-        CustomModelWorker* worker = (CustomModelWorker*)(nativeState + 0x1345 + i * 0x230);
         if (worker->enabled)
             continue;
         worker->thread = (DWORD)_beginthread(CustomModelDownloadThread, 0, worker);
         if (worker->thread == 0xffffffff)
         {
-            worker->enabled = 0;
-            worker->failed = 1;
-            worker->result = 0xffffffff;
+            nativeState[i * 0x230 + 0x134b] = 0;
+            nativeState[i * 0x230 + 0x1452] = 1;
+            *(DWORD*)&nativeState[i * 0x230 + 0x1453] = 0xffffffff;
             return false;
         }
         worker->id = i + 1;
@@ -1034,11 +1035,10 @@ void CCustomModels::QueueUrl(CustomModelDownload* download, const char* url)
     return;
 
 enqueue:
-    DWORD offset = i * sizeof(CustomModelWorker);
-    *(CustomModelDownload*)(nativeState + offset + 0x1457) = *download;
-    strncpy((char*)nativeState + offset + 0x1351, url, 256);
-    nativeState[offset + 0x1349] = 1;
-    nativeState[offset + 0x134a] = 0;
+    *(CustomModelDownload*)&nativeState[i * 0x230 + 0x1457] = *download;
+    strncpy((char*)&nativeState[i * 0x230 + 0x1351], url, 256);
+    nativeState[i * 0x230 + 0x1349] = 1;
+    nativeState[i * 0x230 + 0x134a] = 0;
 }
 
 // 0x0000d650
