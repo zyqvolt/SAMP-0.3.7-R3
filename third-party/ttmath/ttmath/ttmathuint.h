@@ -975,6 +975,43 @@ public:
 		the first version of the multiplication algorithm
 	*/
 
+#ifdef TTMATH_R5_RELEASE
+public:
+
+	/*!
+		multiplication: this = this * ss2
+
+		it returns carry if it has been
+	*/
+	uint Mul1(const UInt<value_size> & ss2)
+	{
+	TTMATH_R5_REFERENCE_ASSERT(ss2, 972)
+
+	UInt<value_size> ss1( *this );
+	SetZero();	
+
+		for(uint i=0; i < value_size*TTMATH_BITS_PER_UINT ; ++i)
+		{
+			if( Add(*this) )
+			{
+				TTMATH_LOGC("UInt::Mul1", 1)
+				return 1;
+			}
+
+			if( ss1.Rcl(1) )
+				if( Add(ss2) )
+				{
+					TTMATH_LOGC("UInt::Mul1", 1)
+					return 1;
+				}
+		}
+
+		TTMATH_LOGC("UInt::Mul1", 0)
+
+	return 0;
+	}
+
+#else
 private:
 
 	/*!
@@ -1029,6 +1066,7 @@ public:
 			return Mul1Ref(ss2);
 		}
 	}
+#endif
 
 	
 	/*!
@@ -3358,6 +3396,34 @@ public:
 	/*!	
 		this method converts the value to a string with a base equal 'b'
 	*/
+#ifdef TTMATH_R5_RELEASE
+	void ToString(std::string & result, uint b = 10) const
+	{
+	UInt<value_size> temp(*this);
+	uint wr;
+
+		result.clear();
+
+		if( b<2 || b>16 )
+			return;
+
+		do
+		{
+			temp.DivInt(b, &wr);
+			result.insert(result.begin(), static_cast<char>(Misc::DigitToChar(wr)));
+		}
+		while( !temp.IsZero() );
+	}
+
+
+	std::string ToString(uint b = 10) const
+	{
+		std::string result;
+		ToString(result, b);
+	
+	return result;
+	}
+#else
 	void ToString(std::string & result, uint b = 10) const
 	{
 		return ToStringBase(result, b);
@@ -3371,6 +3437,7 @@ public:
 	
 	return result;
 	}
+#endif
 
 
 #ifndef TTMATH_DONT_USE_WCHAR
@@ -4166,8 +4233,8 @@ public:
 
 #ifdef TTMATH_R5_RELEASE
 	void Mul2Big(const UInt<0> &, UInt<0> &) {}
-	void SetZero() {}
-	uint AddTwoInts(uint, uint, uint) { return 0; }
+	void SetZero() { TTMATH_R5_ASSERT(false, 3508) };
+	uint AddTwoInts(uint, uint, uint) { TTMATH_R5_ASSERT(false, 3509) return 0; };
 #else
 	void Mul2Big(const UInt<0> &, UInt<0> &) { TTMATH_ASSERT(false) };
 	void SetZero() { TTMATH_ASSERT(false) };

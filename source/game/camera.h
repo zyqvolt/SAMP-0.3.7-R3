@@ -17,9 +17,6 @@ public:
         m_pMatrix = (CMatrix*)0xb6f99c;
         m_pAttachedTo = 0;
     }
-    // Provisional external binding; standalone native destructor identity unverified.
-    // 0x0009ff70
-    ~CCamera();
     // 0x0009d440
     void Fade(BOOL in);
     // 0x0009d460

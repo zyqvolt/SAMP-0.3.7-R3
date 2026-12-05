@@ -4,14 +4,6 @@
 
 #include <math.h>
 #include <string.h>
-// Provisional SAMP-API attribution: this entry also fits CAudio initialization.
-// No native references establish its class/lifecycle role; keep it unverified.
-// 0x0009ff70
-CCamera::~CCamera()
-{
-    m_pAttachedTo = 0;
-    *(BYTE*)&m_pMatrix = 0;
-}
 
 // 0x0009d440
 void CCamera::Fade(BOOL in)
