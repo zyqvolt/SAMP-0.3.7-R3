@@ -1319,15 +1319,10 @@ void ScrSetVehiclePosition(RPCParameters* parameters)
     stream.Read(z);
     if (g_pNetGame)
     {
-        CVehiclePool* pool = ((CNetGame*)g_pNetGame)->pools->vehicles;
-        if (pool && id < 2000)
+        if (((CNetGame*)g_pNetGame)->GetVehiclePool() && ((CNetGame*)g_pNetGame)->GetVehiclePool()->DoesExist(id))
         {
-            const BOOL active = pool->m_bNotEmpty[id];
-            if (active)
-            {
-                CVehicle* vehicle = active ? pool->m_pObjects[id] : 0;
-                vehicle->Teleport(x, y, z);
-            }
+            CVehicle* vehicle = (id < 2000 && ((CNetGame*)g_pNetGame)->GetVehiclePool()->m_bNotEmpty[id]) ? ((CNetGame*)g_pNetGame)->GetVehiclePool()->m_pObjects[id] : 0;
+            vehicle->Teleport(x, y, z);
         }
     }
 }
