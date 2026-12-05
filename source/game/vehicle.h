@@ -64,6 +64,8 @@ public:
     void ProcessMarkers();
     // 0x000b7c90
     CVehicle* GetTrailer();
+    // Cached SA-MP link, unlike GetTrailer() which queries the game vehicle.
+    CVehicle* GetAttachedTrailer() { return m_pTrailer; }
     // 0x000b7cf0
     CVehicle* GetTractor();
     // 0x000b7ee0

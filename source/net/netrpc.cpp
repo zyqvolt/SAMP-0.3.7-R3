@@ -444,7 +444,7 @@ void ScrWorldVehicleRemove(RPCParameters* parameters)
     {
         if (vehicles->DoesExist(other) && other != id)
         {
-            if (VPOOL_GET(vehicles, other)->m_pTrailer == vehicle)
+            if (VPOOL_GET(vehicles, other)->GetAttachedTrailer() == vehicle)
             {
                 VPOOL_GET(vehicles, other)->DetachTrailer();
                 VPOOL_GET(vehicles, other)->SetTrailer(0);
