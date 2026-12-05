@@ -3608,13 +3608,6 @@ const char* CDXUTEditBox::GetText()
 {
     return InputWideToAnsi(m_Buffer.GetBuffer());
 }
-void CDXUTEditBox::SetPasswordMode(bool enabled)
-{
-    m_nativeFlag126 = enabled;
-    m_Buffer.m_nativeMaskText = enabled;
-}
-
-
 //--------------------------------------------------------------------------------------
 HRESULT CDXUTEditBox::GetTextCopy( LPWSTR strDest, UINT bufferCount )
 {

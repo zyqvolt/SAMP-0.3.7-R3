@@ -820,6 +820,7 @@ public:
     WCHAR& operator[]( int n );
     DXUTFontNode* GetFontNode() { return m_pFontNode; }
     void SetFontNode( DXUTFontNode *pFontNode ) { m_pFontNode = pFontNode; }
+    void SetMaskText( bool bMask ) { m_nativeMaskText = bMask; }
     void Clear();
 
 
@@ -901,7 +902,7 @@ public:
     void SetText(const char* text, bool bSelected = false);
     const char* GetText();
     // Updates both native mask flags, without invalidating cached analysis.
-    void SetPasswordMode(bool enabled);
+    void SetPasswordMode(bool enabled) { m_nativeFlag126 = enabled; m_Buffer.SetMaskText(enabled); }
     int GetTextLength() { return m_Buffer.GetTextSize(); }  // Returns text length in chars excluding NULL.
     HRESULT GetTextCopy( LPWSTR strDest, UINT bufferCount );
     void ClearText();
