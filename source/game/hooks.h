@@ -215,6 +215,7 @@ void GameHookOverrideVehicleSiren();
 void GameHookOverrideVehicleAudioState();
 // R5 address to verify
 void GameHookOverrideVerticalLineCollisionFlags();
+void GameInitialisePools();
 // 0x000a6040
 void GameInstallHook(DWORD address, DWORD function, DWORD storage, const BYTE* jumpCode, int size);
 // 0x000a60f0

@@ -1097,6 +1097,18 @@ __declspec(naked) void GameHookOverrideVerticalLineCollisionFlags()
     // clang-format on
 }
 
+// Unreferenced in R5 (kept by /OPT:NOREF). GTA SA virtual address: CPools::Initialise 550F10.
+// 0x000a5ff0
+void GameInitialisePools()
+{
+    // clang-format off
+    __asm {
+        mov edx,0x550f10
+        call edx
+    }
+    // clang-format on
+}
+
 // The comparison and repeated division retain x87 precision until the final
 // float store. A rounded float ratio changes the native 16:10 boundary.
 // 0x000a2400

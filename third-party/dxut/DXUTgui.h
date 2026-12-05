@@ -194,6 +194,7 @@ public:
     void EnableCaption( bool bEnable ) { m_bCaption = bEnable; }
     int GetCaptionHeight() const { return m_nCaptionHeight; }
     void SetCaptionHeight( int nHeight ) { m_nCaptionHeight = nHeight; }
+    void SetCaptionText( const char * text ) { strcpy( m_wszCaption, text ); }
     void SetCaptionText( const WCHAR * text ) {
         m_wszCaption[0] = 0;
         WideCharToMultiByte(CP_ACP, 0, text, -1, m_wszCaption, 256, 0, 0);
