@@ -5230,20 +5230,14 @@ void GameRunPedControlBackend()
             g_hookFaultPlayerPool = ((CNetGame*)g_pNetGame)->pools->players;
             if (g_hookFaultPlayerPool)
             {
-                WORD id = g_hookFaultPlayerPool->Find((void*)g_hookCameraPed);
-                g_hookFaultPlayerId = id;
-                if (id != 0xffff)
+                g_hookFaultPlayerId = g_hookFaultPlayerPool->Find((void*)g_hookCameraPed);
+                if (g_hookFaultPlayerId != 0xffff)
                 {
-                    unsigned int lookupId = 0;
-                    *(WORD*)&lookupId = id;
-                    g_hookFaultRemotePlayer = g_hookFaultPlayerPool->GetPlayer((WORD)lookupId);
+                    g_hookFaultRemotePlayer = g_hookFaultPlayerPool->GetPlayer(g_hookFaultPlayerId);
                     if (g_hookFaultRemotePlayer)
-                    {
                         g_hookFaultRemotePlayer->Remove();
-                        id = g_hookFaultPlayerId;
-                    }
                     if (g_pChat)
-                        g_pChat->AddDebugMessage(g_hookPedRemovedMessage, (unsigned int)id);
+                        g_pChat->AddDebugMessage(g_hookPedRemovedMessage, g_hookFaultPlayerId);
                 }
             }
         }
