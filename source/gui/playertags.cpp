@@ -179,18 +179,18 @@ void CPlayerTags::DrawHealthBar(const CVector* position, float health, float arm
 {
     CVector point;
     memcpy(&point, position, 12);
-    float lift = distance * g_playerTagDistanceHeight;
+    float lift = distance * 0.0475f;
     point.z += lift;
-    point.z += g_chatBubbleHeightLift;
+    point.z += 0.2f;
     D3DVIEWPORT9 viewport;
     device->GetViewport(&viewport);
     D3DXMATRIX identity;
     D3DXMatrixIdentity(&identity);
     D3DXVECTOR3 projected;
     D3DXVec3Project(&projected, (D3DXVECTOR3*)&point, &viewport, (D3DXMATRIX*)&g_deviceProjectionMatrix, (D3DXMATRIX*)&g_deviceViewMatrix, &identity);
-    if (projected.z > g_quaternionMatrixOne)
+    if (projected.z > 1.0f)
         return;
-    if (health < g_objectScaleLowerBound)
+    if (health < 0.0f)
         return;
     projected.x = (float)(int)projected.x;
     projected.y = (float)(int)projected.y;
@@ -200,39 +200,39 @@ void CPlayerTags::DrawHealthBar(const CVector* position, float health, float arm
         fill[i].color = 0xffb92228;
     for (i = 0; i < 4; i++)
         background[i].color = 0xff4b0b14;
-    border[0].x = projected.x - g_playerTagOuterLeft;
-    border[0].y = projected.y + g_playerTagOuterTop;
-    border[1].x = projected.x - g_playerTagOuterLeft;
-    border[1].y = projected.y + g_playerTagOuterBottom;
-    border[2].x = projected.x + g_playerTagOuterRight;
-    border[2].y = projected.y + g_playerTagOuterBottom;
-    border[3].x = projected.x + g_playerTagOuterRight;
-    border[3].y = projected.y + g_playerTagOuterTop;
-    background[0].x = fill[0].x = projected.x - g_playerTagHalfWidth;
-    background[0].y = fill[0].y = projected.y + g_playerTagHalfWidth;
-    background[1].x = fill[1].x = projected.x - g_playerTagHalfWidth;
-    background[1].y = fill[1].y = projected.y + g_playerTagInnerBottom;
-    background[2].x = projected.x + g_playerTagHalfWidth;
-    background[2].y = fill[2].y = projected.y + g_playerTagInnerBottom;
-    background[3].x = projected.x + g_playerTagHalfWidth;
-    background[3].y = fill[3].y = projected.y + g_playerTagHalfWidth;
-    if (health > g_vehicleTrainSpeedMaximum)
+    border[0].x = projected.x - 20.0f;
+    border[0].y = projected.y + 18.0f;
+    border[1].x = projected.x - 20.0f;
+    border[1].y = projected.y + 24.0f;
+    border[2].x = projected.x + 21.0f;
+    border[2].y = projected.y + 24.0f;
+    border[3].x = projected.x + 21.0f;
+    border[3].y = projected.y + 18.0f;
+    background[0].x = fill[0].x = projected.x - 19.0f;
+    background[0].y = fill[0].y = projected.y + 19.0f;
+    background[1].x = fill[1].x = projected.x - 19.0f;
+    background[1].y = fill[1].y = projected.y + 23.0f;
+    background[2].x = projected.x + 19.0f;
+    background[2].y = fill[2].y = projected.y + 23.0f;
+    background[3].x = projected.x + 19.0f;
+    background[3].y = fill[3].y = projected.y + 19.0f;
+    if (health > 100.0f)
         health = 100.0f;
-    fill[2].x = fill[3].x = health * g_playerTagFillScale - g_playerTagHalfWidth + projected.x;
-    if (armour > g_objectScaleLowerBound)
+    fill[2].x = fill[3].x = health * 0.38461539149284363f - 19.0f + projected.x;
+    if (armour > 0.0f)
     {
         for (i = 0; i < 4; i++)
         {
-            border[i].y += g_playerTagArmourOffset;
-            background[i].y = fill[i].y + g_playerTagArmourOffset;
-            fill[i].y += g_playerTagArmourOffset;
+            border[i].y += 8.0f;
+            background[i].y = fill[i].y + 8.0f;
+            fill[i].y += 8.0f;
         }
     }
     device->SetFVF(0x44);
     device->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, border, sizeof(PlayerTagVertex));
     device->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, background, sizeof(PlayerTagVertex));
     device->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, fill, sizeof(PlayerTagVertex));
-    if (armour > g_objectScaleLowerBound)
+    if (armour > 0.0f)
     {
         for (i = 0; i < 4; i++)
             fill[i].color = 0xffc8c8c8;
@@ -240,13 +240,13 @@ void CPlayerTags::DrawHealthBar(const CVector* position, float health, float arm
             background[i].color = 0xff282828;
         for (i = 0; i < 4; i++)
         {
-            border[i].y -= g_playerTagArmourOffset;
-            background[i].y -= g_playerTagArmourOffset;
-            fill[i].y -= g_playerTagArmourOffset;
+            border[i].y -= 8.0f;
+            background[i].y -= 8.0f;
+            fill[i].y -= 8.0f;
         }
-        if (armour > g_vehicleTrainSpeedMaximum)
+        if (armour > 100.0f)
             armour = 100.0f;
-        fill[2].x = fill[3].x = armour * g_playerTagFillScale - g_playerTagHalfWidth + projected.x;
+        fill[2].x = fill[3].x = armour * 0.38461539149284363f - 19.0f + projected.x;
         device->SetFVF(0x44);
         device->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, border, sizeof(PlayerTagVertex));
         device->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, background, sizeof(PlayerTagVertex));

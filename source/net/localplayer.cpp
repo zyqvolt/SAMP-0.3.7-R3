@@ -925,11 +925,11 @@ DWORD CLocalPlayer::HasDataChanged(const void* previous, const void* current, DW
 void CLocalPlayer::ProcessSurfing()
 {
     void* floor = m_state.ped->GetFloor();
+    WORD vehicleId = 0xffff, objectId = 0xffff;
+    DWORD mode = 0;
     BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
     CVehiclePool* vehicles = *(CVehiclePool**)(pools + 0x0);
     CObjectPool* objects = *(CObjectPool**)(pools + 0xc);
-    WORD vehicleId = 0xffff, objectId = 0xffff;
-    DWORD mode = 0;
     if (floor)
     {
         vehicleId = vehicles->Find(floor);
@@ -940,7 +940,7 @@ void CLocalPlayer::ProcessSurfing()
                 CVehicle* vehicle = vehicles->m_pObjects[vehicleId];
                 if (vehicle && (vehicle->HasDriver() || vehicle->GetModelIndex() == 569 || vehicle->GetModelIndex() == 570))
                 {
-                    if (vehicle->GetDistanceToLocalPlayer() < g_objectStreamingVehicleMargin)
+                    if (vehicle->GetDistanceToLocalPlayer() < 30.0f)
                         mode = 1;
                 }
             }
@@ -997,33 +997,16 @@ void CLocalPlayer::ProcessSurfing()
                 m_state.surfingLocked = 1;
             }
             m_state.surfingContactState = 1;
+            return;
         }
-        else
-            m_state.surfingContactState = 0xffffffff;
-        return;
     }
-    if (mode == 1)
+    if (mode)
     {
-        m_state.surfingId = vehicleId;
-        m_state.surfingTick = GetTickCount();
-        CEntity* entity = vehicles->Get(m_state.surfingId);
-        if (!m_state.surfingMode)
+        if (mode == 1)
         {
-            m_state.surfingEntity = entity;
-            m_state.surfingLocked = 0;
-            ApplySurfingPhysics();
-        }
-        m_state.surfingEntity = entity;
-        m_state.surfingMode = 1;
-        m_state.surfingLocked = 1;
-    }
-    else if (mode == 2)
-    {
-        m_state.surfingId = (WORD)(objectId + 2000);
-        m_state.surfingTick = GetTickCount();
-        CEntity* entity = objects->Get((WORD)(m_state.surfingId - 2000));
-        if (entity)
-        {
+            m_state.surfingId = vehicleId;
+            m_state.surfingTick = GetTickCount();
+            CEntity* entity = vehicles->Get(m_state.surfingId);
             if (!m_state.surfingMode)
             {
                 m_state.surfingEntity = entity;
@@ -1034,8 +1017,28 @@ void CLocalPlayer::ProcessSurfing()
             m_state.surfingMode = 1;
             m_state.surfingLocked = 1;
         }
+        else if (mode == 2)
+        {
+            m_state.surfingId = (WORD)(objectId + 2000);
+            m_state.surfingTick = GetTickCount();
+            CEntity* entity = objects->Get((WORD)(m_state.surfingId - 2000));
+            if (entity)
+            {
+                if (!m_state.surfingMode)
+                {
+                    m_state.surfingEntity = entity;
+                    m_state.surfingLocked = 0;
+                    ApplySurfingPhysics();
+                }
+                m_state.surfingEntity = entity;
+                m_state.surfingMode = 1;
+                m_state.surfingLocked = 1;
+            }
+        }
+        m_state.surfingContactState = 2;
+        return;
     }
-    m_state.surfingContactState = 2;
+    m_state.surfingContactState = 0xffffffff;
 }
 
 // R5 address to verify
@@ -1674,15 +1677,7 @@ void CLocalPlayer::ProcessSpectating()
     g_pGame->EnableHUD(FALSE);
     m_state.ped->SetHealth(100.0f);
     CVector position = *(CVector*)(data + 6);
-    // clang-format off
-    // Native loads received Z before adding20; retain operand order for NaNs.
-    __asm {
-        fld dword ptr [position+8]
-        fadd dword ptr [g_remoteHeadDistance]
-        fstp dword ptr [position+8]
-    }
-    // clang-format on
-    m_state.ped->Teleport(position.x, position.y, position.z);
+    m_state.ped->Teleport(position.x, position.y, position.z + 20.0f);
     if (m_state.spectateType == 1)
     {
         WORD id = *(WORD*)&m_state.spectateId;
@@ -1749,17 +1744,17 @@ bool CLocalPlayer::GetCameraTarget(WORD* targets)
     origin.x = aim->front.x + aim->source.x;
     origin.y = aim->front.y + aim->source.y;
     origin.z = aim->front.z + aim->source.z;
-    end.x = aim->front.x * g_localCameraRayLength + origin.x;
-    end.y = aim->front.y * g_localCameraRayLength + origin.y;
-    end.z = aim->front.z * g_localCameraRayLength + origin.z;
+    end.x = aim->front.x * 70.0f + origin.x;
+    end.y = aim->front.y * 70.0f + origin.y;
+    end.z = aim->front.z * 70.0f + origin.z;
     targets[0] = 0xffff;
     targets[1] = 0xffff;
     targets[2] = 0xffff;
     targets[3] = 0xffff;
 
-    end.x = aim->front.x * g_localCameraRayLength + aim->source.x;
-    end.y = aim->front.y * g_localCameraRayLength + aim->source.y;
-    end.z = aim->front.z * g_localCameraRayLength + aim->source.z;
+    end.x = aim->front.x * 70.0f + aim->source.x;
+    end.y = aim->front.y * 70.0f + aim->source.y;
+    end.z = aim->front.z * 70.0f + aim->source.z;
     GameProcessLineOfSightRaw(&origin, &end, collision, &entity, 1, 0, 0, 0, 0, 0, 0, 0);
     if (entity)
         memcpy(&end, collision, 12);
@@ -1768,9 +1763,9 @@ bool CLocalPlayer::GetCameraTarget(WORD* targets)
     if (id != 0xffff)
         targets[0] = id;
 
-    end.x = aim->front.x * g_localCameraRayLength + aim->source.x;
-    end.y = aim->front.y * g_localCameraRayLength + aim->source.y;
-    end.z = aim->front.z * g_localCameraRayLength + aim->source.z;
+    end.x = aim->front.x * 70.0f + aim->source.x;
+    end.y = aim->front.y * 70.0f + aim->source.y;
+    end.z = aim->front.z * 70.0f + aim->source.z;
     GameProcessLineOfSightRaw(&origin, &end, collision, &entity, 1, 0, 0, 1, 0, 0, 0, 0);
     if (entity)
         memcpy(&end, collision, 12);
@@ -1779,9 +1774,9 @@ bool CLocalPlayer::GetCameraTarget(WORD* targets)
     if (id != 0xffff)
         targets[1] = id;
 
-    end.x = aim->front.x * g_localCameraRayLength + aim->source.x;
-    end.y = aim->front.y * g_localCameraRayLength + aim->source.y;
-    end.z = aim->front.z * g_localCameraRayLength + aim->source.z;
+    end.x = aim->front.x * 70.0f + aim->source.x;
+    end.y = aim->front.y * 70.0f + aim->source.y;
+    end.z = aim->front.z * 70.0f + aim->source.z;
     GameProcessLineOfSightRaw(&origin, &end, collision, &entity, 1, 1, 0, 1, 0, 0, 0, 0);
     if (entity)
         memcpy(&end, collision, 12);

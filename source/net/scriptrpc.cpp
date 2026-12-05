@@ -1652,60 +1652,41 @@ void ScrDeathMessage(RPCParameters* parameters)
     int rpcBits = parameters->numberOfBitsOfData;
     RakNet::BitStream stream((char*)rpcData, rpcBits / 8 + 1, false);
     CPlayerPool* pool = ((CNetGame*)g_pNetGame)->pools->players;
-    WORD killer, victim;
     BYTE weapon;
+    WORD killer, victim;
     stream.Read(killer);
     stream.Read(victim);
     stream.Read(weapon);
     if (victim == 0xffff)
         return;
-    const WORD killerId = killer;
-    const char* volatile killerName;
+    const char* killerName;
     DWORD killerColor;
     const char* victimName = 0;
     DWORD victimColor;
-    if (killerId != 0xffff && pool->localId == killerId)
+    if (killer != 0xffff && pool->localId == killer)
     {
-        if (pool->localName.capacity() >= 16)
-        {
-            killerName = *(char**)((BYTE*)pool + 0xa);
-            killerColor = pool->local->GetColorAsARGB();
-        }
-        else
-        {
-            killerName = (char*)pool + 0xa;
-            killerColor = pool->local->GetColorAsARGB();
-        }
+        killerName = pool->localName.c_str();
+        killerColor = pool->local->GetColorAsARGB();
     }
-    else if (killerId != 0xffff && killerId < 1004 && pool->connected[killerId])
+    else if (killer != 0xffff && killer < 1004 && pool->connected[killer])
     {
-        killerName = pool->GetName(killerId);
-        killerColor = pool->GetPlayer(killerId)->GetColorAsARGB();
+        killerName = pool->GetName(killer);
+        killerColor = pool->GetPlayer(killer)->GetColorAsARGB();
     }
     else
     {
         killerName = 0;
         killerColor = 0;
     }
-    const WORD victimId = victim;
-    if (pool->localId == victimId)
+    if (pool->localId == victim)
     {
-        if (pool->localName.capacity() >= 16)
-        {
-            victimName = *(char**)((BYTE*)pool + 0xa);
-            victimColor = pool->local->GetColorAsARGB();
-        }
-        else
-        {
-            victimName = (char*)pool + 0xa;
-            victimColor = pool->local->GetColorAsARGB();
-        }
+        victimName = pool->localName.c_str();
+        victimColor = pool->local->GetColorAsARGB();
     }
-    else if (victimId < 1004 && pool->connected[victimId])
+    else if (victim < 1004 && pool->connected[victim])
     {
-        BYTE* slot = (BYTE*)pool + victimId * 4;
-        victimName = pool->GetName(victimId);
-        CPlayerInfo* info = *(CPlayerInfo**)(slot + 0x1f8a);
+        victimName = pool->GetName(victim);
+        CPlayerInfo* info = pool->players[victim];
         if (info)
             victimColor = info->remote->GetColorAsARGB();
         else

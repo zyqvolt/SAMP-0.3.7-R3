@@ -437,25 +437,6 @@ void GameReleaseRenderResource()
     }
 }
 
-// 0x00074480
-void ClientProcessMenuTransition()
-{
-    if (g_pGame)
-    {
-        if (g_pGame->IsMenuVisible() && !g_renderMenuWasVisible)
-        {
-            g_renderMenuWasVisible = 1;
-            GameReleaseRenderResource();
-            return;
-        }
-        if (!g_pGame->IsMenuVisible() && g_renderMenuWasVisible)
-        {
-            g_renderMenuWasVisible = 0;
-            GameReleaseRenderResource();
-        }
-    }
-}
-
 // 0x0009e490
 void GameDebugDraw()
 {

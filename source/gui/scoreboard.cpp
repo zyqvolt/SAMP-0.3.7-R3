@@ -197,7 +197,7 @@ void CScoreboard::Draw()
     }
     char counter[64];
     sprintf(counter, g_scoreboardCountFormat, count);
-    RECT host = {(int)(x + g_scoreboardHeaderInset), (int)(y + g_scoreboardHeaderInset),
+    RECT host = {(int)(x + 5.0f), (int)(y + 5.0f),
                  (int)(x + width), (int)(headerHeight + y)};
     // Native reaches this dereference even after the nullable earlier net gates.
     g_deviceFonts->DrawLittleText(0, ((CNetGame*)g_pNetGame)->hostName, host, 0x120, 0xffbebebe, TRUE);
@@ -207,8 +207,8 @@ void CScoreboard::Draw()
     g_deviceFonts->DrawLittleText(0, counter, players, 0x120, 0xffbebebe, TRUE);
 
     RECT column;
-    column.left = (int)(scale * g_objectRotationFactor + x);
-    column.right = (int)(scale * g_scoreboardIdRight + x);
+    column.left = (int)(scale * 10.0f + x);
+    column.right = (int)(scale * 56.0f + x);
     int header = (int)headerHeight;
     int lineTop = header - g_deviceFonts->m_nLittleFontHeight - 3;
     column.top = (int)(lineTop + y);

@@ -124,7 +124,7 @@ void CLabelPool::Draw()
             position.x = bone.x + entry->position.x;
             position.y = bone.y + entry->position.y;
             position.z = bone.z;
-            position.z = ped->GetDistanceToCamera() * g_pedDrunkSpeedThreshold + entry->position.z + position.z;
+            position.z = ped->GetDistanceToCamera() * 0.05f + entry->position.z + position.z;
         }
         else if (entry->attachedVehicle != 0xffff)
         {

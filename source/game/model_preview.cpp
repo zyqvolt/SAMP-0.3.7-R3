@@ -274,13 +274,13 @@ void* CModelPreview::RenderObject(int model, DWORD background, const CVector* ro
     void* object = (void*)GameQueryModelVirtual2c(model);
     if (!object)
         return result;
-    const float distance = (g_previewObjectDistance - g_previewObjectRadiusScale * GameGetModelCollisionRadius(model)) * zoom;
+    const float distance = (-0.1f - 2.25f * GameGetModelCollisionRadius(model)) * zoom;
     CVector centre = {0, 0, 0};
     GameGetModelCollisionCentre(model, &centre);
     void* objectFrame = *(void**)((BYTE*)object + 4);
     if (objectFrame)
     {
-        CVector position = {-centre.x, distance, g_previewHeight - centre.z};
+        CVector position = {-centre.x, distance, 50.0f - centre.z};
         GameRwTranslateFrame(objectFrame, &position, 1);
         if (model == 18631)
             GameRwRotateFrame(objectFrame, 2, 180.0f);

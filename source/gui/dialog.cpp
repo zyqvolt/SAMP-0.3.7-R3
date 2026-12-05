@@ -444,7 +444,7 @@ void CDialog::Show(int requestId, int style, const char* caption, const char* va
             width = textWidth + 40;
             bool password = type == 3;
             int captionHeight = dialog->GetCaptionHeight();
-            int editHeight = (int)(dialog->GetFont(1)->nHeight * g_hookHudAspectThreshold + g_dialogEditPadding);
+            int editHeight = (int)(dialog->GetFont(1)->nHeight * 1.6f + 14.0f);
             height = editHeight + textHeight + buttonHeight + captionHeight + 25;
             input->SetVisible(true);
             input->SetEnabled(true);
