@@ -1256,8 +1256,8 @@ __declspec(naked) void* CPed::GetCurrentWeaponInfo()
     // clang-format on
 }
 
-// R5 address to verify
-DWORD CPed::GetModelTable28()
+// 0x000ad9c0
+inline DWORD CPed::GetModelTable28()
 {
     if (!m_pGamePed)
         return 0xffffffff;
@@ -1265,7 +1265,7 @@ DWORD CPed::GetModelTable28()
 }
 
 // 0x000ad9e0
-DWORD CPed::GetModelTable24()
+inline DWORD CPed::GetModelTable24()
 {
     if (!m_pGamePed)
         return 0xffffffff;
@@ -1280,7 +1280,7 @@ const char* CPed::GetAnimationForDance(int move)
         int style = *(int*)m_danceMoveState;
         if (style >= 0 && style <= 2)
         {
-            if ((!m_pGamePed || GameReadPedModelTable28(*(WORD*)((BYTE*)m_pGamePed + 0x22)) != 5) && GetModelTable28() != 22)
+            if (GetModelTable28() != 5 && GetModelTable28() != 22)
                 return (const char*)((DWORD)g_pedDanceMoveTables + 0x100 + ((DWORD)move << 4));
             return (const char*)((DWORD)g_pedDanceMoveTables + ((DWORD)move << 4));
         }
@@ -2772,62 +2772,66 @@ void CPed::ApplyDancePose()
         if (destination)
             *destination = *(const PedPoseQuaternion*)&g_pedDancePose[i][1];
     }
-    float factor = 0.0f;
-    void* root = GetBoneQuaternion(0);
-    if (root)
     {
-        CVector axis = {0, 0, 0};
-        float angle = 0.0f;
-        GameQueryRwQuaternionAngle(root, &axis, &angle);
-        factor = 1.0f - axis.z;
-    }
-    // Keep repeated backend/model lookups: each native helper may change state.
-    if ((m_pGamePed && GameReadPedModelTable28(*(WORD*)((BYTE*)m_pGamePed + 0x22)) == 5) || (m_pGamePed && GameReadPedModelTable28(*(WORD*)((BYTE*)m_pGamePed + 0x22)) == 22))
-    {
-        void* quaternion = GetBoneQuaternion(9);
-        if (quaternion)
+        float factor;
+        void* root = GetBoneQuaternion(0);
+        if (!root)
+            factor = 0.0f;
+        else
         {
-            GameRotateRwQuaternion(quaternion, 1, -6.25f, 1);
-            GameRotateRwQuaternion(quaternion, 0, 12.5f, 1);
+            CVector axis = {0, 0, 0};
+            factor = 0.0f;
+            GameQueryRwQuaternionAngle(root, &axis, &factor);
+            factor = 1.0f - axis.z;
         }
-        quaternion = GetBoneQuaternion(15);
-        if (quaternion)
+        // Keep repeated backend/model lookups: each native helper may change state.
+        if (GetModelTable28() == 5 || GetModelTable28() == 22)
         {
-            GameRotateRwQuaternion(quaternion, 1, 6.25f, 1);
-            GameRotateRwQuaternion(quaternion, 0, -12.5f, 1);
+            void* quaternion = GetBoneQuaternion(9);
+            if (quaternion)
+            {
+                GameRotateRwQuaternion(quaternion, 1, -6.25f, 1);
+                GameRotateRwQuaternion(quaternion, 0, 12.5f, 1);
+            }
+            quaternion = GetBoneQuaternion(15);
+            if (quaternion)
+            {
+                GameRotateRwQuaternion(quaternion, 1, 6.25f, 1);
+                GameRotateRwQuaternion(quaternion, 0, -12.5f, 1);
+            }
         }
-    }
-    else if (m_pGamePed && GameReadPedModelTable24(*(WORD*)((BYTE*)m_pGamePed + 0x22)) == 124)
-    {
-        void* quaternion = GetBoneQuaternion(9);
-        if (quaternion)
+        else if (GetModelTable24() == 124)
         {
-            GameRotateRwQuaternion(quaternion, 1, 10.0f, 1);
-            GameRotateRwQuaternion(quaternion, 0, 25.0f, 1);
+            void* quaternion = GetBoneQuaternion(9);
+            if (quaternion)
+            {
+                GameRotateRwQuaternion(quaternion, 1, 10.0f, 1);
+                GameRotateRwQuaternion(quaternion, 0, 25.0f, 1);
+            }
+            quaternion = GetBoneQuaternion(15);
+            if (quaternion)
+            {
+                GameRotateRwQuaternion(quaternion, 1, -10.0f, 1);
+                GameRotateRwQuaternion(quaternion, 0, -25.0f, 1);
+            }
         }
-        quaternion = GetBoneQuaternion(15);
-        if (quaternion)
+        else
         {
-            GameRotateRwQuaternion(quaternion, 1, -10.0f, 1);
-            GameRotateRwQuaternion(quaternion, 0, -25.0f, 1);
-        }
-    }
-    else
-    {
-        // Native float constants: RVAs 0011e33c/0011f3c8/0011f3c4/
-        // 0011c194/0011f3c0. Every product is spilled to a float argument.
-        factor = factor + 0.25f;
-        void* quaternion = GetBoneQuaternion(9);
-        if (quaternion)
-        {
-            GameRotateRwQuaternion(quaternion, 1, factor * -5.0f, 1);
-            GameRotateRwQuaternion(quaternion, 0, factor * 25.0f, 1);
-        }
-        quaternion = GetBoneQuaternion(15);
-        if (quaternion)
-        {
-            GameRotateRwQuaternion(quaternion, 1, factor * 5.0f, 1);
-            GameRotateRwQuaternion(quaternion, 0, factor * -25.0f, 1);
+            // Native float constants: RVAs 0011e33c/0011f3c8/0011f3c4/
+            // 0011c194/0011f3c0. Every product is spilled to a float argument.
+            factor = factor + 0.25f;
+            void* quaternion = GetBoneQuaternion(9);
+            if (quaternion)
+            {
+                GameRotateRwQuaternion(quaternion, 1, factor * -5.0f, 1);
+                GameRotateRwQuaternion(quaternion, 0, factor * 25.0f, 1);
+            }
+            quaternion = GetBoneQuaternion(15);
+            if (quaternion)
+            {
+                GameRotateRwQuaternion(quaternion, 1, factor * 5.0f, 1);
+                GameRotateRwQuaternion(quaternion, 0, factor * -25.0f, 1);
+            }
         }
     }
     void* backend = m_pGamePed;
