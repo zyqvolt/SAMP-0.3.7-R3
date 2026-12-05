@@ -65,6 +65,8 @@ void GameRwQuaternionFromMatrix(void* quaternion, const CMatrix* matrix);
 
 // 0x000b4a30
 void GameNormalizeVector(CVector* vector);
+// 0x000b4cc0
+void GameNormalizeVectorTo(CVector* out, const CVector* vector);
 // 0x000b4bc0
 CVector* GameVectorCrossProduct(CVector* out, const CVector* left, const CVector* right);
 // Transposed basis only; no translation.

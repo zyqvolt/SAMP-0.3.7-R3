@@ -1768,6 +1768,16 @@ float GameVectorLengthSquared4820(const CVector* vector)
     return D3DXVec3LengthSq((const D3DXVECTOR3*)vector);
 }
 
+// Unreferenced in R5: out = vector scaled by the reciprocal of its length (no zero check).
+// 0x000b4cc0
+void GameNormalizeVectorTo(CVector* out, const CVector* vector)
+{
+    float scale = 1.0f / D3DXVec3Length((const D3DXVECTOR3*)vector);
+    out->x = scale * vector->x;
+    out->y = scale * vector->y;
+    out->z = scale * vector->z;
+}
+
 // x squared plus y squared then z squared; cdecl.
 // R5 address to verify
 float GameLengthSquared3D(float x, float y, float z)
