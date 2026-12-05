@@ -83,3 +83,23 @@ void CLabel::Draw(const CVector* position, const char* text, DWORD color, BOOL s
     RECT rect = {x, y, x + 1, y + 1};
     g_deviceFonts->DrawLittleText(sprite, text, rect, 0x101, color, shadow);
 }
+
+// Unreferenced in R5: depth of the current RenderWare camera's frame buffer raster
+// (RwCamera +0x60 frameBuffer, RwRaster +0x14 depth); 0 without a camera.
+// 0x0006bdf0
+DWORD GameGetCameraRasterDepth()
+{
+    DWORD result = 0;
+    DWORD camera = *(DWORD*)0xc1703c;
+    if (!camera)
+        return result;
+    // clang-format off
+    __asm {
+        mov eax,camera
+        mov ebx,[eax + 0x60]
+        mov eax,[ebx + 0x14]
+        mov result,eax
+    }
+    // clang-format on
+    return result;
+}

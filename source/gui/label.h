@@ -31,5 +31,7 @@ public:
 #pragma pack(pop)
 // 0x000ea618
 extern const Scripting::OpcodeInfo g_labelLineOfSightCommand;
+// 0x0006bdf0
+DWORD GameGetCameraRasterDepth();
 
 #endif // LABEL_H
