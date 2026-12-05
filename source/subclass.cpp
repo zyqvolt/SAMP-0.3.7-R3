@@ -53,13 +53,10 @@ LRESULT CALLBACK ClientWindowProcedure(HWND window, UINT message, WPARAM wparam,
     {
         if (!g_pGame->IsMenuVisible() && message == WM_KEYUP && wparam == VK_TAB)
         {
-            if (!*(DWORD*)g_deviceScoreboard)
-            {
-                if (!g_renderPanel->IsVisible())
-                    g_deviceScoreboard->Enable();
-            }
-            else
+            if (*(DWORD*)g_deviceScoreboard)
                 g_deviceScoreboard->Close(true);
+            else if (!g_renderPanel->IsVisible())
+                g_deviceScoreboard->Enable();
         }
         if (*(DWORD*)g_deviceScoreboard && !g_pGame->IsMenuVisible())
             g_guiScoreboardDialog->MsgProc(window, message, wparam, lparam);
@@ -106,99 +103,103 @@ LRESULT CALLBACK ClientWindowProcedure(HWND window, UINT message, WPARAM wparam,
     if (g_renderPanel && g_guiPanelDialog && g_renderPanel->IsVisible() && !*(DWORD*)g_deviceScoreboard && !g_pInput->m_bEnabled && !g_pGame->IsMenuVisible() &&
         g_guiPanelDialog->MsgProc(window, message, wparam, lparam))
         return 0;
-    // Native snapshots these five pointers before its message switch.
-    CInput* input = g_pInput;
-    CScoreboard* scoreboard = g_deviceScoreboard;
-    BYTE* edit = g_deviceObjectEdit;
-    CObjectSelection* selection = g_renderObjectSelection;
-    CTextDrawSelection* text = g_renderTextDrawSelection;
-    if (message == WM_CHAR)
-        ClientHandleCharacter(wparam);
-    else if (message < WM_CHAR)
+    switch (message)
     {
-        switch (message)
-        {
-            case WM_KILLFOCUS:
-                if (scoreboard && *(DWORD*)scoreboard)
-                    scoreboard->Close(true);
+        case WM_KEYDOWN:
+            if (wparam == VK_ESCAPE)
+            {
                 if (g_pInput && g_pInput->m_bEnabled)
-                    g_pInput->Close();
-                if (g_renderSecondDialog && g_renderSecondDialog->GetVisible())
-                    g_pGame->SetCursorMode(0, TRUE);
-                g_pGame->ProcessInputEnabling();
-                break;
-            case WM_SETCURSOR:
-                if (!g_deviceResetMarker)
-                {
-                    SetCursor(0);
-                    g_deviceResetMarker = 1;
-                }
-                return 1;
-            case WM_KEYDOWN:
-                if (wparam == VK_ESCAPE &&
-                    ((input && input->m_bEnabled) || (scoreboard && *(DWORD*)scoreboard) || (g_renderDialog && *(DWORD*)(g_renderDialog->nativeState + 0x28)) ||
-                     (g_renderPanel && g_renderPanel->IsVisible()) || (g_renderSecondDialog && g_renderSecondDialog->GetVisible()) ||
-                     (edit && *(DWORD*)(edit + 0x80)) || (selection && selection->enabled) || (text && text->enabled)))
                     return 0;
-                break;
-            // 0x00061360
-            case WM_KEYUP:
-                ClientHandleKeyRelease(wparam);
-                break;
-        }
-    }
-    else if (message <= WM_LBUTTONUP)
-    {
-        if (message == WM_LBUTTONUP)
-        {
-            if (g_clientInputOutsideClick)
-            {
-                if (input && input->m_bEnabled)
-                    input->Close();
-                g_clientInputOutsideClick = 0;
-                return 0;
+                if (g_deviceScoreboard && *(DWORD*)g_deviceScoreboard)
+                    return 0;
+                if (g_renderDialog && *(DWORD*)(g_renderDialog->nativeState + 0x28))
+                    return 0;
+                if (g_renderPanel && g_renderPanel->IsVisible())
+                    return 0;
+                if (g_renderSecondDialog && g_renderSecondDialog->GetVisible())
+                    return 0;
+                if (g_deviceObjectEdit && ((CObjectEdit*)g_deviceObjectEdit)->IsEnabled())
+                    return 0;
+                if (g_renderObjectSelection && g_renderObjectSelection->enabled)
+                    return 0;
+                if (g_renderTextDrawSelection && g_renderTextDrawSelection->enabled)
+                    return 0;
             }
-            if (g_clientScoreboardOutsideClick)
+            break;
+        case WM_KEYUP:
+            ClientHandleKeyRelease(wparam);
+            break;
+        case WM_SETCURSOR:
+            if (!g_deviceResetMarker)
             {
-                if (scoreboard && *(DWORD*)scoreboard)
-                    scoreboard->Close(true);
-                g_clientScoreboardOutsideClick = 0;
-                return 0;
+                SetCursor(0);
+                g_deviceResetMarker = 1;
             }
-        }
-        else if (message == WM_SYSKEYUP)
+            return 1;
+        case WM_KILLFOCUS:
+            if (g_deviceScoreboard && *(DWORD*)g_deviceScoreboard)
+                g_deviceScoreboard->Close(true);
+            if (g_pInput && g_pInput->m_bEnabled)
+                g_pInput->Close();
+            if (g_renderSecondDialog && g_renderSecondDialog->GetVisible())
+                g_pGame->SetCursorMode(0, TRUE);
+            g_pGame->ProcessInputEnabling();
+            break;
+        case WM_CHAR:
+            ClientHandleCharacter(wparam);
+            break;
+        case WM_LBUTTONDOWN:
         {
-            if (wparam == VK_RETURN)
-                ClientToggleWindowedMode();
-        }
-        else if (message == WM_LBUTTONDOWN)
-        {
-            int x = (short)LOWORD(lparam), y = (short)HIWORD(lparam);
             RECT rect;
-            if (scoreboard && *(DWORD*)scoreboard)
+            if (g_deviceScoreboard && *(DWORD*)g_deviceScoreboard)
             {
-                scoreboard->GetRect(&rect);
+                int x = (short)LOWORD(lparam), y = (short)HIWORD(lparam);
+                g_deviceScoreboard->GetRect(&rect);
                 if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom)
                 {
                     g_clientScoreboardOutsideClick = 1;
                     return 0;
                 }
             }
-            else if (input && input->m_bEnabled && !*(DWORD*)(edit + 0x80) && !selection->enabled)
+            else if (g_pInput && g_pInput->m_bEnabled && !((CObjectEdit*)g_deviceObjectEdit)->IsEnabled() && !g_renderObjectSelection->enabled)
             {
-                input->GetRect(&rect);
+                int x = (short)LOWORD(lparam), y = (short)HIWORD(lparam);
+                g_pInput->GetRect(&rect);
                 if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom)
                 {
                     g_clientInputOutsideClick = 1;
                     return 0;
                 }
             }
+            break;
         }
-    }
-    else if (message == WM_MOUSEWHEEL && g_pInput->m_bEnabled && g_pChat->m_nMode)
-    {
-        g_pChat->Scroll((short)HIWORD(wparam) / 120);
-        return 0;
+        case WM_SYSKEYUP:
+            if (wparam == VK_RETURN)
+                ClientToggleWindowedMode();
+            break;
+        case WM_LBUTTONUP:
+            if (g_clientInputOutsideClick)
+            {
+                if (g_pInput && g_pInput->m_bEnabled)
+                    g_pInput->Close();
+                g_clientInputOutsideClick = 0;
+                return 0;
+            }
+            if (g_clientScoreboardOutsideClick)
+            {
+                if (g_deviceScoreboard && *(DWORD*)g_deviceScoreboard)
+                    g_deviceScoreboard->Close(true);
+                g_clientScoreboardOutsideClick = 0;
+                return 0;
+            }
+            break;
+        case WM_MOUSEWHEEL:
+            if (g_pInput->m_bEnabled && g_pChat->m_nMode)
+            {
+                g_pChat->Scroll((short)HIWORD(wparam) / 120);
+                return 0;
+            }
+            break;
     }
     return CallWindowProcA(g_clientPreviousWindowProcedure, window, message, wparam, lparam);
 }

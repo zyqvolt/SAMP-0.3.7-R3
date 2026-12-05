@@ -287,21 +287,21 @@ DWORD WINAPI Arch_GetFileType(HANDLE file)
 // R5 address to verify
 BOOL ArchiveIsIdeOrIplExtension(const char* extension)
 {
-    const char first = *extension++;
-    if (((BYTE)first & 0xdf) != 'I')
+    if (((BYTE)*extension++ & 0xdf) != 'I')
         return FALSE;
-    union { unsigned int value; BYTE low; } second = {0};
-    second.low = *extension;
-    if ((((signed char)second.low | 0x20) + 7) != 'k')
+    else
     {
-        if ((second.value & 0xdf) - 0x11 != 0x3f)
-            return FALSE;
-        const int suffix = (extension[1] | 0x20) - 'k';
-        if (suffix != 1)
-            return FALSE;
-        return suffix;
+        BYTE second = (BYTE)*extension;
+        if ((((char)second | 0x20) + 7) != 'k')
+        {
+            if ((second & 0xdf) - 0x11 == 0x3f && ((extension[1] | 0x20) - 'k') == 1)
+                return TRUE;
+            else
+                return FALSE;
+        }
+        else
+            return (((BYTE)extension[1] & 0xdf) - 'E') == 0;
     }
-    return (((BYTE)extension[1] & 0xdf) - 'E') == 0;
 }
 
 // R5 address to verify
@@ -352,46 +352,37 @@ void ArchiveCheckFileDigest(DWORD hash, HANDLE file)
     const BYTE count = *data;
     ++data;
     BYTE node = 0;
-    for (;;)
+    BYTE* record;
+    bool found = false;
+    while (!found)
     {
         if (node >= count)
-            break;
-        BYTE* record = data + node * 8;
+            return;
+        record = data + node * 8;
         LONG key = *(LONG*)record;
         if (key == (LONG)hash)
-        {
-            BYTE digestIndex = record[6];
-            if (digestIndex >= count)
-                return;
-            // Retain the native comparison reads even though no action follows.
-            volatile BYTE* expected = data + 8 * ((DWORD)count + (DWORD)digestIndex * 2);
-            MD5Context context;
-            MD5Init(&context);
-            BYTE buffer[1024], digest[16];
-            DWORD read;
-            if (Arch_ReadFile(file, buffer, 1024, &read, 0))
-            {
-                do
-                {
-                    if (!read)
-                        break;
-                    MD5Update(&context, buffer, read);
-                }
-                while (Arch_ReadFile(file, buffer, 1024, &read, 0));
-            }
-            MD5Final(digest, &context);
-            LONG high = 0;
-            Arch_SetFilePointer(file, 0, &high, FILE_BEGIN);
-            for (BYTE i = 0; i < 16; ++i)
-                if (digest[i] != expected[i])
-                    break;
-            return;
-        }
-        if (key < (LONG)hash)
+            found = true;
+        else if (key < (LONG)hash)
             node = record[5];
         else
             node = record[4];
     }
+    BYTE digestIndex = record[6];
+    if (digestIndex >= count)
+        return;
+    BYTE* expected = data + 8 * ((DWORD)count + (DWORD)digestIndex * 2);
+    MD5Context context;
+    MD5Init(&context);
+    BYTE buffer[1024], digest[16];
+    DWORD read;
+    while (Arch_ReadFile(file, buffer, 1024, &read, 0) && read)
+        MD5Update(&context, buffer, read);
+    MD5Final(digest, &context);
+    LONG high = 0;
+    Arch_SetFilePointer(file, 0, &high, FILE_BEGIN);
+    for (BYTE i = 0; i < 16; ++i)
+        if (*(volatile BYTE*)&digest[i] != expected[i])
+            break;
 }
 
 // R5 address to verify

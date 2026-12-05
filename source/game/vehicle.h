@@ -141,7 +141,7 @@ public:
     // 0x000b7420
     BOOL HasPlayerPed();
     // 0x000b7540
-    void EnableSiren(BYTE enabled);
+    void EnableSiren(int enabled);
     // 0x000b7560
     BOOL SirenEnabled();
     // 0x000b7580
@@ -163,7 +163,7 @@ public:
     // 0x000b7dd0
     BOOL IsTowtruck();
     // 0x000b8140
-    bool DoesExist();
+    BOOL DoesExist();
     // R5 address to verify
     void SetEngineState(DWORD value);
     // R5 address to verify

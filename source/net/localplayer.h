@@ -48,7 +48,11 @@ struct LocalIncarSyncData
     };
     BYTE siren, landingGear;
     WORD trailer;
-    DWORD modelData;
+    union
+    {
+        DWORD modelData;
+        float trainSpeed;
+    };
 };
 #pragma pack(pop)
 STATIC_ASSERT(sizeof(LocalOnfootSyncData) == 68);

@@ -281,10 +281,9 @@ void CRemotePlayer::SetState(BYTE state)
 // 0x000166b0
 void CRemotePlayer::Process()
 {
-    if (!m_state.ped)
-        return;
-    if (!m_state.playerState)
-        goto reset;
+    CMatrix matrix;
+    CMatrix pedMatrix;
+    if (m_state.ped && m_state.playerState)
     {
     DWORD elapsed = GetTickCount() - m_state.lastUpdateTick;
     if (m_state.playerState == 17 && m_state.updateType == 16 && !m_state.ped->IsInVehicle())
@@ -298,14 +297,14 @@ void CRemotePlayer::Process()
             SetOnfootTarget(&m_state.onfoot.position, &m_state.onfoot.speed);
         if (m_state.ped->DoesExist())
         {
-            BYTE weapon = m_state.onfoot.weaponAim & 0x3f;
-            if ((BYTE)m_state.ped->GetCurrentWeapon() != weapon)
+            BYTE weapon = m_state.onfoot.weaponAim;
+            if ((BYTE)m_state.ped->GetCurrentWeapon() != (BYTE)(weapon & 0x3f))
             {
-                m_state.ped->SetArmedWeapon(weapon, 0);
-                weapon = m_state.onfoot.weaponAim & 0x3f;
-                if ((BYTE)m_state.ped->GetCurrentWeapon() != weapon)
+                m_state.ped->SetArmedWeapon(weapon & 0x3f, 0);
+                weapon = m_state.onfoot.weaponAim;
+                if ((BYTE)m_state.ped->GetCurrentWeapon() != (BYTE)(weapon & 0x3f))
                 {
-                    m_state.ped->GiveWeapon(weapon, 9999);
+                    m_state.ped->GiveWeapon(weapon & 0x3f, 9999);
                     m_state.ped->SetArmedWeapon(m_state.onfoot.weaponAim & 0x3f, 0);
                 }
             }
@@ -338,16 +337,13 @@ void CRemotePlayer::Process()
     }
     else if (m_state.playerState == 19 && m_state.updateType == 17 && m_state.ped->IsInVehicle())
     {
-        CVehicle* vehicle = m_state.vehicle;
-        if (!vehicle || !vehicle->DoesExist())
+        if (!m_state.vehicle || !m_state.vehicle->DoesExist())
             return;
-        GameQuaternion* rotation = &m_state.incar.rotation;
-        GameQuaternionNormalize(rotation);
-        CMatrix matrix;
-        GameQuaternionToMatrixComponents(rotation, &matrix);
+        GameQuaternionNormalize(&m_state.incar.rotation);
+        GameQuaternionToMatrixComponents(&m_state.incar.rotation, &matrix);
         matrix.position = m_state.incar.position;
         if (m_state.vehicle->GetModelIndex() == 538 || m_state.vehicle->GetModelIndex() == 537 || m_state.vehicle->GetModelIndex() == 449)
-            UpdateTrain(&matrix, &m_state.incar.speed, *(float*)&m_state.incar.modelData);
+            UpdateTrain(&matrix, &m_state.incar.speed, m_state.incar.trainSpeed);
         else
         {
             SetIncarTarget(&matrix, &m_state.incar.position, &m_state.incar.speed);
@@ -356,7 +352,7 @@ void CRemotePlayer::Process()
         if (m_state.vehicle->GetModelIndex() == 520)
             m_state.vehicle->SetHydraThrusters(m_state.incar.modelData);
         if (m_state.vehicle->GetSubtype() == 2 || m_state.vehicle->GetSubtype() == 6)
-            m_state.vehicle->SetBikeDesiredLeanAngle(*(float*)&m_state.incar.modelData);
+            m_state.vehicle->SetBikeDesiredLeanAngle(m_state.incar.trainSpeed);
         m_state.vehicle->EnableSiren(m_state.incar.siren);
         m_state.vehicle->SetLandingGearState(m_state.incar.landingGear);
         m_state.vehicle->SetHealth(m_state.incar.health);
@@ -369,14 +365,14 @@ void CRemotePlayer::Process()
                 m_state.vehicle->SetTrailer(0);
             }
         }
-        BYTE weapon = m_state.incar.weaponAim & 0x3f;
-        if ((BYTE)m_state.ped->GetCurrentWeapon() != weapon)
+        BYTE weapon = m_state.incar.weaponAim;
+        if ((BYTE)m_state.ped->GetCurrentWeapon() != (BYTE)(weapon & 0x3f))
         {
-            m_state.ped->SetArmedWeapon(weapon, 0);
-            weapon = m_state.incar.weaponAim & 0x3f;
-            if ((BYTE)m_state.ped->GetCurrentWeapon() != weapon)
+            m_state.ped->SetArmedWeapon(weapon & 0x3f, 0);
+            weapon = m_state.incar.weaponAim;
+            if ((BYTE)m_state.ped->GetCurrentWeapon() != (BYTE)(weapon & 0x3f))
             {
-                m_state.ped->GiveWeapon(weapon, 9999);
+                m_state.ped->GiveWeapon(weapon & 0x3f, 9999);
                 m_state.ped->SetArmedWeapon(m_state.incar.weaponAim & 0x3f, 0);
             }
         }
@@ -389,14 +385,14 @@ void CRemotePlayer::Process()
             return;
         if (m_state.ped->DoesExist())
         {
-            BYTE weapon = m_state.passenger.weaponAim & 0x3f;
-            if ((BYTE)m_state.ped->GetCurrentWeapon() != weapon)
+            BYTE weapon = m_state.passenger.weaponAim;
+            if ((BYTE)m_state.ped->GetCurrentWeapon() != (BYTE)(weapon & 0x3f))
             {
-                m_state.ped->SetArmedWeapon(weapon, 0);
-                weapon = m_state.passenger.weaponAim & 0x3f;
-                if ((BYTE)m_state.ped->GetCurrentWeapon() != weapon)
+                m_state.ped->SetArmedWeapon(weapon & 0x3f, 0);
+                weapon = m_state.passenger.weaponAim;
+                if ((BYTE)m_state.ped->GetCurrentWeapon() != (BYTE)(weapon & 0x3f))
                 {
-                    m_state.ped->GiveWeapon(weapon, 9999);
+                    m_state.ped->GiveWeapon(weapon & 0x3f, 9999);
                     m_state.ped->SetArmedWeapon(m_state.passenger.weaponAim & 0x3f, 0);
                 }
             }
@@ -432,16 +428,19 @@ void CRemotePlayer::Process()
                 m_state.ped->SetCollisionFlag(FALSE);
             }
         }
+        else if (m_state.specialAction == 3)
+        {
+            m_state.ped->SetCollisionProcessed(FALSE);
+            m_state.ped->SetCollisionFlag(FALSE);
+        }
         else
         {
-            BOOL collision = m_state.specialAction != 3;
-            m_state.ped->SetCollisionProcessed(collision);
-            m_state.ped->SetCollisionFlag(collision);
+            m_state.ped->SetCollisionProcessed(TRUE);
+            m_state.ped->SetCollisionFlag(TRUE);
         }
-        CVector* speed = &m_state.onfoot.speed;
-        if (speed->x == 0 && speed->y == 0 && speed->z == 0)
+        if (m_state.onfoot.speed.x == 0 && m_state.onfoot.speed.y == 0 && m_state.onfoot.speed.z == 0)
         {
-            m_state.ped->SetSpeed(*speed);
+            m_state.ped->SetSpeed(m_state.onfoot.speed);
             if (m_state.status != 2 && (int)elapsed >= 3000)
                 m_state.status = 2;
         }
@@ -449,14 +448,15 @@ void CRemotePlayer::Process()
             m_state.status = 2;
         if (GetTickCount() - m_state.lastUpdateTick > 3000)
         {
+            CVector zero = {0, 0, 0};
             m_state.onfoot.leftRight = 0;
             m_state.onfoot.upDown = 0;
-            CVector zero = {0, 0, 0};
             m_state.ped->SetSpeed(zero);
-            CMatrix matrix;
-            m_state.ped->GetMatrix(&matrix);
-            matrix.position = m_state.onfoot.position;
-            m_state.ped->SetMatrix(matrix);
+            m_state.ped->GetMatrix(&pedMatrix);
+            pedMatrix.position.x = m_state.onfoot.position.x;
+            pedMatrix.position.y = m_state.onfoot.position.y;
+            pedMatrix.position.z = m_state.onfoot.position.z;
+            m_state.ped->SetMatrix(pedMatrix);
         }
     }
     else if (m_state.playerState == 19 && m_state.ped->IsInVehicle())
@@ -467,12 +467,11 @@ void CRemotePlayer::Process()
         m_state.ped->DestroyParachute();
         if (m_state.vehicle && m_state.vehicle->IsRC())
             m_state.ped->Remove();
-        CVector* speed = &m_state.incar.speed;
-        if (m_state.isNpc && speed->x == 0 && speed->y == 0 && speed->z == 0 && m_state.vehicle)
-            m_state.vehicle->SetSpeed(*speed);
+        if (m_state.isNpc && m_state.incar.speed.x == 0 && m_state.incar.speed.y == 0 && m_state.incar.speed.z == 0 && m_state.vehicle)
+            m_state.vehicle->SetSpeed(m_state.incar.speed);
         m_state.ped->SetKeys(m_state.incar.keys, m_state.incar.leftRight, m_state.incar.upDown);
         m_state.ped->ProcessVehicleHorn();
-        if (speed->x == 0 && speed->y == 0 && speed->z == 0)
+        if (m_state.incar.speed.x == 0 && m_state.incar.speed.y == 0 && m_state.incar.speed.z == 0)
         {
             if (m_state.status != 2 && (int)elapsed > 3000)
                 m_state.status = 2;
@@ -501,12 +500,14 @@ void CRemotePlayer::Process()
     if (m_state.status == 2 && (int)elapsed < 1500)
         m_state.status = 0;
     }
-    return;
-reset:
-    ResetData();
-    g_pGame->RemovePed(m_state.ped);
-    m_state.ped = 0;
+    else if (m_state.ped)
+    {
+        ResetData();
+        g_pGame->RemovePed(m_state.ped);
+        m_state.ped = 0;
+    }
 }
+
 
 // 0x000143a0
 void CRemotePlayer::ProcessHead()

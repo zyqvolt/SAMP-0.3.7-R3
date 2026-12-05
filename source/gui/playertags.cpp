@@ -180,8 +180,8 @@ void CPlayerTags::DrawHealthBar(const CVector* position, float health, float arm
     CVector point;
     memcpy(&point, position, 12);
     float lift = distance * 0.0475f;
-    point.z += lift;
-    point.z += 0.2f;
+    float z = point.z + lift + 0.2f;
+    point.z = z;
     D3DVIEWPORT9 viewport;
     device->GetViewport(&viewport);
     D3DXMATRIX identity;

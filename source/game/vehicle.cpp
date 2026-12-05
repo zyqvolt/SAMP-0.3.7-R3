@@ -355,7 +355,7 @@ BOOL CVehicle::HasPlayerPed()
 }
 
 // 0x000b7540
-void CVehicle::EnableSiren(BYTE enabled)
+void CVehicle::EnableSiren(int enabled)
 {
     BYTE* vehicle = (BYTE*)m_pGameVehicle;
     vehicle[0x42d] = (BYTE)((vehicle[0x42d] & 0x7f) | (enabled << 7));
@@ -437,7 +437,7 @@ BOOL CVehicle::IsTowtruck()
 }
 
 // 0x000b8140
-bool CVehicle::DoesExist()
+BOOL CVehicle::DoesExist()
 {
     return GamePoolVehicleGetAt(m_nHandle) != 0;
 }
