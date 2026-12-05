@@ -1420,7 +1420,7 @@ private:
 		if( first_size > second_size )
 		{
 			uint z1_size = result_size - first_size;
-			TTMATH_ASSERT( z1_size <= first_size*3 )
+			TTMATH_R5_ASSERT(z1_size <= first_size*3, 1362)
 
 #ifdef __clang__
 #pragma clang diagnostic push
