@@ -325,6 +325,7 @@ public:
     void SetSpawnInfo(const void* info);
     // 0x00004c50
     CLocalPlayer();
+    ~CLocalPlayer() {}
     // 0x00002e90
     void ResetData();
     // 0x000030f0
