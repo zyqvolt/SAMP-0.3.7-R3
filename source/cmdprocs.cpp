@@ -358,10 +358,19 @@ void Commands::ToggleURLMessages(char*)
     }
 }
 
-// R5 address to verify
+// 0x00068870
 void Commands::ToggleHudScaleFix(char*)
 {
-    g_hookHudAspectFix = g_hookHudAspectFix == 0;
+    if (g_hookHudAspectFix)
+    {
+        g_hookHudAspectFix = 0;
+        g_pConfig->WriteIntValue("nohudscalefix", 1, FALSE);
+    }
+    else
+    {
+        g_hookHudAspectFix = 1;
+        g_pConfig->WriteIntValue("nohudscalefix", 0, FALSE);
+    }
 }
 
 // 0x000688b0
