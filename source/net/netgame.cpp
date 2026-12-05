@@ -968,12 +968,6 @@ inline CMenuPool* CNetGame::GetMenuPool()
     return pools->menus;
 }
 
-// 0x00001180
-inline CVehiclePool* CNetGame::GetVehiclePool()
-{
-    return pools->vehicles;
-}
-
 // 0x00001170
 inline CPlayerPool* CNetGame::GetPlayerPool()
 {

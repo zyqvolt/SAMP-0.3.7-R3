@@ -1387,16 +1387,11 @@ void ScrSetVehicleHealth(RPCParameters* parameters)
     float health;
     stream.Read(id);
     stream.Read(health);
-    CVehiclePool* pool = ((CNetGame*)g_pNetGame)->pools->vehicles;
-    if (pool && id < 2000)
+    if (((CNetGame*)g_pNetGame)->GetVehiclePool() && ((CNetGame*)g_pNetGame)->GetVehiclePool()->DoesExist(id))
     {
-        const BOOL occupied = pool->m_bNotEmpty[id];
-        if (occupied)
-        {
-            CVehicle* vehicle = occupied ? pool->m_pObjects[id] : 0;
-            if (vehicle)
-                vehicle->SetHealth(health);
-        }
+        CVehicle* vehicle = (id < 2000 && ((CNetGame*)g_pNetGame)->GetVehiclePool()->m_bNotEmpty[id]) ? ((CNetGame*)g_pNetGame)->GetVehiclePool()->m_pObjects[id] : 0;
+        if (vehicle)
+            vehicle->SetHealth(health);
     }
 }
 
@@ -1565,12 +1560,9 @@ void ScrPutPlayerInVehicle(RPCParameters* parameters)
     BYTE seat;
     stream.Read(id);
     stream.Read(seat);
-    CNetGamePools* pools = ((CNetGame*)g_pNetGame)->pools;
-    CVehiclePool* vehicles = pools->vehicles;
-    DWORD ref = vehicles->GetRef(id);
-    pools = ((CNetGame*)g_pNetGame)->pools;
-    CVehiclePool* pool = pools->vehicles;
-    CVehicle* vehicle = id < 2000 && pool->m_bNotEmpty[id] ? pool->m_pObjects[id] : 0;
+    DWORD ref = ((CNetGame*)g_pNetGame)->GetVehiclePool()->GetRef(id);
+    CVehiclePool* vp = ((CNetGame*)g_pNetGame)->GetVehiclePool();
+    CVehicle* vehicle = (id < 2000 && vp->m_bNotEmpty[id]) ? vp->m_pObjects[id] : 0;
     if (ref && vehicle)
         g_pGame->GetPlayerPed()->PutIntoVehicle(ref, seat);
 }

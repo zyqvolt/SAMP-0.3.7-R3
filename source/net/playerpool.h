@@ -45,7 +45,7 @@ public:
     BOOL Process();
     // Fourth raw word is copied into both native ray records.
     // 0x00013d90
-    WORD FindInRay(float maxCameraDistance, const CVector* origin, const CVector* end, DWORD rayWord);
+    WORD FindInRay(float maxCameraDistance, const CVector* origin, const CVector* end, float rayValue);
     // R5 layout (GetLocalScore reads [this], GetLocalPing [this+0x22], GetPlayerInfo [this+0x1f8a+id*4])
     int localScore;                // 0x0000
     WORD localId;                  // 0x0004

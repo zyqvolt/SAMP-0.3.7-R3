@@ -64,7 +64,18 @@ public:
     // R5 address to verify
     DWORD GetCount();
 
-    BYTE nativeState[0x206d];
+#pragma pack(push, 1)
+    union
+    {
+        BYTE nativeState[0x206d];
+        struct
+        {
+            BYTE padWorkers[0x1344];
+            BYTE workersStarted;
+            CustomModelWorker workers[6];
+        };
+    };
+#pragma pack(pop)
     // 0x0000d500
     void ProcessCompressedChunk(BYTE stage, DWORD unpackedLength, const void* data, DWORD length);
     // 0x0000e010

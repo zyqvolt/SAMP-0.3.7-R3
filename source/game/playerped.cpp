@@ -3168,20 +3168,17 @@ BOOL CPed::HasNamedAnimationTask()
     void* task = *(void**)(*(BYTE**)(ped + 0x47c) + 0x10);
     if (!task)
         return FALSE;
-    if (GameGetTaskType(task) == 401)
-        return TRUE;
-    task = GameGetTaskChild(task);
-    while (task)
+    if (GameGetTaskType(task) != 401)
     {
-        if (GameGetTaskType(task) == 401)
+        while ((task = GameGetTaskChild(task)) != 0)
         {
-            // Native checks the matching child again, retaining both calls.
-            return task && GameGetTaskType(task) == 401;
+            if (GameGetTaskType(task) == 401)
+                break;
         }
-        task = GameGetTaskChild(task);
+        if (!task || GameGetTaskType(task) != 401)
+            return FALSE;
     }
-    // The loop leaves task null: R5 returns it from eax.
-    return (BOOL)task;
+    return TRUE;
 }
 
 // R5 address to verify

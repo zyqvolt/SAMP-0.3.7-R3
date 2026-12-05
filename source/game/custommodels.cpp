@@ -992,26 +992,26 @@ bool CCustomModels::StartWorkers()
     CustomModelWorker* worker = (CustomModelWorker*)(nativeState + 0x1345);
     for (; i < 6; ++i, ++worker)
     {
-        if (worker->enabled)
+        if (workers[i].enabled)
             continue;
-        worker->thread = (DWORD)_beginthread(CustomModelDownloadThread, 0, worker);
-        if (worker->thread == 0xffffffff)
+        workers[i].thread = (DWORD)_beginthread(CustomModelDownloadThread, 0, &workers[i]);
+        if (workers[i].thread == 0xffffffff)
         {
-            nativeState[i * 0x230 + 0x134b] = 0;
-            nativeState[i * 0x230 + 0x1452] = 1;
-            *(DWORD*)&nativeState[i * 0x230 + 0x1453] = 0xffffffff;
+            workers[i].enabled = 0;
+            workers[i].failed = 1;
+            workers[i].result = 0xffffffff;
             return false;
         }
-        worker->id = i + 1;
-        worker->enabled = 1;
-        worker->stop = 0;
-        worker->active = 0;
-        worker->failed = 0;
-        worker->result = 0xffffffff;
-        memset(worker->url, 0, 257);
-        memset(&worker->download, 0, 0x11e);
+        workers[i].result = 0xffffffff;
+        workers[i].id = i + 1;
+        workers[i].enabled = 1;
+        workers[i].stop = 0;
+        workers[i].active = 0;
+        workers[i].failed = 0;
+        memset(workers[i].url, 0, 257);
+        memset(&workers[i].download, 0, 0x11e);
     }
-    nativeState[0x1344] = 1;
+    workersStarted = 1;
     return true;
 }
 
@@ -1081,29 +1081,23 @@ void CCustomModels::ProcessCompressedChunk(BYTE stage, DWORD unpackedLength, con
     DWORD outputLength = 4096;
     if (unpackedLength > 4096)
         return;
-    DWORD& compressed = *(DWORD*)(nativeState + 0x1340);
-    if (compressed + length > 4096)
+    if (*(DWORD*)(nativeState + 0x1340) + length > 4096)
         return;
-    memcpy(nativeState + 0x340 + compressed, data, length);
-    compressed += length;
+    memcpy(nativeState + 0x340 + *(DWORD*)(nativeState + 0x1340), data, length);
+    *(DWORD*)(nativeState + 0x1340) += length;
     if (stage == 2)
     {
-        int result = CustomModelLzmaDecode(output, &outputLength, nativeState + 0x340, &compressed, properties, 5);
+        int result = CustomModelLzmaDecode(output, &outputLength, nativeState + 0x340, (DWORD*)(nativeState + 0x1340), properties, 5);
         if (result != 0 && result != 6)
         {
             AbortDownload(0, 5001, 0);
-            compressed = 0;
+            *(DWORD*)(nativeState + 0x1340) = 0;
             return;
         }
         WriteDownload(0, output, unpackedLength);
-        DWORD unpacked = *(DWORD*)(nativeState + 0x2065);
-        DWORD packedSize = compressed;
-        DWORD packed = *(DWORD*)(nativeState + 0x2069);
-        unpacked += unpackedLength;
-        packed += packedSize;
-        compressed = 0;
-        *(DWORD*)(nativeState + 0x2065) = unpacked;
-        *(DWORD*)(nativeState + 0x2069) = packed;
+        *(DWORD*)(nativeState + 0x2065) += unpackedLength;
+        *(DWORD*)(nativeState + 0x2069) += *(DWORD*)(nativeState + 0x1340);
+        *(DWORD*)(nativeState + 0x1340) = 0;
     }
     else if (stage != 1)
         AbortDownload(0, 5002, 0);

@@ -237,7 +237,11 @@ public:
     // 0x00009880
     void Destroy();
     // 0x00001180
-    CVehiclePool* GetVehiclePool();
+    // 0x00001180
+    CVehiclePool* GetVehiclePool()
+    {
+        return pools->vehicles;
+    }
     // 0x00001170
     CPlayerPool* GetPlayerPool();
 };

@@ -1901,7 +1901,6 @@ BYTE __stdcall GameTestEntityLineSphere(const CVector* origin, const CVector* en
     };
     float line[8];
     ColSphere sphere;
-    Sphere cameraSphere;
     float* linePtr = line;
     memset(line, 0, sizeof(line));
     BYTE* collision = (BYTE*)GameGetModelCollision(*(WORD*)((BYTE*)backend + 0x22));
@@ -1909,6 +1908,7 @@ BYTE __stdcall GameTestEntityLineSphere(const CVector* origin, const CVector* en
         return false;
     if (cameraCheck)
     {
+        Sphere cameraSphere;
         cameraSphere.centre.x = centre->x;
         cameraSphere.centre.y = centre->y;
         cameraSphere.centre.z = centre->z;

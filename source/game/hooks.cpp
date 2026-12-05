@@ -1655,19 +1655,15 @@ void GameHookProcessMultiplayerFrame()
 {
     if (g_pGame)
         g_pGame->ProcessFrameLimiter();
-    if (g_pNetGame)
+    if (g_pNetGame && ((CNetGame*)g_pNetGame)->pools->objects)
     {
-        CObjectPool* objects = *(CObjectPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
-        if (objects)
+        __try
         {
-            CObjectPool* volatile processingPool = objects;
-            __try
-            {
-                processingPool->Process();
-            }
-            __except (GameExceptionFilter(GetExceptionCode(), GetExceptionInformation(), "s003"))
-            {}
+            CObjectPool* processingPool = ((CNetGame*)g_pNetGame)->pools->objects;
+            processingPool->Process();
         }
+        __except (GameExceptionFilter(GetExceptionCode(), GetExceptionInformation(), "s003"))
+        {}
     }
     if (g_debugObjectPool)
     {
@@ -1678,32 +1674,23 @@ void GameHookProcessMultiplayerFrame()
         __except (GameExceptionFilter(GetExceptionCode(), GetExceptionInformation(), "s003d"))
         {}
     }
-    if (g_pNetGame)
-    {
-        CVehiclePool* vehicles = *(CVehiclePool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x0);
-        if (vehicles)
-            vehicles->ConstructLicensePlates();
-    }
-    if (g_pNetGame)
-    {
-        CObjectPool* objects = *(CObjectPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
-        if (objects)
-            objects->ConstructMaterials();
-    }
+    if (g_pNetGame && ((CNetGame*)g_pNetGame)->pools->vehicles)
+        ((CNetGame*)g_pNetGame)->pools->vehicles->ConstructLicensePlates();
+    if (g_pNetGame && ((CNetGame*)g_pNetGame)->pools->objects)
+        ((CNetGame*)g_pNetGame)->pools->objects->ConstructMaterials();
     if (g_pChat)
         g_pChat->RenderToSurface();
     __try
     {
-        ((void(__cdecl*)())0x53bee0)();
+        // clang-format off
+        _asm mov edx, 0x53bee0
+        _asm call edx
+        // clang-format on
     }
     __except (GameExceptionFilter(GetExceptionCode(), GetExceptionInformation(), "s007"))
     {}
-    if (g_pNetGame)
-    {
-        CTextDrawPool* textdraws = *(CTextDrawPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x1c);
-        if (textdraws)
-            textdraws->PrepareModelPreviews();
-    }
+    if (g_pNetGame && ((CNetGame*)g_pNetGame)->pools->textDraws)
+        ((CNetGame*)g_pNetGame)->pools->textDraws->PrepareModelPreviews();
 }
 
 using AimStuff::ApplyLocalAim;
@@ -3488,12 +3475,15 @@ BOOL GameShouldBlockVehicleDamage(void* vehicle, void* attacker, DWORD unused)
     g_hookDamagePlayerPool = players;
     if (!players)
         return FALSE;
-    if (!(*(BYTE**)(net->nativeState + 0x3d5))[0x22])
-        return FALSE;
-    BYTE team = players->local->m_state.team;
-    if (team == 0xff)
-        return FALSE;
-    return net->pools->players->GetPlayer(id)->nativeState[0x19] == team ? TRUE : FALSE;
+    if ((*(BYTE**)(net->nativeState + 0x3d5))[0x22])
+    {
+        BYTE team = players->local->m_state.team;
+        if (team == 0xff)
+            return FALSE;
+        if (net->pools->players->GetPlayer(id)->m_state.team == team)
+            return TRUE;
+    }
+    return FALSE;
 }
 
 // R5 address to verify

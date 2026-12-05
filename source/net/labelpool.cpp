@@ -54,11 +54,12 @@ void CLabelPool::Create(WORD id, const char* text, DWORD color, float x, float y
             free(labels[id].text);
         memset(&labels[id], 0, sizeof(TextLabel));
     }
-    color = (color << 24) | (color >> 8);
-    labels[id].text = (char*)calloc(1, strlen(text) + 1);
+    color = (color >> 8) | (color << 24);
+    char* copy = (char*)calloc(1, strlen(text) + 1);
+    labels[id].text = copy;
     TextLabel* entry = &labels[id];
     // Native copies after freeing the old text and does not recover from OOM.
-    strcpy(entry->text, text);
+    strcpy(labels[id].text, text);
     if (strlen(entry->text) < 400)
         ChatPrepareMessage(entry->text, 399);
     entry->color = color;

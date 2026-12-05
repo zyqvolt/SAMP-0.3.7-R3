@@ -92,25 +92,28 @@ BOOL CPlayerPool::Process()
 }
 
 // 0x00013d90
-WORD CPlayerPool::FindInRay(float maxCameraDistance, const CVector* origin, const CVector* end, DWORD rayWord)
+WORD CPlayerPool::FindInRay(float maxCameraDistance, const CVector* origin, const CVector* end, float rayValue)
 {
     struct RayPoint
     {
         CVector point;
-        DWORD word;
+        float value;
+        DWORD unknown10;
     };
-    RayPoint from;
-    from.point = *origin;
-    from.word = rayWord;
-    RayPoint to;
-    to.point = *end;
-    to.word = rayWord;
-    WORD selected = 0xffff;
+    RayPoint from, to;
+    from.point.x = origin->x;
+    from.point.y = origin->y;
+    from.point.z = origin->z;
+    from.value = rayValue;
+    to.point.x = end->x;
+    to.point.y = end->y;
+    to.point.z = end->z;
+    to.value = rayValue;
     float closest = 100000.0f;
-    const DWORD* slot = connected;
-    for (int i = 0; i <= largestId; ++i, ++slot)
+    DWORD selected = 0xffff;
+    for (int i = 0; i <= largestId; ++i)
     {
-        if (!*slot)
+        if (!connected[i])
             continue;
         // Native GetPlayer admits low-WORD ID1004; remote itself is not guarded.
         CRemotePlayer* remote = GetPlayer((WORD)i);
@@ -127,10 +130,10 @@ WORD CPlayerPool::FindInRay(float maxCameraDistance, const CVector* origin, cons
         if (distance < closest)
         {
             closest = distance;
-            selected = (WORD)i;
+            selected = i;
         }
     }
-    return selected;
+    return (WORD)selected;
 }
 
 // 0x00013b10

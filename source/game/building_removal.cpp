@@ -147,22 +147,13 @@ void GameRemoveBuilding(int model, float x, float y, float z, float radius)
 // 0x0009d050
 BOOL GameShouldSuppressMarker(int model, float x, float y, float z)
 {
-    int index = 0;
-    volatile int& count = g_buildingRemovalCount;
-    if (count)
+    for (int i = 0; i != g_buildingRemovalCount; ++i)
     {
-        const BuildingRemovalRecord* entry = g_buildingRemovalRecords;
-        do
+        if (g_buildingRemovalRecords[i].model == -1 || model == g_buildingRemovalRecords[i].model)
         {
-            if (entry->model == -1 || model == entry->model)
-            {
-                if (GameDistanceBetweenPoints(x, y, z, entry->x, entry->y, entry->z) <= entry->radius)
-                    return TRUE;
-            }
-            ++index;
-            ++entry;
+            if (GameDistanceBetweenPoints(x, y, z, g_buildingRemovalRecords[i].x, g_buildingRemovalRecords[i].y, g_buildingRemovalRecords[i].z) <= g_buildingRemovalRecords[i].radius)
+                return TRUE;
         }
-        while (index != count);
     }
     return FALSE;
 }

@@ -1778,7 +1778,7 @@ bool CLocalPlayer::GetCameraTarget(WORD* targets)
     if (entity)
         memcpy(&end, collision, 12);
     CPlayerPool* players = ((CNetGame*)g_pNetGame)->pools->players;
-    id = players->FindInRay(20.0f, &origin, &end, 0x3f400000);
+    id = players->FindInRay(20.0f, &origin, &end, 0.75f);
     if (id != 0xffff)
         targets[2] = id;
     CActorPool* actors = ((CNetGame*)g_pNetGame)->pools->actors;
