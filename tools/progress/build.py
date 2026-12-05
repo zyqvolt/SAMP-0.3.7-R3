@@ -122,8 +122,10 @@ def project(path):
     pdir = os.path.dirname(os.path.join(REPO, path))
     name = t.get("Name")
     cfg = next(c for c in t.iter("Configuration") if c.get("Name") == "Release|Win32")
-    intdir = expand(cfg.get("IntermediateDirectory"), name, "", "")
-    outdir = expand(cfg.get("OutputDirectory"), name, intdir, "")
+    # relative paths in the .vcproj are relative to the project file, not the cwd
+    # (cwd-relative "..\build" made every checkout share /srv/r5/build/intermediate)
+    intdir = os.path.normpath(os.path.join(pdir, expand(cfg.get("IntermediateDirectory"), name, "", "")))
+    outdir = os.path.normpath(os.path.join(pdir, expand(cfg.get("OutputDirectory"), name, intdir, "")))
     os.makedirs(intdir, exist_ok=True); os.makedirs(outdir, exist_ok=True)
     tools = {tl.get("Name"): dict(tl.attrib) for tl in cfg.iter("Tool")}
     base = tools.get("VCCLCompilerTool", {})
