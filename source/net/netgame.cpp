@@ -867,11 +867,10 @@ void CNetGame::Packet_MarkersSync(Packet* packet)
     RakNet::BitStream stream((char*)packet->data, (int)packet->length, false);
     if (gameState != StateConnected)
         return;
-    CNetGamePools* currentPools = pools;
     BYTE packetId = 0;
     DWORD count = 0;
-    volatile DWORD index = 0;
-    CPlayerPool* players = currentPools->players;
+    DWORD index = 0;
+    CPlayerPool* players = pools->players;
     stream.ReadBits(&packetId, 8, true);
     stream.ReadBits((BYTE*)&count, 32, true);
     WORD player;
