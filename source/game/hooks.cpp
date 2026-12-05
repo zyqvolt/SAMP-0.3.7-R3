@@ -2248,7 +2248,12 @@ __declspec(naked) BOOL __stdcall GameIsVehicleInStreamingArea(void* vehicle)
         push ebp
         mov ebp,esp
         push ecx
-        mov eax,ds:[0x00b7cd98]
+        // mov eax,dword ptr [0xb7cd98] (default DS segment).
+        _emit 0xa1
+        _emit 0x98
+        _emit 0xcd
+        _emit 0xb7
+        _emit 0x00
         mov eax,dword ptr [eax + 0x14]
         test eax,eax
         mov ecx,dword ptr [ebp + 0x8]
