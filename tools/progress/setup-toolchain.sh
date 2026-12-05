@@ -68,17 +68,19 @@ done
 7z x -y -bso0 -bsp0 -o"$T/dx2" "$T/dx1/dxsdk.exe" "Include/*" "Lib/*" -r
 rm -rf "$D/dx"; mkdir -p "$D/dx/in"; mv "$T/dx2/Include" "$T/dx2/Lib" "$D/dx/in/"
 
-# Visual C++ 6.0 for Detours: RTM compiler package, SP6 cl/c1/c1xx (12.00.9782), processor-pack c2.dll
+# Visual C++ 6.0 for Detours: RTM compiler package, SP6 cl/c1/c1xx/c2 (all 12.00.9782).
+# SP6 ships c2.dll renamed as os/system/msvcep.dll (sp698ent.inf: "c2_exe" = os\system\msvcep.dll<c2.dll>).
+# R5's Rich header has Utc12 C++ id 11 build 9782 (count 2); c2 is what stamps @comp.id.
 fetch msvc6.0.tar.gz 32ccdbf9df4fef3a37b1c30592c4280d "$IA/compiler-microsoft-visual-c-6.0-win32/msvc6.0.tar.gz"
 fetch vs6sp6.rar b252e6f2b21f043080ecc574e0cbc9e1 "$IA/visual.-studio.v-6.0.-sp-6.-enterprise/Service.Pack.6.for.Visual.Studio.6.rar"
-fetch vcpp5.exe 574e04a0bc863e8e1e8e28606da9d12f "$IA/vcpp5/vcpp5.exe"
-rm -rf "$D/vc6"; mkdir -p "$D/vc6" "$T/vc6tar" "$T/sp6" "$T/pp"
+rm -rf "$D/vc6"; mkdir -p "$D/vc6" "$T/vc6tar" "$T/sp6"
 tar -xzf "$DL/msvc6.0.tar.gz" -C "$T/vc6tar"; cp -r "$T/vc6tar/." "$D/vc6/"
 7z x -y -bso0 -bsp0 -o"$T/sp6" "$DL/vs6sp6.rar" "*/VS6sp6*.cab" -r >/dev/null 2>&1 || true
 cabextract -q -d "$T/sp6/x" "$(find "$T/sp6" -name VS6sp61.cab | head -1)" 2>/dev/null || true
 rm -f "$D/vc6/Bin/CL.EXE" "$D/vc6/Bin/C1.DLL" "$D/vc6/Bin/C1XX.DLL" "$D/vc6/Bin/C2.DLL"
 cp "$T/sp6/x/vc98/bin/cl.exe" "$T/sp6/x/vc98/bin/c1.dll" "$T/sp6/x/vc98/bin/c1xx.dll" "$D/vc6/Bin/"
-7z e -y -bso0 -bsp0 -o"$T/pp" "$DL/vcpp5.exe" c2.dll >/dev/null; cp "$T/pp/c2.dll" "$D/vc6/Bin/c2.dll"
+echo "58a4c2028efd5b894eef0f099ba43947  $T/sp6/x/os/system/msvcep.dll" | md5sum -c --quiet
+cp "$T/sp6/x/os/system/msvcep.dll" "$D/vc6/Bin/c2.dll"
 
 [ -n "${KEEP_DOWNLOADS:-}" ] || rm -rf "$DL"
 echo "toolchain ready in $D ($(du -sh "$D" | cut -f1))"
