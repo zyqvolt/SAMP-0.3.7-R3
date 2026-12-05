@@ -873,13 +873,13 @@ BOOL __cdecl GameLoadCollisionData(const void* data, DWORD byteCount, void* coll
     DWORD encoded = *((const DWORD*)data + 1);
     if (encoded > byteCount)
         return FALSE;
-    byteCount = encoded + (DWORD)-0x18;
+    encoded -= 0x18;
     data = (const BYTE*)data + 0x20;
     // clang-format off
     __asm {
         push 0
         push collision
-        push byteCount
+        push encoded
         push data
         mov edx,0x537ce0
         call edx

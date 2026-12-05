@@ -908,21 +908,22 @@ BOOL CObject::IsMoving()
     return FALSE;
 }
 
-// R5 address to verify
+// 0x000a8840
 void* __cdecl ObjectApplyMaterials(void* atomic, void* object)
 {
+    int i = 0;
+    CObject* state = (CObject*)object;
     ObjectRwAtomicPrefix* a = (ObjectRwAtomicPrefix*)atomic;
     if (a->object.type != ObjectRwAtomicType)
         return atomic;
     if (a->geometry)
     {
-        CObject* state = (CObject*)object;
         if (state)
         {
             int count = a->geometry->materialList.count;
             if (count > 16)
                 count = 16;
-            for (int i = 0; i < count; ++i)
+            for (i = 0; i < count; ++i)
             {
                 ObjectRwMaterialPrefix* material = a->geometry->materialList.materials[i];
                 if (!material)
@@ -1096,7 +1097,11 @@ void CObject::SetMaterial(int model, int index, const char* dictionary, const ch
     }
     if (model > 0)
     {
-        if (!g_pGame->IsModelAvailable(model))
+        if (g_pGame->IsModelAvailable(model))
+        {
+            materials.textures[index] = GameLoadDictionaryTexture(dictionary, texture);
+        }
+        else
         {
             g_pGame->RequestModel(model, 2);
             g_pGame->LoadRequestedModels();
@@ -1104,15 +1109,14 @@ void CObject::SetMaterial(int model, int index, const char* dictionary, const ch
             while (!g_pGame->IsModelAvailable(model))
             {
                 if (++waits > 250)
-                {
-                    materials.textures[index] = 0;
-                    goto releaseModel;
-                }
+                    break;
                 Sleep(2);
             }
+            if (waits > 250)
+                materials.textures[index] = 0;
+            else
+                materials.textures[index] = GameLoadDictionaryTexture(dictionary, texture);
         }
-        materials.textures[index] = GameLoadDictionaryTexture(dictionary, texture);
-    releaseModel:
         if (!GameGetModelReferenceCount(model) && g_pGame->IsModelAvailable(model))
             g_pGame->ReleaseModel(model, 0);
     }

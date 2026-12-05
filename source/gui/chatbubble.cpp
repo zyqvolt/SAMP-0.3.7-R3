@@ -19,6 +19,7 @@ const float g_chatBubbleHeightLift = 0.2f;
 // 0x00017690
 int FormatChatBubbleText(char* text, int width, int tolerance)
 {
+    int boundary = 0;
     int remaining = (int)strlen(text);
     int base = 0, cursor = width, rows = 1;
     char temporary[513];
@@ -27,7 +28,7 @@ int FormatChatBubbleText(char* text, int width, int tolerance)
         return -1;
     while (remaining > width)
     {
-        int boundary = width;
+        boundary = width;
         while (text[boundary + base] != ' ' && boundary)
             --boundary;
         int excess = cursor - base;
