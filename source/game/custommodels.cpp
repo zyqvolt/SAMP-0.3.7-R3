@@ -769,12 +769,14 @@ DWORD GameTxdLoad(int index, const char* path)
 // 0x000b4660
 void __stdcall GameSetModelTxd(int model, int index)
 {
-    volatile int& modelSlot = model;
-    modelSlot = (int)GameGetModelInfo(model);
-    BYTE* info = (BYTE*)modelSlot;
-    volatile int& indexSlot = index;
-    int textureIndex = indexSlot;
-    *(WORD*)(info + 0xa) = (WORD)textureIndex;
+    DWORD info = (DWORD)GameGetModelInfo(model);
+    // clang-format off
+    __asm {
+        mov edx, info
+        mov eax, index
+        mov [edx+0xa], ax
+    }
+    // clang-format on
 }
 
 // 0x000b4730
