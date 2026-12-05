@@ -2003,13 +2003,6 @@ BYTE CCustomModels::GetStopFlag()
 }
 
 // R5 address to verify
-void CCustomModels::RequestStop()
-{
-    nativeState[0x221] = 1;
-    StopWorkers();
-}
-
-// R5 address to verify
 void CCustomModels::ClearRecordStorage()
 {
     ResizeRecords(0);

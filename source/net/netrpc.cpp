@@ -1419,6 +1419,17 @@ void ScrDisableRaceCheckpoint(RPCParameters* parameters)
     (void)parameters;
     g_pGame->m_checkpoints.raceEnabled = 0;
 }
+// Unregistered in R5: reads nothing from the stream and stops the custom-model workers.
+// 0x0000ec30
+void ScrStopCustomModels(RPCParameters* parameters)
+{
+    unsigned char* rpcData = parameters->input;
+    int rpcBits = parameters->numberOfBitsOfData;
+    RakNet::BitStream stream((char*)rpcData, rpcBits / 8 + 1, false);
+    if (g_customModels)
+        g_customModels->RequestStop();
+}
+
 // 0x0000ecc0
 void UnRegisterRPCs(RakClientInterface* client)
 {

@@ -58,8 +58,8 @@ public:
     void SetActiveVirtualWorld(DWORD world);
     // R5 address to verify
     BYTE GetStopFlag();
-    // R5 address to verify
-    void RequestStop();
+    // Header inline in R5: its COMDAT (0x0000e570) is emitted by netrpc.obj.
+    void RequestStop() { nativeState[0x221] = 1; StopWorkers(); }
 
     // R5 address to verify
     DWORD GetCount();

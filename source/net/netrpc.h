@@ -13,6 +13,7 @@ extern unsigned long g_rpcInitValue13C0B4;
 extern const char g_rpcConnectedFormat[];
 // 0x0000e650
 void ScrGamemodeRestart(RPCParameters* parameters);
+void ScrStopCustomModels(RPCParameters* parameters);
 // 0x00010b00
 void ScrWorldPlayerAdd(RPCParameters* parameters);
 // 0x000e607c
