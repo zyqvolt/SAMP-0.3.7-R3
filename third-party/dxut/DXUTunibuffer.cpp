@@ -479,8 +479,6 @@ bool CUniBuffer::OverwriteAnsiChar(int index, char value)
     }
     MultiByteToWideChar(CP_ACP, 0, &value, 1, (LPWSTR)&wide, 1);
     // Native indexes CUniBuffer objects (stride19), then destroys the temporary.
-    const CUniBuffer replacement((int)(WCHAR)wide);
-    CUniBuffer& buffer = this[index];
-    buffer = replacement;
+    this[index] = wide;
     return true;
 }
