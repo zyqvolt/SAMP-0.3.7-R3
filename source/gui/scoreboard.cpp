@@ -99,60 +99,48 @@ void CScoreboard::UpdateList()
         return;
     int selected = list->GetSelectedIndex(-1);
     CDXUTScrollBar* scroll = &list->scrollBar;
-    int position = list->scrollBar.GetTrackPos();
+    int position = scroll->GetTrackPos();
     list->RemoveAllItems();
     players = ((CNetGame*)g_pNetGame)->pools->players;
     int count = players->GetCount(FALSE) + 1;
     DWORD localId = players->localId;
     ScoreboardRow* rows = (ScoreboardRow*)calloc(count, sizeof(ScoreboardRow));
     // Native has no allocation failure branch and copies names without a bound.
-    const char* name = players->localName.c_str();
-    char* out = rows[0].name;
-    do
-    {
-        *out++ = *name;
-    }
-    while (*name++);
+    strcpy(rows[0].name, players->localName.c_str());
     rows[0].color = players->local->GetColorAsARGB();
-    rows[0].score = players->GetLocalScore();
-    rows[0].ping = players->GetLocalPing();
+    rows[0].score = players->localScore;
+    rows[0].ping = players->localPing;
     rows[0].id = players->localId;
-    ScoreboardRow* row = rows + 1;
+    int index = 1;
     for (int id = 0; id < 1004; id++)
     {
-        if (players->connected[id] != 1 || (DWORD)id == localId || players->GetPlayerInfoFlag((WORD)id))
+        if (((WORD)id < 1004 ? players->connected[(WORD)id] : 0) != 1 || (DWORD)id == localId || players->GetPlayerInfoFlag((WORD)id))
             continue;
-        row->ping = players->GetPing((WORD)id);
-        name = players->GetName((WORD)id);
-        out = row->name;
-        do
-        {
-            *out++ = *name;
-        }
-        while (*name++);
-        row->score = players->GetScore((WORD)id);
-        row->color = players->GetPlayer((WORD)id)->GetColorAsARGB();
-        row->id = id;
-        row++;
+        rows[index].ping = players->GetPing((WORD)id);
+        strcpy(rows[index].name, players->GetName((WORD)id));
+        rows[index].score = players->GetScore((WORD)id);
+        rows[index].color = players->GetPlayer((WORD)id)->GetColorAsARGB();
+        rows[index].id = id;
+        index++;
     }
     if (sortMode == 1)
     {
-        for (int last = count - 1; last > 0; last--)
-            for (int i = 1; i <= last; i++)
-                if (strcmp(rows[i].name, rows[i - 1].name) < 0)
-                    ScoreboardSwapRows(rows + i - 1, rows + i);
+        for (int pass = 0; pass < count - 1; pass++)
+            for (int i = 0; i < count - 1 - pass; i++)
+                if (strcmp(rows[i + 1].name, rows[i].name) < 0)
+                    ScoreboardSwapRows(rows + i, rows + i + 1);
     }
     else if (sortMode == 2)
     {
-        for (int last = count - 1; last > 0; last--)
-            for (int i = 1; i <= last; i++)
-                if (rows[i].score > rows[i - 1].score)
-                    ScoreboardSwapRows(rows + i - 1, rows + i);
+        for (int pass = 0; pass < count - 1; pass++)
+            for (int i = 0; i < count - 1 - pass; i++)
+                if (rows[i + 1].score > rows[i].score)
+                    ScoreboardSwapRows(rows + i, rows + i + 1);
     }
-    char text[256];
+    char text[260];
     for (int i = 0; i < count; i++)
     {
-        row = rows + i;
+        ScoreboardRow* row = rows + i;
         sprintf(text, g_scoreboardUnsignedFormat, row->id);
         list->AddItem(text, (void*)row->id, row->color);
         if (list->GetItem(i) && *row->name)
@@ -164,7 +152,10 @@ void CScoreboard::UpdateList()
             list->SetSubItemText(i, 2, text);
         }
     }
-    list->SelectItem(selected >= 0 ? selected : -1);
+    if (selected >= 0)
+        list->SelectItem(selected);
+    else
+        list->SelectItem(-1);
     free(rows);
     scroll->SetTrackPos(position);
 }
