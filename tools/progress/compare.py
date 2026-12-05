@@ -112,6 +112,15 @@ for i, (off, name, obj) in enumerate(syms):
     # drop alignment padding
     while size > 0 and built["code"][off + size - 1] in (0xCC, 0x90) and not built["mask"][off + size - 1]:
         size -= 1
+    # cross-object tail: the next symbol belongs to another object whose contribution starts with unlabelled
+    # data (e.g. exsup3's "VC20XC00" before __except_handler3). If the function ends in ret + int3 padding up
+    # to a 4-byte boundary followed by <= 16 foreign bytes, those bytes are not part of this function.
+    if size > 0 and i + 1 < len(syms) and syms[i + 1][2] != obj:
+        bs = built["code"][off:off + size]
+        for t in range(max(1, size - 16 - 3), size):
+            if bs[t - 1] == 0xC3 and (off + t) % 4 and all(x == 0xCC for x in bs[t:t + (4 - (off + t) % 4)]) \
+                    and t + (4 - (off + t) % 4) < size and not any(built["mask"][off + t:off + size]):
+                size = t; break
     if size > 0:
         funcs.append((off, size, name, obj))
 
@@ -360,6 +369,68 @@ for k, r in enumerate(results):
         taken[pos:pos + 5] = b"\1" * 5
         results[k] = (r[0], r[1], r[2], r[3], r[4], O + pos)
         guess.pop(k, None)
+
+# ---- tiny functions without a slot: neighbour-anchored placement, chance-hit re-anchoring and unique
+# same-object runs. All three accept only identical masked bytes in free original code.
+def _free(c, n, own=None):
+    return 0 <= c and c + n <= len(ocode) and not any(taken[x] for x in range(c, c + n) if own is None or not own[0] <= x < own[1])
+order = sorted(range(len(results)), key=lambda k: results[k][4])
+for _ in range(4):
+    # (1) an unmatched function next to a matched one (in our map) is tried at the same distance from
+    # that neighbour's original address
+    for idx, k in enumerate(order):
+        r = results[k]
+        if r[5] is not None or r[3] < 2 or r[0].startswith(("$L", "__ehhandler$")): continue
+        mb = masked(built, r[4] - B, r[3])
+        for nb in (idx - 1, idx + 1):
+            if not 0 <= nb < len(order): continue
+            n = results[order[nb]]
+            if n[5] is None: continue
+            c = n[5] - O + (r[4] - n[4])
+            if _free(c, r[3]) and masked(orig, c, r[3]) == mb:
+                taken[c:c + r[3]] = b"\1" * r[3]
+                results[k] = (r[0], r[1], r[2], r[3], r[4], O + c); break
+    # (2) a short function (< 8 B) placed by the aligned-start scan, but whose same-object neighbours both
+    # say it belongs elsewhere: move it there if the bytes there are identical (a chance hit otherwise)
+    for idx, k in enumerate(order):
+        r = results[k]
+        if r[5] is None or r[3] >= 8 or r[0].startswith(("$L", "__ehhandler$")): continue
+        cs = set()
+        for nb in (idx - 1, idx + 1):
+            if not 0 <= nb < len(order): continue
+            n = results[order[nb]]
+            if n[5] is not None and n[1] == r[1]: cs.add(n[5] - O + (r[4] - n[4]))
+        if len(cs) != 1: continue
+        c = cs.pop(); h = r[5] - O
+        if c == h or not _free(c, r[3], (h, h + r[3])) or masked(orig, c, r[3]) != masked(built, r[4] - B, r[3]): continue
+        taken[h:h + r[3]] = b"\0" * r[3]
+        taken[c:c + r[3]] = b"\1" * r[3]
+        results[k] = (r[0], r[1], r[2], r[3], r[4], O + c)
+# (3) a run of consecutive unmatched functions of one object (contiguous in our image, >= 8 B in all) whose
+# masked bytes occur exactly once in the original code, in free space
+idx = 0
+while idx < len(order):
+    j = idx
+    while j + 1 < len(order):
+        a_, b_ = results[order[j]], results[order[j + 1]]
+        if b_[5] is not None or a_[5] is not None or b_[1] != a_[1] or a_[4] + a_[3] != b_[4]: break
+        j += 1
+    run = [order[x] for x in range(idx, j + 1)]
+    idx = j + 1
+    r0, rl = results[run[0]], results[run[-1]]
+    n = rl[4] + rl[3] - r0[4]
+    if r0[5] is not None or n < 8 or r0[0].startswith(("$L", "__ehhandler$")): continue
+    mb = masked(built, r0[4] - B, n)
+    pos = omasked.find(mb); cands = []
+    while pos != -1 and len(cands) < 2:
+        if masked(orig, pos, n) == mb: cands.append(pos)
+        pos = omasked.find(mb, pos + 1)
+    if len(cands) != 1 or not _free(cands[0], n): continue
+    c = cands[0]
+    taken[c:c + n] = b"\1" * n
+    for k in run:
+        r = results[k]
+        results[k] = (r[0], r[1], r[2], r[3], r[4], O + c + (r[4] - r0[4]))
 
 # ---- totals (bytes of original .text that our functions reproduce exactly)
 orig_code = len(ocode)
