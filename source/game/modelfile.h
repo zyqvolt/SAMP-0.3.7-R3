@@ -443,6 +443,286 @@ struct CDffFile
     // R5 address to verify
     DWORD ReadGeometries();
 };
+
+inline __declspec(noinline) bool CModelGeometryArray::Resize(DWORD size)
+{
+    if (!size)
+    {
+        if (items)
+        {
+            free(items);
+            items = 0;
+        }
+        count = 0;
+        return true;
+    }
+    CModelGeometry** replacement = (CModelGeometry**)realloc(items, size * 4);
+    if (!replacement)
+        return false;
+    items = replacement;
+    DWORD i = count;
+    if (i < size)
+    {
+        do
+        {
+            items[i] = 0;
+        }
+        while (++i != size);
+    }
+    count = size;
+    return true;
+}
+
+inline CModelMaterialArray::CModelMaterialArray()
+{
+    items = 0;
+    count = 0;
+}
+
+inline CModelMeshArray::CModelMeshArray()
+{
+    items = 0;
+    count = 0;
+}
+
+inline __declspec(noinline) bool CModelMaterialArray::Resize(DWORD size)
+{
+    if (!size)
+    {
+        if (items)
+        {
+            free(items);
+            items = 0;
+        }
+        count = 0;
+        return true;
+    }
+    void** replacement = (void**)realloc(items, size * 4);
+    if (!replacement)
+        return false;
+    items = replacement;
+    DWORD i = count;
+    if (i < size)
+    {
+        do
+        {
+            items[i] = 0;
+        }
+        while (++i != size);
+    }
+    count = size;
+    return true;
+}
+
+inline __declspec(noinline) bool CModelMeshArray::Resize(DWORD size)
+{
+    if (!size)
+    {
+        if (items)
+        {
+            free(items);
+            items = 0;
+        }
+        count = 0;
+        return true;
+    }
+    BYTE** replacement = (BYTE**)realloc(items, size * 4);
+    if (!replacement)
+        return false;
+    items = replacement;
+    DWORD i = count;
+    if (i < size)
+    {
+        do
+        {
+            items[i] = 0;
+        }
+        while (++i != size);
+    }
+    count = size;
+    return true;
+}
+
+inline CModelMaterialArray::~CModelMaterialArray()
+{
+    Resize(0);
+}
+
+inline CModelMeshArray::~CModelMeshArray()
+{
+    Resize(0);
+}
+
+inline CModelGeometryArray::CModelGeometryArray()
+{
+    items = 0;
+    count = 0;
+}
+
+inline CModelGeometryArray::~CModelGeometryArray()
+{
+    Resize(0);
+}
+
+inline CDffFile::CDffFile()
+{
+    error = 0;
+    detail = 0;
+    fileLength = 0;
+    root = 0;
+    structure = 0;
+    frames = 0;
+    geometryList = 0;
+    atomic = 0;
+    extension = 0;
+    hasCollision = 0;
+    unknown44 = 0;
+    frameData = 0;
+}
+
+inline CModelGeometry::~CModelGeometry()
+{
+    if (normals)
+    {
+        free(normals);
+        normals = 0;
+    }
+    if (vertices)
+    {
+        free(vertices);
+        vertices = 0;
+    }
+    if (triangles)
+    {
+        free(triangles);
+        triangles = 0;
+    }
+    if (uv)
+    {
+        free(uv);
+        uv = 0;
+    }
+    if (colors)
+    {
+        free(colors);
+        colors = 0;
+    }
+    if (secondaryColors)
+    {
+        free(secondaryColors);
+        secondaryColors = 0;
+    }
+    if (*(void**)(opaque75 + 4))
+    {
+        free(*(void**)(opaque75 + 4));
+        *(void**)(opaque75 + 4) = 0;
+    }
+    if (*(void**)(opaque75 + 8))
+    {
+        free(*(void**)(opaque75 + 8));
+        *(void**)(opaque75 + 8) = 0;
+    }
+    if (*(void**)(opaque75 + 12))
+    {
+        free(*(void**)(opaque75 + 12));
+        *(void**)(opaque75 + 12) = 0;
+    }
+    if (*(void**)(opaque75 + 16))
+    {
+        free(*(void**)(opaque75 + 16));
+        *(void**)(opaque75 + 16) = 0;
+    }
+    if (*(void**)(opaque75 + 32))
+    {
+        free(*(void**)(opaque75 + 32));
+        *(void**)(opaque75 + 32) = 0;
+    }
+    if (*(void**)(opaque75 + 36))
+    {
+        free(*(void**)(opaque75 + 36));
+        *(void**)(opaque75 + 36) = 0;
+    }
+    if (*(void**)(opaque75 + 40))
+    {
+        free(*(void**)(opaque75 + 40));
+        *(void**)(opaque75 + 40) = 0;
+    }
+    DWORD materialCount = materials.count;
+    for (DWORD j = 0; j != materialCount; ++j)
+        if (j < materials.count && materials.items[j])
+            free(materials.items[j]);
+    DWORD meshCount = meshes.count;
+    for (DWORD k = 0; k != meshCount; ++k)
+    {
+        if (k < meshes.count && meshes.items[k])
+        {
+            BYTE* mesh = meshes.items[k];
+            void*& indices = *(void**)(mesh + 8);
+            if (indices)
+            {
+                free(indices);
+                indices = 0;
+            }
+            free(mesh);
+        }
+    }
+    if (material)
+    {
+        delete material;
+        material = 0;
+    }
+    if (extension)
+    {
+        delete extension;
+        extension = 0;
+    }
+    // Member destructors clear meshes, then materials, matching native order.
+}
+
+inline CDffFile::~CDffFile()
+{
+    if (extension)
+    {
+        delete extension;
+        extension = 0;
+    }
+    if (atomic)
+    {
+        delete atomic;
+        atomic = 0;
+    }
+    if (geometryList)
+    {
+        delete geometryList;
+        geometryList = 0;
+    }
+    if (frames)
+    {
+        delete frames;
+        frames = 0;
+    }
+    if (structure)
+    {
+        delete structure;
+        structure = 0;
+    }
+    if (root)
+    {
+        delete root;
+        root = 0;
+    }
+    if (frameData)
+    {
+        ::operator delete(frameData);
+        frameData = 0;
+    }
+    int count = (int)geometries.count;
+    for (DWORD i = 0; (int)i < count; ++i)
+        if (i < geometries.count && geometries.items[i])
+            delete geometries.items[i];
+    // Native explicit clear precedes the geometry-array member destructor.
+    geometries.Resize(0);
+}
 // Collision conversion records; coordinates are signed fixed-point /128.
 struct ModelCollisionVertex
 {

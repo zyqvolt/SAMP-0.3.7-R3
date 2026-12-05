@@ -1118,7 +1118,12 @@ bool CCustomModels::VerifyDff(const char* filename, DWORD hash)
         g_pChat->AddInfoMessage(g_customDffVerifyError, hash, file.error);
         return false;
     }
-    if (!file.ReadFrames() || !file.ReadGeometries())
+    if (!file.ReadFrames())
+    {
+        g_pChat->AddInfoMessage(g_customDffParseError, hash, file.error, file.detail);
+        return false;
+    }
+    if (!file.ReadGeometries())
     {
         g_pChat->AddInfoMessage(g_customDffParseError, hash, file.error, file.detail);
         return false;
