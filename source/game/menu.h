@@ -37,6 +37,7 @@ public:
     void Show();
     // 0x000a7420
     CMenu(float x, float y, BYTE columns, float width1, float width2, const void* interaction);
+    ~CMenu() {}
     // 0x000a7530
     void SetTitle(const char* text);
     // 0x000a7580
