@@ -8,14 +8,6 @@
 // 0x000e6268
 int g_textDrawClickRpc = 83;
 
-// R5 address to verify
-CTextDrawSelection::CTextDrawSelection()
-{
-    enabled = 0;
-    hoveredTextDrawId = 0xffff;
-    hoverColor = 0xffffffff;
-}
-
 // 0x00071570
 BOOL CTextDrawSelection::MsgProc(UINT message, WPARAM, LPARAM)
 {

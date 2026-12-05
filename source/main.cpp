@@ -73,11 +73,14 @@ void ClientInitializeDeviceAndGui()
         g_fontStrippedText = (char*)calloc(1, 100001);
         if (g_pConfig->GetIntValue("timestamp"))
         {
-            g_pChat->m_bTimestamps = true;
-            g_pChat->m_bRedraw = TRUE;
+            CChat* chat = g_pChat;
+            chat->m_bTimestamps = true;
+            chat->m_bRedraw = TRUE;
         }
         if (g_pConfig->GetIntValue("pagesize"))
             g_pChat->SetPageSize(g_pConfig->GetIntValue("pagesize"));
+        if (g_pConfig->GetIntValue("nohudscalefix") == 1)
+            g_hookHudAspectFix = 0;
         ClientInitializeDialogResources();
         if (g_clientSettings.online)
         {
@@ -102,7 +105,20 @@ void ClientInitializeDeviceAndGui()
         g_modelPreview = new CModelPreview;
         ClientInitializeGui();
         Commands::Setup();
-        ClientInstallRenderStateHook();
+        {
+            // GTA SA VA: 0x00c97b24; native uses an inline asm hook install.
+            DWORD hook = (DWORD)ClientRenderStateHook;
+            // clang-format off
+            __asm {
+                mov ebx, 0xc97b24
+                mov eax, [ebx]
+                mov edx, [eax+0x20]
+                mov g_clientPreviousRenderState, edx
+                mov edx, hook
+                mov [eax+0x20], edx
+            }
+            // clang-format on
+        }
         g_pGame->SetMaxStats();
         g_pGame->LetTimeGo(0);
         if (g_clientSettings.debug)
@@ -128,8 +144,6 @@ void ClientInitializeDeviceAndGui()
         if (!g_pConfig->GetIntValue("multicore"))
             SetProcessAffinityMask(GetCurrentProcess(), 1);
         g_renderAudioStream = new CAudioStream;
-        if (g_renderAudioStream)
-            g_renderAudioStream->initialized = 0;
         g_renderAudioStream->Reset();
         g_pGame->m_bHeadMove = g_pConfig->GetIntValue("disableheadmove") == 0;
         g_clientDeviceInitialized = 1;

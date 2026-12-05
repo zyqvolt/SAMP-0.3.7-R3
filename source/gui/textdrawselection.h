@@ -10,7 +10,12 @@ class CTextDrawSelection
 {
 public:
     // R5 address to verify
-    CTextDrawSelection();
+    CTextDrawSelection()
+    {
+        enabled = 0;
+        hoveredTextDrawId = 0xffff;
+        hoverColor = 0xffffffff;
+    }
     DWORD enabled, hoverColor;
     WORD hoveredTextDrawId;
     // 0x00071440

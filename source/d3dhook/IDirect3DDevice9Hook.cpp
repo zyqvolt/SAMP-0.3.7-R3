@@ -77,9 +77,6 @@ GroundHeightFunction g_renderGroundHeight = (GroundHeightFunction)0x569660; // G
 int g_renderMapClickRpc = 119;
 
 // R5 address to verify
-IDirect3DDevice9Hook::IDirect3DDevice9Hook() {}
-
-// R5 address to verify
 HRESULT __stdcall IDirect3DDevice9Hook::QueryInterface(REFIID riid, void** ppvObj)
 {
     return g_gameD3DDevice->QueryInterface(riid, ppvObj);

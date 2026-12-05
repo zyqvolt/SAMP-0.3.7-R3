@@ -6,6 +6,7 @@ struct CVector;
 class CAudioStream
 {
 public:
+    CAudioStream() { initialized = 0; }
     BYTE initialized;
     // 0x00066480
     BOOL Reset();

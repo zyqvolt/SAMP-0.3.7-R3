@@ -186,43 +186,47 @@ void ScrInitGame(RPCParameters* parameters)
     CPlayerPool* players = ((CNetGame*)g_pNetGame)->pools->players;
     DWORD mode = 0;
     WORD player;
-    BYTE stunt, holdTime, length, models[212];
+    bool stunt, holdTime;
+    BYTE length, models[212];
     stream.Read(*(bool*)&((CNetGame*)g_pNetGame)->settings->zoneNames);
     stream.Read(*(bool*)&((CNetGame*)g_pNetGame)->settings->useCJWalk);
     stream.Read(*(bool*)&((CNetGame*)g_pNetGame)->settings->allowWeapons);
     stream.Read(*(bool*)&((CNetGame*)g_pNetGame)->settings->limitGlobalChatRadius);
-    stream.ReadBits((BYTE*)&((CNetGame*)g_pNetGame)->settings->globalChatRadius, 32, true);
-    stream.Read(*(bool*)&stunt);
-    stream.ReadBits((BYTE*)&((CNetGame*)g_pNetGame)->settings->nameTagDrawDistance, 32, true);
+    stream.Read(((CNetGame*)g_pNetGame)->settings->globalChatRadius);
+    stream.Read(stunt);
+    stream.Read(((CNetGame*)g_pNetGame)->settings->nameTagDrawDistance);
     stream.Read(*(bool*)&((CNetGame*)g_pNetGame)->settings->disableEnterExits);
     stream.Read(*(bool*)&((CNetGame*)g_pNetGame)->settings->nameTagLineOfSight);
     ((CNetGame*)g_pNetGame)->settings->nameTagLineOfSight = 1;
     stream.Read(*(bool*)&((CNetGame*)g_pNetGame)->settings->manualVehicleControl);
-    stream.ReadBits((BYTE*)&((CNetGame*)g_pNetGame)->settings->spawnsAvailable, 32, true);
-    stream.ReadBits((BYTE*)&player, 16, true);
+    stream.Read(((CNetGame*)g_pNetGame)->settings->spawnsAvailable);
+    stream.Read(player);
     stream.Read(*(bool*)&((CNetGame*)g_pNetGame)->settings->showNameTags);
-    stream.ReadBits((BYTE*)&((CNetGame*)g_pNetGame)->settings->playerMarkersMode, 32, true);
-    stream.ReadBits((BYTE*)&((CNetGame*)g_pNetGame)->settings->worldHour, 8, true);
-    stream.ReadBits((BYTE*)&((CNetGame*)g_pNetGame)->settings->weather, 8, true);
-    stream.ReadBits((BYTE*)&((CNetGame*)g_pNetGame)->settings->gravity, 32, true);
-    stream.Read(*(bool*)&holdTime);
-    stream.ReadBits((BYTE*)&((CNetGame*)g_pNetGame)->settings->deathDropMoney, 32, true);
+    stream.Read(((CNetGame*)g_pNetGame)->settings->playerMarkersMode);
+    stream.Read(((CNetGame*)g_pNetGame)->settings->worldHour);
+    stream.Read(((CNetGame*)g_pNetGame)->settings->weather);
+    stream.Read(((CNetGame*)g_pNetGame)->settings->gravity);
+    stream.Read(holdTime);
+    stream.Read(((CNetGame*)g_pNetGame)->settings->deathDropMoney);
     stream.Read(*(bool*)&((CNetGame*)g_pNetGame)->settings->instantKill);
-    stream.ReadBits((BYTE*)&g_localOnFootSendRate, 32, true);
-    stream.ReadBits((BYTE*)&g_localInCarSendRate, 32, true);
-    stream.ReadBits((BYTE*)&g_localAimSendRate, 32, true);
-    stream.ReadBits((BYTE*)&g_rpcInitValue13C0B4, 32, true);
-    stream.ReadBits((BYTE*)&mode, 32, true);
+    stream.Read(g_localOnFootSendRate);
+    stream.Read(g_localInCarSendRate);
+    stream.Read(g_localAimSendRate);
+    stream.Read(g_rpcInitValue13C0B4);
+    stream.Read(mode);
+    if (mode == 1)
+        g_netStatsShotCompMode = 0;
+    else if (mode == 2)
+        g_netStatsShotCompMode = 1;
+    else
+        g_netStatsShotCompMode = 2;
     if (mode == 1 || mode == 2)
     {
-        g_netStatsShotCompMode = mode == 1 ? 0 : 1;
         GameInstallShotHooks();
         if (g_pGame)
             g_pGame->DisableAutoAiming();
     }
-    else
-        g_netStatsShotCompMode = 2;
-    stream.ReadBits(&length, 8, true);
+    stream.Read(length);
     if (length)
     {
         memset(((CNetGame*)g_pNetGame)->hostName, 0, 257);
@@ -231,7 +235,7 @@ void ScrInitGame(RPCParameters* parameters)
     ((CNetGame*)g_pNetGame)->hostName[length] = 0;
     stream.Read((char*)models, 212);
     g_pGame->SetRequiredVehicleModels(models);
-    stream.ReadBits((BYTE*)&((CNetGame*)g_pNetGame)->settings->vehicleDamageFilter, 32, true);
+    stream.Read(((CNetGame*)g_pNetGame)->settings->vehicleDamageFilter);
     players->localId = player;
     g_pGame->EnableStuntBonus(stunt);
     if (holdTime)
@@ -313,20 +317,32 @@ void ScrWorldVehicleAdd(RPCParameters* parameters)
     CVehiclePool* pool = ((CNetGame*)g_pNetGame)->pools->vehicles;
     if (!pool)
         return;
-    VehiclePoolQueueEntry entry = {0};
-    BYTE tuning[23] = {0};
+    VehiclePoolQueueEntry entry;
+    BYTE tuning[23];
+    memset(&entry, 0, sizeof(entry));
+    memset(tuning, 0, sizeof(tuning));
     stream.Read((char*)&entry, 40);
     stream.Read((char*)tuning, 23);
     RakNet::GetTimeNS();
     if (entry.model < 400 || entry.model > 611)
         return;
     pool->Create(&entry);
-    CVehicle* vehicle = pool->Get(entry.id);
+    CVehicle* vehicle = pool->DoesExist(entry.id) ? pool->m_pObjects[entry.id] : 0;
     if (!vehicle)
         return;
-    if (entry.model == 537 || entry.model == 538)
+    if (entry.model == 537)
     {
-        entry.model = entry.model == 537 ? 569 : 570;
+        entry.model = 569;
+        ++entry.id;
+        pool->Create(&entry);
+        ++entry.id;
+        pool->Create(&entry);
+        ++entry.id;
+        pool->Create(&entry);
+    }
+    else if (entry.model == 538)
+    {
+        entry.model = 570;
         ++entry.id;
         pool->Create(&entry);
         ++entry.id;
@@ -344,22 +360,23 @@ void ScrWorldVehicleAdd(RPCParameters* parameters)
     }
     int first = *(int*)(tuning + 15), second = *(int*)(tuning + 19);
     if (first != -1 || second != -1)
-        vehicle->SetColor((BYTE)first, (BYTE)second);
+        vehicle->SetColor(first, second);
     RakNet::GetTimeNS();
 }
 
 // 0x00010ee0
 void ScrWorldVehicleRemove(RPCParameters* parameters)
 {
-    CVehiclePool* vehicles = ((CNetGame*)g_pNetGame)->pools->vehicles;
     unsigned char* rpcData = parameters->input;
     int rpcBits = parameters->numberOfBitsOfData;
+    CVehiclePool* vehicles = ((CNetGame*)g_pNetGame)->pools->vehicles;
     RakNet::BitStream stream((char*)rpcData, rpcBits / 8 + 1, false);
     if (!vehicles)
         return;
     WORD id;
     stream.Read(id);
-    CVehicle* vehicle = vehicles->Get(id);
+#define VPOOL_GET(pool, vid) ((pool)->DoesExist(vid) ? (pool)->m_pObjects[vid] : 0)
+    CVehicle* vehicle = VPOOL_GET(vehicles, id);
     CPlayerPool* players = ((CNetGame*)g_pNetGame)->pools->players;
     if (!vehicle || !players)
         return;
@@ -380,24 +397,27 @@ void ScrWorldVehicleRemove(RPCParameters* parameters)
         if (surfing == vehicles->Get(id))
             local->ClearSurfingState();
     }
-    for (WORD player = 0; player < 1004; ++player)
-        if (players->connected[player])
+    for (WORD player = 0; player != 1004; ++player)
+    {
+        if (player < 1004 && players->connected[player])
         {
             CRemotePlayer* remote = players->players[player] ? players->players[player]->remote : 0;
             if (remote->m_state.ped && remote->m_state.playerState && remote->m_state.vehicle == vehicle)
                 remote->OnExitVehicle();
         }
-    for (WORD other = 1; other < 2000; ++other)
-        if (vehicles->m_bNotEmpty[other] && other != id)
+    }
+    for (WORD other = 1; other != 2000; ++other)
+    {
+        if (vehicles->DoesExist(other) && other != id)
         {
-            CVehicle* car = vehicles->Get(other);
-            if (car->m_pTrailer == vehicle)
+            if (VPOOL_GET(vehicles, other)->m_pTrailer == vehicle)
             {
-                vehicles->Get(other)->DetachTrailer();
-                vehicles->Get(other)->SetTrailer(0);
+                VPOOL_GET(vehicles, other)->DetachTrailer();
+                VPOOL_GET(vehicles, other)->SetTrailer(0);
             }
         }
-    int model = vehicles->Get(id)->GetModelIndex();
+    }
+    int model = VPOOL_GET(vehicles, id)->GetModelIndex();
     vehicles->Delete(id);
     if (model == 537 || model == 538)
     {
@@ -405,6 +425,7 @@ void ScrWorldVehicleRemove(RPCParameters* parameters)
         vehicles->Delete((WORD)(id + 2));
         vehicles->Delete((WORD)(id + 3));
     }
+#undef VPOOL_GET
 }
 
 // 0x0000f280

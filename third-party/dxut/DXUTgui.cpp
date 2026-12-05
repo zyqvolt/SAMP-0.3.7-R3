@@ -4043,7 +4043,6 @@ bool CDXUTEditBox::MsgProc( UINT uMsg, WPARAM wParam, LPARAM lParam )
                     // If we are in overwrite mode and there is already
                     // a char at the caret's position, simply replace it.
                     // Otherwise, we insert the char as normal.
-                    bool inserted;
                     if( !m_bInsertMode && m_nCaret < m_Buffer.GetTextSize() )
                     {
                         if( wChar > 255 )
@@ -4051,23 +4050,32 @@ bool CDXUTEditBox::MsgProc( UINT uMsg, WPARAM wParam, LPARAM lParam )
                             m_Buffer[m_nCaret] = wChar;
                             PlaceCaret( m_nCaret + 1 );
                             m_nSelStart = m_nCaret;
-                            goto done;
                         }
-                        inserted = m_Buffer.OverwriteAnsiChar( m_nCaret, (char)wChar );
+                        else if( m_Buffer.OverwriteAnsiChar( m_nCaret, (char)wChar ) )
+                        {
+                            PlaceCaret( m_nCaret + 1 );
+                            m_nSelStart = m_nCaret;
+                        }
                     } else
                     {
                         // Insert the char
                         if( wChar > 255 )
-                            inserted = m_Buffer.InsertChar( m_nCaret, wChar );
+                        {
+                            if( m_Buffer.InsertChar( m_nCaret, wChar ) )
+                            {
+                                PlaceCaret( m_nCaret + 1 );
+                                m_nSelStart = m_nCaret;
+                            }
+                        }
                         else
-                            inserted = m_Buffer.InsertChar( m_nCaret, (char)wChar );
+                        {
+                            if( m_Buffer.InsertChar( m_nCaret, (char)wChar ) )
+                            {
+                                PlaceCaret( m_nCaret + 1 );
+                                m_nSelStart = m_nCaret;
+                            }
+                        }
                     }
-                    if( inserted )
-                    {
-                        PlaceCaret( m_nCaret + 1 );
-                        m_nSelStart = m_nCaret;
-                    }
-done:
                     ResetCaretBlink();
                     m_pDialog->SendEvent( EVENT_EDITBOX_CHANGE, true, this );
                 }

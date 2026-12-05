@@ -259,42 +259,52 @@ bool CObjectPool::TestCollisionShapes(const GameEntityCollisionShape* first, con
 // 0x00012e70
 WORD CObjectPool::FindInRay(float maxDistance, const CVector* origin, const CVector* end)
 {
-    GameEntityCollisionShape from, to;
-    *(CVector*)from.words = *origin;
-    from.words[3] = 0x3e800000;
-    *(CVector*)to.words = *end;
-    to.words[3] = 0x3e800000;
-    g_objectPoolRayOrigin = from;
-    g_objectPoolRayEnd = to;
-    WORD selected = 0xffff;
+    struct RayPoint
+    {
+        CVector point;
+        float value;
+        DWORD unknown10;
+    };
+    RayPoint from, to;
+    from.point.x = origin->x;
+    from.point.y = origin->y;
+    from.point.z = origin->z;
+    to.point.x = end->x;
+    to.point.y = end->y;
+    to.point.z = end->z;
+    from.value = 0.25f;
+    memcpy(&g_objectPoolRayOrigin, &from, sizeof(from));
+    to.value = 0.25f;
+    memcpy(&g_objectPoolRayEnd, &to, sizeof(to));
+    float bestDistance = maxDistance;
+    DWORD selected = 0xffff;
     for (int i = 0; i <= largestId; ++i)
-        if (active[i])
+    {
+        if (!active[i])
+            continue;
+        CObject* object = objects[i];
+        float distance = object->GetDistanceToPoint(origin->x, origin->y, origin->z);
+        if (!object || !object->IsAdded() || object->GetModelIndex() == 19300 || !(distance < bestDistance))
+            continue;
+        BYTE* collision = (BYTE*)GameGetModelCollision(object->GetModelIndex());
+        if (!collision)
+            continue;
+        if (object->GetCollisionFlag() && *(DWORD*)(collision + 0x2c))
         {
-            CObject* object = objects[i];
-            float distance = object->GetDistanceToPoint(origin->x, origin->y, origin->z);
-            if (object && object->IsAdded() && object->GetModelIndex() != 19300 && distance < maxDistance)
-            {
-                BYTE* collision = (BYTE*)GameGetModelCollision(object->GetModelIndex());
-                if (collision)
-                {
-                    BYTE hit;
-                    if (object->GetCollisionFlag() && *(DWORD*)(collision + 0x2c))
-                        hit = object->CEntity::TestCollisionShapes(&from, &to, 0);
-                    else
-                    {
-                        CVector centre;
-                        object->GetBoundCentre(&centre);
-                        hit = GameTestEntityLineSphere((const CVector*)from.words, (const CVector*)to.words, object->m_pGameEntity, &centre, 1.0f, 1);
-                    }
-                    if (hit)
-                    {
-                        maxDistance = distance;
-                        selected = (WORD)i;
-                    }
-                }
-            }
+            if (!object->CEntity::TestCollisionShapes((const GameEntityCollisionShape*)&from, (const GameEntityCollisionShape*)&to, 0))
+                continue;
         }
-    return selected;
+        else
+        {
+            CVector centre;
+            object->GetBoundCentre(&centre);
+            if (!GameTestEntityLineSphere(&from.point, &to.point, object->m_pGameEntity, &centre, 1.0f, 1))
+                continue;
+        }
+        bestDistance = distance;
+        selected = i;
+    }
+    return (WORD)selected;
 }
 
 // R5 address to verify

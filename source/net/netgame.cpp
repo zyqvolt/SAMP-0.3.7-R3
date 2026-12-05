@@ -271,11 +271,14 @@ void __cdecl NetGenerateGpci(char* output, const char* seed, DWORD factor)
 void __cdecl NetGenerateAuthKey(char* output, const char* challenge)
 {
     ArchiveNameSha1 sha;
-    if (!g_pGame || !GameFindLocalPed())
+    if (!g_pGame)
         return;
-    g_pGame->GetCamera()->Set(1093.0f, -2036.0f, 90.0f, 0.0f, 0.0f, 0.0f);
-    g_pGame->GetCamera()->PointAt(384.0f, -1557.0f, 20.0f, 2);
-    DWORD digest[5] = {0};
+    if (!GameFindLocalPed())
+        return;
+    g_pGame->m_pCamera->Set(1093.0f, -2036.0f, 90.0f, 0.0f, 0.0f, 0.0f);
+    g_pGame->m_pCamera->PointAt(384.0f, -1557.0f, 20.0f, 2);
+    DWORD digest[5];
+    memset(digest, 0, sizeof(digest));
     sha.Input((const BYTE*)challenge, (DWORD)strlen(challenge));
     sha.Result(digest);
     BYTE result[20];
@@ -285,21 +288,57 @@ void __cdecl NetGenerateAuthKey(char* output, const char* challenge)
     if (index != 0xffffffff)
     {
         BYTE* data = g_pArchive->GetFileData(index);
-        for (int group = 0; group < 4; ++group)
-            for (int i = group * 5; i < (group + 1) * 5; ++i)
+        int i = 0;
+        do
+        {
+            int j = 0;
+            do
             {
-                BYTE value = result[i];
-                BYTE key = group == 0 ? 0x2f : group == 1 ? 0x45 : group == 2 ? 0x6f : 0xdb;
-                for (int j = 0; j < 100; ++j)
-                    value = (BYTE)(data[j] ^ value ^ key);
-                result[i] = value;
+                result[i] = (BYTE)(data[j] ^ result[i] ^ 0x2f);
             }
+            while (++j != 100);
+        }
+        while (++i != 5);
+        do
+        {
+            int j = 0;
+            do
+            {
+                result[i] = (BYTE)(data[j] ^ result[i] ^ 0x45);
+            }
+            while (++j != 100);
+        }
+        while (++i != 10);
+        do
+        {
+            int j = 0;
+            do
+            {
+                result[i] = (BYTE)(data[j] ^ result[i] ^ 0x6f);
+            }
+            while (++j != 100);
+        }
+        while (++i != 15);
+        do
+        {
+            int j = 0;
+            do
+            {
+                result[i] = (BYTE)(data[j] ^ result[i] ^ 0xdb);
+            }
+            while (++j != 100);
+        }
+        while (++i != 20);
         // GTA SA virtual address: 0x004d3aa0; native changes protection and leaves it changed.
-        UnFuck((void*)0x4d3aa0, 20);
-        BYTE code[20];
+        UnFuck((void*)0x4d3aa0, i);
+        BYTE code[40];
         memcpy(code, (const void*)0x4d3aa0, 20);
-        for (int i = 0; i < 20; ++i)
-            result[i] ^= code[i];
+        int k = 0;
+        do
+        {
+            result[k] ^= code[k];
+        }
+        while (++k != 20);
     }
     NetDigestToHex(output, result);
 }
@@ -905,6 +944,30 @@ void CNetGame::ShutdownForRestart()
     g_pChat->AddInfoMessage(g_netRestartingMessage);
 }
 
+// 0x000084e0
+inline CPickupPool* CNetGame::GetPickupPool()
+{
+    return pools->pickups;
+}
+
+// 0x000084f0
+inline CMenuPool* CNetGame::GetMenuPool()
+{
+    return pools->menus;
+}
+
+// 0x00001180
+inline CVehiclePool* CNetGame::GetVehiclePool()
+{
+    return pools->vehicles;
+}
+
+// 0x00001170
+inline CPlayerPool* CNetGame::GetPlayerPool()
+{
+    return pools->players;
+}
+
 // 0x00008b20
 void CNetGame::ProcessPools()
 {
@@ -913,7 +976,8 @@ void CNetGame::ProcessPools()
         if ((DWORD)RakNet::GetTime() - modelWaitTick <= 1000)
             return;
         modelWaitActive = 0;
-        if (pools->players->local->m_state.active)
+        CLocalPlayer* local = GetPlayerPool()->local;
+        if (local->m_state.active)
         {
             g_pGame->GetPlayerPed()->SetControllable(TRUE);
             g_pGame->GetPlayerPed()->SetCollisionFlag(TRUE);
@@ -926,14 +990,13 @@ void CNetGame::ProcessPools()
         if (ped && !ped->GetBackendShoppingName() && strlen(ped->GetLoadedShoppingDataSubsection()))
             ped->LoadShoppingDataSubsection(g_netEmptyShoppingSubsection);
     }
-    CPlayerPool* players = pools->players;
-    if (players)
-        players->Process();
-    CVehiclePool* vehicles = pools->vehicles;
-    if (vehicles && (LONG)g_netVehicleProcessCounter > 2)
+    if (GetPlayerPool())
+        GetPlayerPool()->Process();
+    if (GetVehiclePool() && (LONG)g_netVehicleProcessCounter > 2)
     {
         __try
         {
+            CVehiclePool* vehicles = GetVehiclePool();
             vehicles->Process();
         }
         __except (GameExceptionFilter(GetExceptionCode(), GetExceptionInformation(), g_netVehicleException))
@@ -944,11 +1007,11 @@ void CNetGame::ProcessPools()
     }
     else
         ++g_netVehicleProcessCounter;
-    CPickupPool* pickups = pools->pickups;
-    if (pickups && (LONG)g_netPickupProcessCounter > 5)
+    if (GetPickupPool() && (LONG)g_netPickupProcessCounter > 5)
     {
         __try
         {
+            CPickupPool* pickups = GetPickupPool();
             pickups->Process();
         }
         __except (GameExceptionFilter(GetExceptionCode(), GetExceptionInformation(), g_netPickupException))
@@ -959,11 +1022,11 @@ void CNetGame::ProcessPools()
     }
     else
         ++g_netPickupProcessCounter;
-    CMenuPool* menus = pools->menus;
-    if (menus)
+    if (GetMenuPool())
     {
         __try
         {
+            CMenuPool* menus = GetMenuPool();
             menus->Process();
         }
         __except (GameExceptionFilter(GetExceptionCode(), GetExceptionInformation(), g_netMenuException))
@@ -1357,12 +1420,6 @@ CPickupPool::CPickupPool()
     }
 }
 
-// 0x000084e0
-CPickupPool* CNetGame::GetPickupPool()
-{
-    return pools->pickups;
-}
-
 // 0x000088e0
 __declspec(naked) __int64 CNetGame::GetCounter()
 {
@@ -1403,28 +1460,10 @@ void CNetGame::UpdatePlayersInfo()
     }
 }
 
-// 0x000084f0
-CMenuPool* CNetGame::GetMenuPool()
-{
-    return pools->menus;
-}
-
 // 0x00002e10
 CObjectPool* CNetGame::GetObjectPool()
 {
     return pools->objects;
-}
-
-// 0x00001180
-CVehiclePool* CNetGame::GetVehiclePool()
-{
-    return pools->vehicles;
-}
-
-// 0x00001170
-CPlayerPool* CNetGame::GetPlayerPool()
-{
-    return pools->players;
 }
 
 // R5 address to verify
