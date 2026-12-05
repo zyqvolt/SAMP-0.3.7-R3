@@ -25,6 +25,7 @@ public:
     ID3DXLine* line;
     ID3DXFont *smallFont, *largeFont;
     DWORD hoveredControl;
+    BOOL IsEnabled() { return editing; }
     // 0x00071f90
     const char* GetMaxSizeChar();
     // Selector is an axis (0..2), not a boolean font selector.

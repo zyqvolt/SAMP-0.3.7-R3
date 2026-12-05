@@ -14,6 +14,7 @@
 #include "gui/chatwindow.h"
 #include "gui/cmdwindow.h"
 #include "gui/gui.h"
+#include "gui/objectedit.h"
 #include "main.h"
 #include "net/actorpool.h"
 #include "net/objectpool.h"
@@ -1380,7 +1381,7 @@ void CLocalPlayer::ProcessHead()
         return;
     if (ped->GetHeldObjectType())
         return;
-    if (g_deviceObjectEdit && *(DWORD*)(g_deviceObjectEdit + 0x80))
+    if (g_deviceObjectEdit && ((CObjectEdit*)g_deviceObjectEdit)->IsEnabled())
         return;
     CMatrix matrix;
     m_state.ped->GetMatrix(&matrix);

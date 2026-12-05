@@ -17,6 +17,7 @@
 #include "game/util.h"
 #include "game/vehicle.h"
 #include "gui/gui.h"
+#include "gui/objectedit.h"
 #include "gui/label.h"
 #include "main.h"
 #include "net/localplayer.h"
@@ -3094,7 +3095,7 @@ void CPed::ProcessDancePoseWeapon()
 {
     if (!m_bDancing)
         return;
-    if (g_deviceObjectEdit && *(DWORD*)(g_deviceObjectEdit + 0x80))
+    if (g_deviceObjectEdit && ((CObjectEdit*)g_deviceObjectEdit)->IsEnabled())
         m_blockPedInputAt20 = 0;
     if (!m_pGamePed || !GamePoolPedGetAt(m_nHandle))
         return;

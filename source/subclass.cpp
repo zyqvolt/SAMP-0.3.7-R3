@@ -3,6 +3,7 @@
 #include "gui/chatwindow.h"
 #include "gui/cmdwindow.h"
 #include "gui/gui.h"
+#include "gui/objectedit.h"
 #include "main.h"
 
 #include <DXUT.h>
@@ -76,7 +77,7 @@ LRESULT CALLBACK ClientWindowProcedure(HWND window, UINT message, WPARAM wparam,
     {
         if (((CObjectEdit*)g_deviceObjectEdit)->MsgProc(message, wparam, lparam))
             return 0;
-        if (*(DWORD*)(g_deviceObjectEdit + 0x80) && message == WM_CHAR && wparam == VK_ESCAPE)
+        if (((CObjectEdit*)g_deviceObjectEdit)->IsEnabled() && message == WM_CHAR && wparam == VK_ESCAPE)
         {
             ((CObjectEdit*)g_deviceObjectEdit)->Disable(FALSE);
             return 0;
