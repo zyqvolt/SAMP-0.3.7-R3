@@ -414,6 +414,14 @@ DWORD CTxdFile::GetError()
     return error;
 }
 
+// Keeps the first error code.
+// 0x000bc330
+void CTxdFile::SetError(DWORD value)
+{
+    if (!error)
+        error = value;
+}
+
 // 0x000bc340
 CModelFileChunk* CTxdFile::ReadChunk(CModelFileStream* input)
 {
@@ -476,8 +484,7 @@ DWORD CTxdFile::ReadTexture(CModelFileChunk* chunk)
     descriptorWords[0] = value;
     if (value != 8 && value != 9)
     {
-        if (!error)
-            error = 0xd2f6;
+        SetError(0xd2f6);
         return 0;
     }
     value = 0;
@@ -489,16 +496,14 @@ DWORD CTxdFile::ReadTexture(CModelFileChunk* chunk)
     input->Read(name, 32);
     if (strlen(name) > 31)
     {
-        if (!error)
-            error = 0xd2f5;
+        SetError(0xd2f5);
         return 0;
     }
     strncpy((char*)descriptor + 8, name, 31);
     input->Read(mask, 32);
     if (strlen(mask) > 31)
     {
-        if (!error)
-            error = 0xd2f5;
+        SetError(0xd2f5);
         return 0;
     }
     strncpy((char*)descriptor + 40, mask, 31);
@@ -517,8 +522,7 @@ DWORD CTxdFile::ReadTexture(CModelFileChunk* chunk)
     dimensions[1] = (WORD)value;
     if (*(volatile WORD*)&dimensions[0] > 2048 || (WORD)value > 2048)
     {
-        if (!error)
-            error = 0xd2f7;
+        SetError(0xd2f7);
         return 0;
     }
     BYTE* flags = descriptor + 84;
@@ -543,8 +547,7 @@ DWORD CTxdFile::ReadChildren(CModelFileChunk* parent)
             if (!ReadTexture(chunk))
             {
                 delete chunk;
-                if (!error)
-                    error = 0xd2f2;
+                SetError(0xd2f2);
                 return 0;
             }
             break;
@@ -578,15 +581,13 @@ DWORD CTxdFile::LoadFile(const char* filename)
             ReadChildren(root);
             if (textureCount != parsedCount)
             {
-                if (!error)
-                    error = 0xd2f2;
+                SetError(0xd2f2);
                 return 0;
             }
         }
         else
         {
-            if (!error)
-                error = 54000;
+            SetError(54000);
             return 0;
         }
     }

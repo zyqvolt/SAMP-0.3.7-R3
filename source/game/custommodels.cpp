@@ -1113,17 +1113,17 @@ bool CCustomModels::VerifyDff(const char* filename, DWORD hash)
     CDffFile file;
     if (!file.LoadFile(filename))
     {
-        g_pChat->AddInfoMessage(g_customDffVerifyError, hash, file.error);
+        g_pChat->AddInfoMessage(g_customDffVerifyError, hash, file.GetError());
         return false;
     }
     if (!file.ReadFrames())
     {
-        g_pChat->AddInfoMessage(g_customDffParseError, hash, file.error, file.detail);
+        g_pChat->AddInfoMessage(g_customDffParseError, hash, file.GetError(), file.detail);
         return false;
     }
     if (!file.ReadGeometries())
     {
-        g_pChat->AddInfoMessage(g_customDffParseError, hash, file.error, file.detail);
+        g_pChat->AddInfoMessage(g_customDffParseError, hash, file.GetError(), file.detail);
         return false;
     }
     return true;

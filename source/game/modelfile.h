@@ -208,6 +208,8 @@ struct CTxdFile
     DWORD GetTextureCount();
     // R5 address to verify
     DWORD GetError();
+    // 0x000bc330
+    void SetError(DWORD value);
     // 0x000bc340
     CModelFileChunk* ReadChunk(CModelFileStream* input);
     // 0x000bc450
@@ -401,6 +403,7 @@ struct CDffFile
     DWORD SaveFile(const char* filename);
     // 0x000b9ce0
     DWORD SaveCompressedFile(const char* filename);
+    DWORD GetError() { return error; }
     // R5 address to verify
     void SetError(DWORD value);
     // R5 address to verify
