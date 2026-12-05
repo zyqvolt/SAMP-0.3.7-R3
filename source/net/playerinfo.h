@@ -34,6 +34,7 @@ public:
     DWORD ping;      // 0x0c
     CRemotePlayer* remote; // 0x10
     std::string name;      // 0x14
+    CRemotePlayer* GetRemotePlayer() { return remote; }
     // R5 address to verify
     void SetName(const char* text);
     // 0x000141b0

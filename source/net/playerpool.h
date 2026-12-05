@@ -7,6 +7,8 @@
 
 #include <static_assert.h>
 
+#include "net/playerinfo.h"
+
 // Packed native pool; inclusive ID1004 accesses retain observed adjacent storage behavior.
 class CRemotePlayer;
 class CLocalPlayer;
@@ -106,9 +108,9 @@ public:
     {
         if (player <= 1004)
         {
-            BYTE* entry = *(BYTE**)((BYTE*)this + 0x1f8a + player * 4);
+            CPlayerInfo* entry = *(CPlayerInfo**)((BYTE*)this + 0x1f8a + player * 4);
             if (entry)
-                return *(CRemotePlayer**)(entry + 0x10);
+                return entry->GetRemotePlayer();
         }
         return 0;
     }
