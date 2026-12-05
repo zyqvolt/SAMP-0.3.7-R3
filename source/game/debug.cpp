@@ -446,33 +446,42 @@ void GameDebugWriteRasterImage(void* raster, const char* filename)
 // R5 address to verify
 void GameDebugDumpRasterImages()
 {
-    void* volatile& source = g_debugRasterSource;
-    void* volatile& alternate = g_debugRasterAlternate;
     // GTA publishes the active raster in its RenderWare state.
-    _asm mov eax, 0xc402d8
-    _asm mov ebx, [eax]
-    _asm mov dword ptr [g_entityCollisionScratch+0x1028], ebx
-    BYTE* raster = (BYTE*)source;
-    // Native dereferences the first pointer BEFORE checking it for null.
-    g_sceneRasterDepthAndWidth[0] = *(DWORD*)(raster + 0x14);
-    g_rwImageHeight = *(DWORD*)(raster + 0x10);
-    g_sceneRasterDepthAndWidth[1] = *(DWORD*)(raster + 0xc);
-    void* current = source;
-    if (current)
+    // clang-format off
+    __asm {
+        mov eax,0xc402d8
+        mov ebx,[eax]
+        mov dword ptr [g_entityCollisionScratch+0x1028],ebx
+        mov esi,dword ptr [g_entityCollisionScratch+0x1028]
+        mov eax,[esi+0x14]
+        mov g_sceneRasterDepthAndWidth,eax
+        mov eax,[esi+0x10]
+        mov g_rwImageHeight,eax
+        mov eax,[esi+0xc]
+        mov g_sceneRasterDepthAndWidth+4,eax
+    }
+    // clang-format on
+    if (g_debugRasterSource)
     {
-        GameDebugWriteRasterImage(current, g_debugRasterFirstFilename);
+        GameDebugWriteRasterImage(g_debugRasterSource, g_debugRasterFirstFilename);
         g_pChat->AddDebugMessage(g_debugRasterDimensionsFormat, g_sceneRasterDepthAndWidth[1], g_rwImageHeight, g_sceneRasterDepthAndWidth[0]);
     }
-    if (alternate)
+    if (g_debugRasterAlternate)
     {
-        raster = (BYTE*)alternate;
-        g_sceneRasterDepthAndWidth[0] = *(DWORD*)(raster + 0x14);
-        g_rwImageHeight = *(DWORD*)(raster + 0x10);
-        g_sceneRasterDepthAndWidth[1] = *(DWORD*)(raster + 0xc);
-        current = alternate;
-        if (current)
+        // clang-format off
+        __asm {
+            mov esi,dword ptr [g_entityCollisionScratch+0x1030]
+            mov eax,[esi+0x14]
+            mov g_sceneRasterDepthAndWidth,eax
+            mov eax,[esi+0x10]
+            mov g_rwImageHeight,eax
+            mov eax,[esi+0xc]
+            mov g_sceneRasterDepthAndWidth+4,eax
+        }
+        // clang-format on
+        if (g_debugRasterAlternate)
         {
-            GameDebugWriteRasterImage(current, g_debugRasterSecondFilename);
+            GameDebugWriteRasterImage(g_debugRasterAlternate, g_debugRasterSecondFilename);
             g_pChat->AddDebugMessage(g_debugRasterDimensionsFormat, g_sceneRasterDepthAndWidth[1], g_rwImageHeight, g_sceneRasterDepthAndWidth[0]);
         }
     }
