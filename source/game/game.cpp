@@ -428,12 +428,6 @@ void CGame::EnableClock(bool enable)
     }
 }
 
-// 0x00002d10
-void* CGame::GetWindowHandle()
-{
-    return *(void**)0xc97c1c;
-}
-
 // 0x00002d20
 CAudio* CGame::GetAudio()
 {

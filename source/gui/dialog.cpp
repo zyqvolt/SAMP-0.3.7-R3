@@ -531,8 +531,8 @@ void CDialog::Close(char response)
     {
         RakNet::BitStream stream;
         stream.Write(dialogId);
-        stream.Write(response);
-        stream.Write((short)selection);
+        stream.Write((BYTE)response);
+        stream.Write((WORD)selection);
         stream.Write(length);
         if (length)
             stream.Write(reply, length);

@@ -186,9 +186,7 @@ LRESULT CALLBACK ClientWindowProcedure(HWND window, UINT message, WPARAM wparam,
             }
             else if (input && input->m_bEnabled && !*(DWORD*)(edit + 0x80) && !selection->enabled)
             {
-                InputRect inputRect;
-                input->GetRect(&inputRect);
-                rect = inputRect;
+                input->GetRect(&rect);
                 if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom)
                 {
                     g_clientInputOutsideClick = 1;

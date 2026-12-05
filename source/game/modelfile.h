@@ -795,26 +795,6 @@ public:
     // 0x000b8f20
     bool TriangleHasVertexInBounds(const ModelCollisionTriangle* triangle, const ModelCollisionBounds* bounds);
 };
-struct CModelCollisionNode
-{
-    ModelCollisionBounds bounds;
-    DWORD unknown18;
-    CModelCollisionNode *left, *right;
-    DataStructures::List<ModelCollisionTriangle> triangles;
-    // Leaves bounds and unknown18 untouched.
-    // R5 address to verify
-    CModelCollisionNode();
-    // R5 address to verify
-    ~CModelCollisionNode();
-    // Asymmetric traversal assumes paired children; no added null-right guard.
-    // R5 address to verify
-    void CountLeaves(DWORD* count);
-    // R5 address to verify
-    void WriteLeaves(CModelCollisionFile* file);
-    // No added depth limit or progress guard; native recurses for child count>80.
-    // R5 address to verify
-    void Split(CModelCollisionFile* file);
-};
 // Native tail adapters establish boxes at78 and spheres at80. Original template
 // identifiers and owning lifecycle remain unestablished; both arrays hold pointers.
 struct CModelCollisionBoxArray
@@ -872,10 +852,6 @@ STATIC_ASSERT(sizeof(ModelCollisionBounds) == 24);
 STATIC_ASSERT(sizeof(ModelCollisionFaceGroup) == 28);
 STATIC_ASSERT(sizeof(ModelCollisionBox) == 28);
 STATIC_ASSERT(sizeof(ModelCollisionSphere) == 20);
-STATIC_ASSERT(sizeof(DataStructures::List<ModelCollisionTriangle>) == 12);
-STATIC_ASSERT(sizeof(CModelCollisionNode) == 0x30);
-STATIC_ASSERT(offsetof(CModelCollisionNode, left) == 0x1c);
-STATIC_ASSERT(offsetof(CModelCollisionNode, triangles) == 0x24);
 STATIC_ASSERT(sizeof(CModelCollisionBoxArray) == 8);
 STATIC_ASSERT(sizeof(CModelCollisionSphereArray) == 8);
 // R5 address to verify

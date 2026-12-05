@@ -271,7 +271,7 @@ public:
     // 0x000a1460
     void EnableClock(bool);
     // 0x00002d10
-    void* GetWindowHandle();
+    void* GetWindowHandle() { return *(void**)0xc97c1c; }
     // 0x00002d20
     CAudio* GetAudio();
     // 0x00002d30

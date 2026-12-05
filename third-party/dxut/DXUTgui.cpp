@@ -15,8 +15,8 @@
 #include "DXUTgui.h"
 #include "DXUTsettingsDlg.h"
 
-// SA-MP: DXUT uses GTA:SA's window handle (RsGlobal.ps->window); inlined accessor as in R5.
-static inline HWND GetGameHwnd() { return *(HWND*)0x00c97c1c; }
+// SA-MP: DXUT uses GTA:SA's window handle (RsGlobal.ps->window); inlined CGame::GetWindowHandle() accessor as in R5.
+#define GetGameHwnd() ((HWND)g_pGame->GetWindowHandle())
 
 
 
@@ -6838,16 +6838,11 @@ DWORD g_inputImeActivityTick;
 class InputImeActivityAccess : public CDXUTIMEEditBox
 {
 public:
-    static bool CandidateWindowVisible()
-    {
-        return s_CandList.bShowWindow;
-    }
-
     friend bool ChatImeActive();
 };
 bool ChatImeActive()
 {
-    if (InputImeActivityAccess::CandidateWindowVisible())
+    if (InputImeActivityAccess::s_CandList.bShowWindow)
         return true;
     if (InputImeActivityAccess::s_bShowReadingWindow)
         return true;

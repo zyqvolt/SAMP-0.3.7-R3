@@ -11,17 +11,6 @@
 class CDXUTDialog;
 class CDXUTEditBox;
 typedef void(__cdecl* InputCommand)(char*);
-// inline
-struct InputRect : RECT
-{
-    InputRect()
-    {
-        left = 0;
-        top = 0;
-        right = 0;
-        bottom = 0;
-    }
-};
 #pragma pack(push, 1)
 class CInput
 {
@@ -42,7 +31,7 @@ public:
     // 0x000693d0
     CInput(IDirect3DDevice9*);
     // 0x00069440
-    InputRect* GetRect(InputRect*);
+    RECT* GetRect(RECT*);
     // 0x00069480
     void Open();
     // 0x00069580

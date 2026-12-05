@@ -35,14 +35,6 @@ const char g_downloadCaptionFormat[38] = "Updating models.. [%d/%d] (%.2f KB/s)"
 // 0x000e98e0
 const float g_downloadKilobytesPerByte = 0.0009765625f;
 
-// 0x0006a9d0
-CDownloadWindow* CDownloadWindow::InitializeRecordStorage()
-{
-    *(DWORD*)nativeState = 0;
-    *(DWORD*)(nativeState + 4) = 0;
-    return this;
-}
-
 // R5 address to verify
 DownloadRecordStorage::~DownloadRecordStorage()
 {

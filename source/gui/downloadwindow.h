@@ -35,9 +35,6 @@ struct DownloadRecordStorage
 class CDownloadWindow : public DownloadRecordStorage
 {
 public:
-    // Initializes only the pointer/count prefix; does not free previous storage.
-    // 0x0006a9d0
-    CDownloadWindow* InitializeRecordStorage();
     // First two window DWORDs are a specialized pointer-array view.
     // R5 address to verify
     DownloadRecord* GetRecord(DWORD index);

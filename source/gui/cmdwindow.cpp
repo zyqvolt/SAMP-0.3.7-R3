@@ -43,7 +43,7 @@ CInput::CInput(IDirect3DDevice9* device)
 }
 
 // 0x00069440
-InputRect* CInput::GetRect(InputRect* rect)
+RECT* CInput::GetRect(RECT* rect)
 {
     memset(rect, 0, sizeof(*rect));
     if (m_pGameUi)

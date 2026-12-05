@@ -264,6 +264,9 @@
 				RelativePath=".\RakNet\Source\SocketLayer.cpp">
 			</File>
 			<File
+				RelativePath=".\RakNet\Source\samp_netencr.cpp">
+			</File>
+			<File
 				RelativePath=".\RakNet\Source\StringCompressor.cpp">
 			</File>
 			<File
