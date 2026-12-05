@@ -123,41 +123,20 @@ void CAudioStream::DrawInfo()
     g_deviceFonts->DrawLittleText(0, text, rect, 0x100, 0x99ffffff, FALSE);
 }
 
-// R5 address to verify
+// 0x00066b90
 __declspec(noinline) void __cdecl AudioStreamSwapYZNegateX(const CVector* input, CVector* output)
 {
-    // clang-format off
-    __asm {
-        mov eax,input
-        fld dword ptr [eax]
-        mov ecx,output
-        fchs
-        fstp dword ptr [ecx]
-        mov edx,dword ptr [eax+8]
-        mov dword ptr [ecx+4],edx
-        mov eax,dword ptr [eax+4]
-        mov dword ptr [ecx+8],eax
-    }
-    // clang-format on
+    output->x = -input->x;
+    output->y = input->z;
+    output->z = input->y;
 }
 
-// R5 address to verify
+// 0x00066bb0
 __declspec(noinline) void __cdecl AudioStreamSwapNegateYZ(const CVector* input, CVector* output)
 {
-    // clang-format off
-    __asm {
-        mov eax,input
-        mov edx,dword ptr [eax]
-        mov ecx,output
-        mov dword ptr [ecx],edx
-        fld dword ptr [eax+8]
-        fchs
-        fstp dword ptr [ecx+4]
-        fld dword ptr [eax+4]
-        fchs
-        fstp dword ptr [ecx+8]
-    }
-    // clang-format on
+    output->x = input->x;
+    output->y = -input->z;
+    output->z = -input->y;
 }
 
 #pragma auto_inline(off)
@@ -324,45 +303,62 @@ void __cdecl CAudioStream::Worker(void*)
     g_audioStreamRadioActive = 0;
 }
 
-// R5 address to verify
+// 0x00066bd0
 void CAudioStream::Update3D()
 {
     CPed* ped = g_pGame->GetPlayerPed();
     if (!ped)
         return;
-    CVector aim[2];
-    memcpy(aim, ped->GetCameraAim(), 24);
+    struct AimPair
+    {
+        CVector front;
+        CVector source;
+    };
+    CVector front;
     CVector transformed;
-    AudioStreamSwapNegateYZ(&aim[0], &transformed);
-    CVector front = transformed;
-    AudioStreamSwapYZNegateX(&aim[1], &transformed);
-    CVector listener = transformed;
-    AudioStreamSwapYZNegateX(&g_audioStreamPosition, &transformed);
-    CVector velocity = {0, 0, 0};
-    if (ped->IsInVehicle())
     {
-        BYTE* backend = (BYTE*)ped->GetVehicle();
-        if (!backend)
-            return;
-        memcpy(&velocity, backend + 0x44, 12);
+        AimPair aim = *(const AimPair*)ped->GetCameraAim();
+        AudioStreamSwapNegateYZ(&aim.front, &transformed);
+        front = transformed;
+        AudioStreamSwapYZNegateX(&aim.source, &transformed);
     }
-    else
-        memcpy(&velocity, (BYTE*)ped->m_pGamePed + 0x44, 12);
-    BASS_Set3DFactors(1.0f, 1.0f, 2.0f);
-    BASS_Set3DPosition(0, (const BASS_3DVECTOR*)&velocity, (const BASS_3DVECTOR*)&front, 0);
-    if (g_audioStreamHandle && g_audioStreamSpatial)
+    CVector velocity;
+    CVector offset;
     {
-        CChat* chat = g_pChat;
-        CVector offset;
-        offset.x = listener.x - transformed.x;
-        offset.y = listener.y - transformed.y;
-        const double differenceZ = listener.z - transformed.z;
-        offset.z = (float)differenceZ;
-        chat->AddDebugMessage(g_audioStreamOffsetFormat, (double)offset.x, (double)offset.y, differenceZ);
-        if (!BASS_ChannelSet3DAttributes(g_audioStreamHandle, 1, 10.0f, 100.0f, 360, 360, 1.0f))
-            g_pChat->AddDebugMessage(g_audioStreamAttributesError);
-        if (!BASS_ChannelSet3DPosition(g_audioStreamHandle, (const BASS_3DVECTOR*)&offset, 0, 0))
-            g_pChat->AddDebugMessage(g_audioStreamPositionError);
+        CVector listener = transformed;
+        AudioStreamSwapYZNegateX(&g_audioStreamPosition, &transformed);
+        memset(&velocity, 0, sizeof(velocity));
+        if (ped->IsInVehicle())
+        {
+            BYTE* backend = (BYTE*)ped->GetVehicle();
+            if (!backend)
+                return;
+            CVector* speed = (CVector*)(backend + 0x44);
+            velocity.x = speed->x;
+            velocity.y = speed->y;
+            velocity.z = speed->z;
+        }
+        else
+        {
+            BYTE* entity = (BYTE*)ped->m_pGamePed;
+            velocity.x = *(float*)(entity + 0x44);
+            velocity.y = *(float*)(entity + 0x48);
+            velocity.z = *(float*)(entity + 0x4c);
+        }
+        BASS_Set3DFactors(1.0f, 1.0f, 2.0f);
+        BASS_Set3DPosition(0, (const BASS_3DVECTOR*)&velocity, (const BASS_3DVECTOR*)&front, 0);
+        if (g_audioStreamHandle && g_audioStreamSpatial)
+        {
+            CChat* chat = g_pChat;
+            offset.x = listener.x - transformed.x;
+            offset.y = listener.y - transformed.y;
+            offset.z = listener.z - transformed.z;
+            chat->AddDebugMessage(g_audioStreamOffsetFormat, offset.x, offset.y, offset.z);
+            if (!BASS_ChannelSet3DAttributes(g_audioStreamHandle, 1, 10.0f, 100.0f, 360, 360, 1.0f))
+                g_pChat->AddDebugMessage(g_audioStreamAttributesError);
+            if (!BASS_ChannelSet3DPosition(g_audioStreamHandle, (const BASS_3DVECTOR*)&offset, 0, 0))
+                g_pChat->AddDebugMessage(g_audioStreamPositionError);
+        }
     }
     BASS_Apply3D();
 }
