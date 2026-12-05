@@ -127,6 +127,8 @@ public:
     // 0x000a1bc0
     BOOL UsingGamepad();
 
+    void IncrementTrackedNameDigestMatches() { ++m_nTrackedNameDigestMatches; }
+
     // 0x000a0330
     CObject* NewObject(int model, float x, float y, float z, CVector rotation, float drawDistance, BYTE firstHour, BYTE lastHour);
     CAudio* m_pAudio;

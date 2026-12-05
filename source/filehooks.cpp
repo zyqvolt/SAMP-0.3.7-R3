@@ -430,11 +430,11 @@ void ArchiveComputeNameDigest(const void* data, DWORD length, DWORD* digest)
 void ArchivePublishNameDigest(const DWORD* digest)
 {
     if (ArchiveMatchesNameDigest(digest, g_archiveTrackedNameDigests[0]) && g_pGame)
-        ++g_pGame->m_nTrackedNameDigestMatches;
+        g_pGame->IncrementTrackedNameDigestMatches();
     if (ArchiveMatchesNameDigest(digest, g_archiveTrackedNameDigests[1]) && g_pGame)
-        ++g_pGame->m_nTrackedNameDigestMatches;
+        g_pGame->IncrementTrackedNameDigestMatches();
     if (ArchiveMatchesNameDigest(digest, g_archiveTrackedNameDigests[2]) && g_pGame)
-        ++g_pGame->m_nTrackedNameDigestMatches;
+        g_pGame->IncrementTrackedNameDigestMatches();
 }
 
 // 0x00062ed0
