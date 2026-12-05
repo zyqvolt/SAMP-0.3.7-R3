@@ -517,18 +517,21 @@ bool CLocalPlayer::ProcessUnoccupiedSync(WORD id, CVehicle* vehicle)
     if (!backend || !m_state.ped || vehicle->IsTrainPart())
         return false;
     BYTE* driver = *(BYTE**)(backend + 0x460);
-    bool clear = driver && (*(DWORD*)(driver + 0x46c) & 0x100);
-    if (!clear)
-    {
-        clear = vehicle->GetDistanceToLocalPlayer() > g_localUnoccupiedRange || vehicle->IsStationary() || vehicle->GetTractor() != 0;
-    }
-    if (clear)
+    if (driver && (*(DWORD*)(driver + 0x46c) & 0x100))
     {
         vehicle->m_dwLocalUnoccupiedSync = 0;
         vehicle->m_dwRemoteUnoccupiedSync = 0;
         return false;
     }
-    for (int seat = 0; seat < 8; ++seat)
+    if (vehicle->GetDistanceToLocalPlayer() > g_localUnoccupiedRange ||
+        vehicle->IsStationary() ||
+        vehicle->GetTractor() != 0)
+    {
+        vehicle->m_dwLocalUnoccupiedSync = 0;
+        vehicle->m_dwRemoteUnoccupiedSync = 0;
+        return false;
+    }
+    for (int seat = 0; seat <= 7; ++seat)
     {
         BYTE* passenger = *(BYTE**)(backend + 0x464 + seat * 4);
         if (passenger && !*(DWORD*)(passenger + 0x598))
@@ -541,10 +544,11 @@ bool CLocalPlayer::ProcessUnoccupiedSync(WORD id, CVehicle* vehicle)
             return false;
         }
     }
-    int closest = 0, largest = players->largestId;
+    int closest = 0;
+    float best = 100000.0f;
+    int largest = players->largestId;
     if (largest < players->localId)
         largest = players->localId;
-    float best = 100000.0f;
     for (int index = 0; index <= largest; ++index)
     {
         CPed* ped;
@@ -560,13 +564,16 @@ bool CLocalPlayer::ProcessUnoccupiedSync(WORD id, CVehicle* vehicle)
         if (!ped || !ped->DoesExist())
             continue;
         float distance = ped->GetDistanceToEntity(vehicle);
-        if (index == 0)
-            best = distance;
-        else if (distance < best)
+        if (index != 0)
         {
-            best = distance;
-            closest = index;
+            if (distance < best)
+            {
+                best = distance;
+                closest = index;
+            }
         }
+        else
+            best = distance;
     }
     if (closest == players->localId && best <= g_localUnoccupiedRange)
     {

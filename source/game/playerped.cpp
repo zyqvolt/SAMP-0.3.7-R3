@@ -3669,7 +3669,15 @@ BOOL CPed::GetWeaponAimOffsets(BOOL alternate, CVector* position, CVector* weapo
 // 0x000af890
 void* CPed::GetAimHit(CVector* position)
 {
-    if (!m_pGamePed || GetCameraMode() != 4)
+    void* entity = 0;
+    if (!m_pGamePed)
+        return 0;
+    BYTE mode;
+    if (!m_nPlayerNumber)
+        mode = AimStuff::GetCameraMode();
+    else
+        mode = AimStuff::GetPlayerCameraMode(m_nPlayerNumber);
+    if (mode != 4)
         return 0;
     CMatrix unused;
     GetMatrix(&unused);
@@ -3677,27 +3685,29 @@ void* CPed::GetAimHit(CVector* position)
     CVector bone;
     GetBonePosition(8, &bone);
     CVector origin, target;
-    // Native float constants at RVAs 0011bcc8 and 0011c664.
-    origin.x = aim->front.x * 0.2f + bone.x;
-    origin.y = aim->front.y * 0.2f + bone.y;
-    origin.z = aim->front.z * 0.2f + bone.z;
-    target.x = aim->front.x * 50.0f + bone.x;
-    target.y = aim->front.y * 50.0f + bone.y;
-    target.z = aim->front.z * 50.0f + bone.z;
-    BYTE collision[44];
-    void* entity = 0;
-    GameProcessLineOfSightRaw(&origin, &target, collision, &entity, 1, 1, 1, 1, 0, 1, 0, 1);
-    // Native ignores AL and tests the returned entity pointer instead.
+    origin.x = aim->front.x * 0.2f;
+    origin.x += bone.x;
+    origin.y = aim->front.y * 0.2f;
+    origin.y += bone.y;
+    origin.z = aim->front.z * 0.2f;
+    origin.z += bone.z;
+    target.x = aim->front.x * 50.0f;
+    target.x += bone.x;
+    target.y = aim->front.y * 50.0f;
+    target.y += bone.y;
+    target.z = aim->front.z * 50.0f;
+    target.z += bone.z;
+    struct
+    {
+        CVector position;
+        BYTE pad[40];
+    } collision;
+    GameProcessLineOfSightRaw(&origin, &target, &collision, &entity, 1, 1, 1, 1, 0, 1, 0, 1);
     if (entity)
     {
-        // clang-format off
-        __asm {
-            mov eax,position
-            fld dword ptr collision
-            fstp dword ptr [eax]
-        }
-        // clang-format on
-        memcpy(&position->y, collision + 4, 8);
+        position->x = collision.position.x;
+        position->y = collision.position.y;
+        position->z = collision.position.z;
     }
     return entity;
 }
