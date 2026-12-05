@@ -100,7 +100,7 @@ void ClientInitializeGui()
     g_guiScoreboardDialog->SetCallback(ClientGuiScoreboardEvent, 0);
     g_guiScoreboardDialog->SetSize(640, 480);
     g_guiScoreboardDialog->SetLocation(0, 0);
-    g_guiScoreboardDialog->SetBackgroundColors(0x960a0a0a, 0x960a0a0a, 0x960a0a0a, 0x960a0a0a);
+    g_guiScoreboardDialog->SetBackgroundColors(0x960a0a0a);
     g_guiScoreboardDialog->EnableMouseInput(true);
     g_guiScoreboardDialog->EnableKeyboardInput(true);
     g_guiScoreboardDialog->SetVisible(false);
@@ -118,7 +118,7 @@ void ClientInitializeGui()
     g_renderSecondDialog->SetCallback(ClientGuiSpawnEvent, 0);
     g_renderSecondDialog->SetLocation(0, 0);
     g_renderSecondDialog->SetSize(310, 40);
-    g_renderSecondDialog->SetBackgroundColors(0x960a0a0a, 0x960a0a0a, 0x960a0a0a, 0x960a0a0a);
+    g_renderSecondDialog->SetBackgroundColors(0x960a0a0a);
     g_renderSecondDialog->EnableMouseInput(true);
     g_renderSecondDialog->EnableKeyboardInput(false);
     g_renderSecondDialog->SetVisible(false);
@@ -136,7 +136,7 @@ void ClientInitializeGui()
     g_guiServerDialog->SetSize(600, 300);
     g_guiServerDialog->EnableMouseInput(true);
     g_guiServerDialog->EnableKeyboardInput(true);
-    g_guiServerDialog->SetBackgroundColors(0xdc050505, 0xdc050505, 0xdc050505, 0xdc050505);
+    g_guiServerDialog->SetBackgroundColors(0xdc050505);
     g_guiServerDialog->SetVisible(false);
     if (g_renderDialog)
         g_renderDialog->ResetDialogControls(g_guiServerDialog);
@@ -147,7 +147,7 @@ void ClientInitializeGui()
     g_guiPanelDialog->SetSize(500, 160);
     g_guiPanelDialog->EnableMouseInput(true);
     g_guiPanelDialog->EnableKeyboardInput(true);
-    g_guiPanelDialog->SetBackgroundColors(0xdc050505, 0xdc050505, 0xdc050505, 0xdc050505);
+    g_guiPanelDialog->SetBackgroundColors(0xdc050505);
     g_guiPanelDialog->SetVisible(false);
     if (g_renderPanel)
         g_renderPanel->ResetDialogControls(g_guiPanelDialog);
@@ -158,7 +158,7 @@ void ClientInitializeGui()
     g_guiDownloadDialog->SetSize(500, 160);
     g_guiDownloadDialog->EnableMouseInput(true);
     g_guiDownloadDialog->EnableKeyboardInput(false);
-    g_guiDownloadDialog->SetBackgroundColors(0xdc050505, 0xdc050505, 0xdc050505, 0xdc050505);
+    g_guiDownloadDialog->SetBackgroundColors(0xdc050505);
     g_guiDownloadDialog->SetVisible(false);
     if (g_renderDownloadWindow)
         g_renderDownloadWindow->ResetDialogControls(g_guiDownloadDialog);
