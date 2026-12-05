@@ -126,61 +126,6 @@ def area(obj):
     return "SA-MP client"
 
 
-# ---- index original: every byte position, keyed by first 12 masked bytes
-ocode = orig["code"]
-omasked = masked(orig, 0, len(ocode))
-KEY = 12
-index = collections.defaultdict(list)
-for i in range(len(omasked) - KEY):
-    index[omasked[i:i + KEY]].append(i)
-
-taken = bytearray(len(ocode))
-results = []
-for off, size, name, obj in sorted(funcs, key=lambda f: -f[1]):  # big first: avoids small ones stealing spots
-    mb = masked(built, off, size)
-    hit = None
-    if size >= KEY:
-        for cand in index.get(mb[:KEY], ()):
-            # short functions: only at a 16-byte aligned original start (avoids chance hits)
-            if not taken[cand] and (size >= 48 or cand % 16 == 0) and masked(orig, cand, size) == mb:
-                hit = cand; break
-    else:
-        # short functions: only at a free 16-byte aligned original start (avoids chance hits);
-        # import thunks (jmp [__imp_X]) sit back to back, so any free thunk slot counts
-        thunk = mb == b"\xff\x25\0\0\0\0"
-        pos = omasked.find(mb)
-        while pos != -1 and (taken[pos] or (pos % 16 and not thunk) or (thunk and not orig["mask"][pos + 2])
-                             or masked(orig, pos, size) != mb):
-            pos = omasked.find(mb, pos + 1)
-        hit = pos if pos != -1 else None
-    if hit is not None:
-        taken[hit:hit + size] = b"\1" * size
-    results.append((name, obj, area(obj), size, built["tva"] + built["base"] + off,
-                    (orig["tva"] + orig["base"] + hit) if hit is not None else None))
-
-# ---- C++ EH handler thunks (__ehhandler$F: mov eax, FuncInfo; jmp __CxxFrameHandler) are tiny and
-# never 16-byte aligned, so the scan above cannot place them. A matched parent F names its thunk in its
-# prologue (push -1; push offset __ehhandler$F), so read the original thunk address from the parent.
-def eh_ref(img, off):
-    code = img["code"]
-    for i in range(off, min(off + 16, len(code) - 7)):
-        if code[i] == 0x6A and code[i + 1] == 0xFF and code[i + 2] == 0x68:
-            return struct.unpack_from("<I", code, i + 3)[0] - img["base"] - img["tva"]
-    return None
-
-
-by_name = {r[0]: k for k, r in enumerate(results)}
-for k, (name, obj, ar, size, va, hit) in enumerate(results):
-    if hit is not None or not name.startswith("__ehhandler$"): continue
-    pk = by_name.get(name[len("__ehhandler$"):])
-    if pk is None or results[pk][5] is None: continue
-    bo = eh_ref(built, results[pk][4] - built["base"] - built["tva"])
-    oo = eh_ref(orig, results[pk][5] - orig["base"] - orig["tva"])
-    if bo is None or oo is None or bo != va - built["base"] - built["tva"]: continue
-    if 0 <= oo < len(ocode) - size and not any(taken[oo:oo + size]) and masked(orig, oo, size) == masked(built, bo, size):
-        taken[oo:oo + size] = b"\1" * size
-        results[k] = (name, obj, ar, size, va, orig["tva"] + orig["base"] + oo)
-
 # ---- EH unwind funclets ($L...: e.g. lea ecx, [ebp-x]; jmp dtor) sit between the parent and its thunk.
 # The thunk loads the parent's FuncInfo (mov eax, offset FuncInfo); its unwind map lists every funclet
 # address in state order, so a matched thunk pairs the funclets of both sides entry by entry.
@@ -196,6 +141,96 @@ def unwind_actions(img, thunk_off):
     if um is None: return None
     return [struct.unpack_from("<iI", raw, um + 8 * i)[1] for i in range(nstates)]
 
+
+# ---- index original: every byte position, keyed by first 12 masked bytes
+ocode = orig["code"]
+omasked = masked(orig, 0, len(ocode))
+B, O = built["tva"] + built["base"], orig["tva"] + orig["base"]
+unwind_vas = set()
+for off, size, name, obj in funcs:
+    if name.startswith("__ehhandler$"):
+        acts = unwind_actions(built, off)
+        if acts:
+            unwind_vas.update(a for a in acts if a)
+
+KEY = 12
+index = collections.defaultdict(list)
+for i in range(len(omasked) - KEY):
+    index[omasked[i:i + KEY]].append(i)
+
+taken = bytearray(len(ocode))
+results = []
+for off, size, name, obj in sorted(funcs, key=lambda f: -f[1]):  # big first: avoids small ones stealing spots
+    mb = masked(built, off, size)
+    hit = None
+    # Defer __ehhandler$ thunks, EH unwind $L funclets (leaving non-unwind catch handlers in Pass 1),
+    # and 5-byte E9 jmp stubs so they cannot steal aligned tails/slots before parent-driven EH pairing
+    # and unaligned >= 8 B exact copies.
+    if (name.startswith("__ehhandler$")
+            or (name.startswith("$L") and (B + off) in unwind_vas)
+            or (size == 5 and mb == b"\xe9\0\0\0\0")):
+        hit = None
+    elif size >= KEY:
+        for cand in index.get(mb[:KEY], ()):
+            # short functions: only at a 16-byte aligned original start (avoids chance hits)
+            if not any(taken[cand:cand + size]) and (size >= 48 or cand % 16 == 0) and masked(orig, cand, size) == mb:
+                hit = cand; break
+    else:
+        # short functions: only at a free 16-byte aligned original start (avoids chance hits);
+        # import thunks (jmp [__imp_X]) sit back to back, so any free thunk slot counts
+        thunk = mb == b"\xff\x25\0\0\0\0"
+        pos = omasked.find(mb)
+        while pos != -1 and (any(taken[pos:pos + size]) or (pos % 16 and not thunk) or (thunk and not orig["mask"][pos + 2])
+                             or masked(orig, pos, size) != mb):
+            pos = omasked.find(mb, pos + 1)
+        hit = pos if pos != -1 else None
+    if hit is not None:
+        taken[hit:hit + size] = b"\1" * size
+    results.append((name, obj, area(obj), size, B + off, (O + hit) if hit is not None else None))
+
+# ---- C++ EH handler thunks (__ehhandler$F: mov eax, FuncInfo; jmp __CxxFrameHandler) are tiny and
+# never 16-byte aligned, so the scan above cannot place them. A matched parent F names its thunk in its
+# prologue (push -1; [mov eax, fs:[0]; ...] push offset __ehhandler$F, or mov eax, offset; call __EH_prolog),
+# so read the original thunk address from the parent.
+def eh_ref(img, off):
+    code, mask = img["code"], img["mask"]
+    if off + 10 <= len(code) and code[off] == 0xB8 and mask[off + 1] and code[off + 5] == 0xE8:
+        t = struct.unpack_from("<I", code, off + 1)[0] - img["base"] - img["tva"]
+        if 0 <= t < len(code):
+            return t
+    if capstone:
+        seen_neg1 = False
+        for ins in _cs.disasm(bytes(code[off:min(off + 32, len(code))]), 0):
+            b = ins.bytes
+            pos = off + ins.address
+            if b == b"\x6a\xff":
+                seen_neg1 = True
+            elif seen_neg1 and len(b) == 5 and b[0] == 0x68 and mask[pos + 1]:
+                t = struct.unpack_from("<I", b, 1)[0] - img["base"] - img["tva"]
+                if 0 <= t < len(code):
+                    return t
+            elif seen_neg1 and b[0] in (0xE8, 0xE9, 0xEB, 0xC2, 0xC3):
+                break
+        return None
+    for i in range(off, min(off + 16, len(code) - 7)):
+        if code[i] == 0x6A and code[i + 1] == 0xFF and code[i + 2] == 0x68 and mask[i + 3]:
+            t = struct.unpack_from("<I", code, i + 3)[0] - img["base"] - img["tva"]
+            if 0 <= t < len(code):
+                return t
+    return None
+
+
+by_name = {r[0]: k for k, r in enumerate(results)}
+for k, (name, obj, ar, size, va, hit) in enumerate(results):
+    if hit is not None or not name.startswith("__ehhandler$"): continue
+    pk = by_name.get(name[len("__ehhandler$"):])
+    if pk is None or results[pk][5] is None: continue
+    bo = eh_ref(built, results[pk][4] - built["base"] - built["tva"])
+    oo = eh_ref(orig, results[pk][5] - orig["base"] - orig["tva"])
+    if bo is None or oo is None or bo != va - built["base"] - built["tva"]: continue
+    if 0 <= oo < len(ocode) - size and not any(taken[oo:oo + size]) and masked(orig, oo, size) == masked(built, bo, size):
+        taken[oo:oo + size] = b"\1" * size
+        results[k] = (name, obj, ar, size, va, orig["tva"] + orig["base"] + oo)
 
 by_va = {r[4]: k for k, r in enumerate(results)}
 for k, (name, obj, ar, size, va, hit) in enumerate(list(results)):
@@ -233,7 +268,6 @@ for a, b in zip(starts, starts[1:] + [len(ocode)]):
     e = b
     while e > a and ocode[e - 1] in (0xCC,): e -= 1
     ends[a] = e
-B, O = built["tva"] + built["base"], orig["tva"] + orig["base"]
 
 
 def grams(bs):
@@ -313,6 +347,19 @@ for k in sorted(range(len(results)), key=lambda k: -results[k][3]):
     results[k] = (r[0], r[1], r[2], r[3], r[4], O + c)
     obj_hits[r[1]].append(c)
     guess.pop(k, None)
+
+# ---- deferred 5-byte E9 jmp stubs: place at free 16-byte-aligned original starts after >= 8 B exact copies
+for k, r in enumerate(results):
+    if r[5] is not None or r[3] != 5 or r[0].startswith(("$L", "__ehhandler$")): continue
+    mb = masked(built, r[4] - B, 5)
+    if mb != b"\xe9\0\0\0\0": continue
+    pos = omasked.find(mb)
+    while pos != -1 and (pos % 16 or any(taken[pos:pos + 5]) or masked(orig, pos, 5) != mb):
+        pos = omasked.find(mb, pos + 1)
+    if pos != -1:
+        taken[pos:pos + 5] = b"\1" * 5
+        results[k] = (r[0], r[1], r[2], r[3], r[4], O + pos)
+        guess.pop(k, None)
 
 # ---- totals (bytes of original .text that our functions reproduce exactly)
 orig_code = len(ocode)
