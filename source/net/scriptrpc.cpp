@@ -843,18 +843,19 @@ void ScrSetPlayerSkin(RPCParameters* parameters)
             g_pChat->AddInfoMessage(g_rpcInvalidSkinWarning, skin);
         return;
     }
-    if (id == pool->localId)
+    // Fresh load of id after the skin check (R5: push edi; mov edi,[id]).
+    DWORD player = *(volatile DWORD*)&id;
+    if (player == pool->localId)
     {
         CLocalPlayer* local = pool->local;
         local->m_state.ped->SetModelIndex(skin);
     }
-    else if ((WORD)id < 1004 && pool->connected[(WORD)id])
+    else if ((WORD)player < 1004 && pool->connected[(WORD)player])
     {
-        CRemotePlayer* remote = pool->GetPlayer((WORD)id);
+        CRemotePlayer* remote = pool->GetPlayer((WORD)player);
         if (remote->IsActive())
         {
-            remote = pool->GetPlayer((WORD)id);
-            CPed* ped = remote->m_state.ped;
+            CPed* ped = pool->GetPlayer((WORD)player)->m_state.ped;
             if (ped)
                 ped->SetModelIndex(skin);
         }
