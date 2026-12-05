@@ -256,18 +256,19 @@ BOOL CDialog::PopulateList(const char* value, SIZE* size)
 int CDialog::PopulateTable(const char* value, SIZE* size, BOOL header)
 {
     list->RemoveAllItems();
-    list->columnCount = 0;
-    int widths[4] = {0};
-    memset(g_dialogListLine, 0, sizeof(g_dialogListLine));
-    int totalHeight = 0;
     const char* cursor = value;
+    list->columnCount = 0;
+    int widths[4];
+    int columns = 0;
+    int totalHeight = 0;
+    memset(widths, 0, sizeof(widths));
+    memset(g_dialogListLine, 0, sizeof(g_dialogListLine));
     if ((BYTE)header)
         cursor = CopyLine(value, g_dialogListLine, sizeof(g_dialogListLine) - 1);
     else
         CopyLine(value, g_dialogListLine, sizeof(g_dialogListLine) - 1);
-    if (!strlen(g_dialogListLine))
-        return -1;
-    int columns = 0;
+    if (strlen(g_dialogListLine))
+    {
     const char* column = g_dialogListLine;
     do
     {
@@ -295,7 +296,7 @@ int CDialog::PopulateTable(const char* value, SIZE* size, BOOL header)
         {
             if (!*cursor)
                 break;
-            memset(g_dialogListLine, 0, sizeof(g_dialogListLine));
+            memset(g_dialogListLine, 0, sizeof(g_dialogListLine) - 1);
             cursor = CopyLine(cursor, g_dialogListLine, sizeof(g_dialogListLine) - 1);
             bool added = false;
             if (strlen(g_dialogListLine))
@@ -332,18 +333,22 @@ int CDialog::PopulateTable(const char* value, SIZE* size, BOOL header)
         }
         while (cursor);
     }
-    list->columnWidths[0] = widths[0] + 20;
-    columnWidths[0] = widths[0] + 20;
-    list->columnWidths[1] = widths[1] + 20;
-    columnWidths[1] = widths[1] + 20;
-    list->columnWidths[2] = widths[2] + 20;
-    columnWidths[2] = widths[2] + 20;
+    for (int i = 0; i < 3; i++)
+    {
+        list->columnWidths[i] = widths[i] + 20;
+        columnWidths[i] = widths[i] + 20;
+    }
+    int totalWidth = 0;
+    for (int i = 0; i < 4; i++)
+        totalWidth += widths[i] + 20;
     if (size)
     {
-        size->cx = widths[0] + widths[1] + widths[2] + widths[3] + 80;
+        size->cx = totalWidth;
         size->cy = totalHeight;
     }
     return 1;
+    }
+    return -1;
 }
 
 #define SHOW_DIALOG_TABLE(self, size, header)                                                                        \

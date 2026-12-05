@@ -343,7 +343,11 @@ void CRemotePlayer::Process()
         GameQuaternionToMatrixComponents(&m_state.incar.rotation, &matrix);
         matrix.position = m_state.incar.position;
         if (m_state.vehicle->GetModelIndex() == 538 || m_state.vehicle->GetModelIndex() == 537 || m_state.vehicle->GetModelIndex() == 449)
-            UpdateTrain(&matrix, &m_state.incar.speed, m_state.incar.trainSpeed);
+        {
+            float trainSpeed;
+            memcpy(&trainSpeed, &m_state.incar.modelData, sizeof(float));
+            UpdateTrain(&matrix, &m_state.incar.speed, trainSpeed);
+        }
         else
         {
             SetIncarTarget(&matrix, &m_state.incar.position, &m_state.incar.speed);
@@ -352,7 +356,11 @@ void CRemotePlayer::Process()
         if (m_state.vehicle->GetModelIndex() == 520)
             m_state.vehicle->SetHydraThrusters(m_state.incar.modelData);
         if (m_state.vehicle->GetSubtype() == 2 || m_state.vehicle->GetSubtype() == 6)
-            m_state.vehicle->SetBikeDesiredLeanAngle(m_state.incar.trainSpeed);
+        {
+            float leanAngle;
+            memcpy(&leanAngle, &m_state.incar.modelData, sizeof(float));
+            m_state.vehicle->SetBikeDesiredLeanAngle(leanAngle);
+        }
         m_state.vehicle->EnableSiren(m_state.incar.siren);
         m_state.vehicle->SetLandingGearState(m_state.incar.landingGear);
         m_state.vehicle->SetHealth(m_state.incar.health);

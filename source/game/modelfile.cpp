@@ -1131,129 +1131,140 @@ DWORD CModelFileStream::Skip(DWORD count)
 bool CModelGeometry::ReadMaterial(CModelFileStream* input)
 {
     CModelMaterialRecord* record = (CModelMaterialRecord*)calloc(1, 0xa4);
-    CModelMaterialRecord* volatile owner = record;
     struct
     {
         DWORD extension[3], string[3], plugin[3], structure[3], textureStructure[3], texture[3];
     } headers;
     input->Read(headers.structure, 12);
-    if (headers.structure[0] != 1 || headers.structure[1] != 28)
+    if (headers.structure[0] == 1 && headers.structure[1] == 28)
+    {
+        record->values[0] = input->ReadDword();
+        record->values[1] = input->ReadDword();
+        record->values[2] = input->ReadDword();
+        record->values[3] = input->ReadDword();
+        *(float*)&record->values[4] = input->ReadFloat();
+        *(float*)&record->values[5] = input->ReadFloat();
+        *(float*)&record->values[6] = input->ReadFloat();
+        if (record->values[3] > 2)
+        {
+            SetError(0xabe8);
+            SetDetail(record->values[3]);
+            free(record);
+            return false;
+        }
+        for (DWORD i = 0; i != record->values[3]; ++i)
+        {
+            input->Read(headers.texture, 12);
+            if (headers.texture[0] == 6)
+            {
+                input->Read(headers.textureStructure, 12);
+                if (headers.textureStructure[0] == 1 && headers.textureStructure[1] == 4)
+                {
+                    record->textures[i].flags = input->ReadDword();
+                    input->Read(headers.string, 12);
+                    if (headers.string[0] == 2 && headers.string[1] <= 32)
+                    {
+                        input->Read(record->textures[i].name, headers.string[1]);
+                        input->Read(headers.string, 12);
+                        if (headers.string[0] == 2 && headers.string[1] <= 32)
+                        {
+                            input->Read(record->textures[i].mask, headers.string[1]);
+                            input->Read(headers.extension, 12);
+                            if (headers.extension[0] == 3)
+                            {
+                                if (headers.extension[1])
+                                {
+                                    DWORD (CModelFileStream::*skip)(DWORD) = &CModelFileStream::Skip;
+                                    (input->*skip)(headers.extension[1]);
+                                }
+                            }
+                            else if (headers.extension[1])
+                            {
+                                SetError(0xabe7);
+                                SetDetail(7);
+                                free(record);
+                                return false;
+                            }
+                        }
+                        else
+                        {
+                            SetError(0xabe7);
+                            SetDetail(6);
+                            free(record);
+                            return false;
+                        }
+                    }
+                    else
+                    {
+                        SetError(0xabe7);
+                        SetDetail(5);
+                        free(record);
+                        return false;
+                    }
+                }
+                else
+                {
+                    SetError(0xabe7);
+                    SetDetail(4);
+                    free(record);
+                    return false;
+                }
+            }
+        }
+        input->Read(headers.extension, 12);
+        if (headers.extension[0] == 3)
+        {
+            DWORD remaining = headers.extension[1];
+            while (remaining)
+            {
+                input->Read(headers.plugin, 12);
+                remaining -= 12;
+                if (headers.plugin[0] == 0x253f2fc)
+                {
+                    input->Skip(headers.plugin[1]);
+                    remaining -= headers.plugin[1];
+                }
+                else if (headers.plugin[0] == 0x253f2f6)
+                {
+                    input->Skip(headers.plugin[1]);
+                    remaining -= headers.plugin[1];
+                }
+                else if (headers.plugin[0] == 0x120)
+                {
+                    input->Skip(headers.plugin[1]);
+                    remaining -= headers.plugin[1];
+                }
+                else if (headers.plugin[0] == 0x135)
+                {
+                    input->Skip(headers.plugin[1]);
+                    remaining -= headers.plugin[1];
+                }
+                else
+                {
+                    SetError(0xabe2);
+                    SetDetail(headers.plugin[0]);
+                    free(record);
+                    return false;
+                }
+            }
+            materials.Insert(record);
+            return true;
+        }
+        else
+        {
+            SetError(0xabe7);
+            SetDetail(8);
+            free(record);
+            return false;
+        }
+    }
+    else
     {
         SetError(0xabe7);
         SetDetail(9);
         if (record) free(record);
         return false;
     }
-    record->values[0] = input->ReadDword();
-    record->values[1] = input->ReadDword();
-    record->values[2] = input->ReadDword();
-    record->values[3] = input->ReadDword();
-    record->values[4] = input->ReadDword();
-    record->values[5] = input->ReadDword();
-    record->values[6] = input->ReadDword();
-    DWORD textureCount = record->values[3];
-    if (textureCount > 2)
-    {
-        SetError(0xabe8);
-        SetDetail(record->values[3]);
-        free(record);
-        return false;
-    }
-    char* textureName = record->textures[0].name;
-    for (DWORD i = 0; i != textureCount; record = owner, textureCount = record->values[3], ++i, textureName += sizeof(CModelMaterialRecord::Texture))
-    {
-        input->Read(headers.texture, 12);
-        if (headers.texture[0] != 6)
-            continue;
-        input->Read(headers.textureStructure, 12);
-        if (headers.textureStructure[0] != 1 || headers.textureStructure[1] != 4)
-        {
-            SetError(0xabe7);
-            SetDetail(4);
-            free(owner);
-            return false;
-        }
-        *(DWORD*)(textureName - 4) = input->ReadDword();
-        input->Read(headers.string, 12);
-        if (headers.string[0] != 2 || headers.string[1] > 32)
-        {
-            SetError(0xabe7);
-            SetDetail(5);
-            free(owner);
-            return false;
-        }
-        input->Read(textureName, headers.string[1]);
-        input->Read(headers.string, 12);
-        if (headers.string[0] != 2 || headers.string[1] > 32)
-        {
-            SetError(0xabe7);
-            SetDetail(6);
-            free(owner);
-            return false;
-        }
-        input->Read(textureName + 32, headers.string[1]);
-        input->Read(headers.extension, 12);
-        if (headers.extension[0] == 3)
-        {
-            if (headers.extension[1])
-            {
-                DWORD (CModelFileStream::*skip)(DWORD) = &CModelFileStream::Skip;
-                (input->*skip)(headers.extension[1]);
-            }
-        }
-        else if (headers.extension[1])
-        {
-            SetError(0xabe7);
-            SetDetail(7);
-            free(owner);
-            return false;
-        }
-    }
-    input->Read(headers.extension, 12);
-    if (headers.extension[0] != 3)
-    {
-        SetError(0xabe7);
-        SetDetail(8);
-        free(record);
-        return false;
-    }
-    DWORD remaining = headers.extension[1];
-    while (remaining)
-    {
-        input->Read(headers.plugin, 12);
-        remaining -= 12;
-        if (headers.plugin[0] == 0x253f2fc)
-        {
-            DWORD next = input->position + headers.plugin[1];
-            if (next < input->length) input->position = next;
-            else { input->ended = 1; input->position = input->length; }
-        }
-        else if (headers.plugin[0] == 0x253f2f6)
-            input->Skip(headers.plugin[1]);
-        else if (headers.plugin[0] == 0x120)
-        {
-            DWORD next = input->position + headers.plugin[1];
-            input->position = next;
-            if (next >= input->length) { input->ended = 1; input->position = input->length; }
-        }
-        else if (headers.plugin[0] == 0x135)
-        {
-            DWORD limit = input->length;
-            DWORD next = input->position + headers.plugin[1];
-            if (next < limit) input->position = next;
-            else { input->position = limit; input->ended = 1; }
-        }
-        else
-        {
-            SetError(0xabe2);
-            SetDetail(headers.plugin[0]);
-            free(owner);
-            return false;
-        }
-        remaining -= headers.plugin[1];
-    }
-    materials.Insert(owner);
-    return true;
 }
 
 // 0x000bbf20
