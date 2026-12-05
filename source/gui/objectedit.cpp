@@ -597,19 +597,48 @@ void CObjectEdit::DrawButton(int processType, RECT rect)
         DRAW_OBJECT_EDIT_MODE_BUTTON(this, rect, background, g_objectEditGlyphSave, 10, 6)
 }
 
-#define DRAW_OBJECT_EDIT_CONTROL(editor, matrix, axisSize, negativeSize, vertices, color, axis)                                                       \
+#define DRAW_OBJECT_EDIT_CONTROL(editor, matrix, axisSize, negativeSize, delta, point, vertices, color, axis)                                         \
     {                                                                                                                                                  \
-        DRAW_OBJECT_EDIT_AXIS(editor, matrix, axisSize, negativeSize, vertices, color, axis, return FALSE)                                             \
+        delta.x = (axis) == 0 ? axisSize : 0.0f;                                                                                                       \
+        delta.y = (axis) == 1 ? axisSize : 0.0f;                                                                                                       \
+        delta.z = (axis) == 2 ? axisSize : 0.0f;                                                                                                       \
+        GameTransformPoint(&point, matrix, &delta);                                                                                                    \
+        if ((editor)->WorldToScreen(&point, (float*)&(vertices)[0]) > 1.0f)                                                                            \
+            return FALSE;                                                                                                                              \
+        if ((axis) == 0)                                                                                                                               \
+            negativeSize = -axisSize;                                                                                                                  \
+        ((float*)&delta)[axis] = negativeSize;                                                                                                         \
+        GameTransformPoint(&point, matrix, &delta);                                                                                                    \
+        if ((editor)->WorldToScreen(&point, (float*)&(vertices)[1]) > 1.0f)                                                                            \
+            return FALSE;                                                                                                                              \
+        (editor)->line->Begin();                                                                                                                       \
+        (editor)->line->Draw(vertices, 2, color);                                                                                                      \
+        (editor)->line->End();                                                                                                                         \
         if (!(editor)->flags[1])                                                                                                                       \
         {                                                                                                                                              \
-            bool horizontal = fabs((vertices)[0].y - (vertices)[1].y) < fabs((vertices)[0].x - (vertices)[1].x);                                       \
-            bool reverse = horizontal ? (vertices)[0].x < (vertices)[1].x : (vertices)[0].y < (vertices)[1].y;                                         \
-            *((BYTE*)(editor) + 0xa4 + (axis)) = reverse;                                                                                              \
-            *(DWORD*)((BYTE*)(editor) + 0xb7 + (axis) * 4) = horizontal ? 0 : 1;                                                                       \
+            if (fabs((vertices)[0].x - (vertices)[1].x) > fabs((vertices)[0].y - (vertices)[1].y))                                                     \
+            {                                                                                                                                          \
+                if ((vertices)[0].x < (vertices)[1].x)                                                                                                 \
+                    *((BYTE*)(editor) + 0xa4 + (axis)) = 1;                                                                                            \
+                else                                                                                                                                   \
+                    *((BYTE*)(editor) + 0xa4 + (axis)) = 0;                                                                                            \
+                *(DWORD*)((BYTE*)(editor) + 0xb7 + (axis) * 4) = 0;                                                                                    \
+            }                                                                                                                                          \
+            else                                                                                                                                       \
+            {                                                                                                                                          \
+                if ((vertices)[0].y < (vertices)[1].y)                                                                                                 \
+                    *((BYTE*)(editor) + 0xa4 + (axis)) = 1;                                                                                            \
+                else                                                                                                                                   \
+                    *((BYTE*)(editor) + 0xa4 + (axis)) = 0;                                                                                            \
+                *(DWORD*)((BYTE*)(editor) + 0xb7 + (axis) * 4) = 1;                                                                                    \
+            }                                                                                                                                          \
         }                                                                                                                                              \
-        LONG x = (LONG)(vertices)[0].x, y = (LONG)(vertices)[0].y;                                                                                     \
-        RECT rect = {x, y, (LONG)((DWORD)x + 1), (LONG)((DWORD)y + 1)};                                                                                \
-        (editor)->DrawButton(axis, rect);                                                                                                              \
+        RECT axisRect;                                                                                                                                 \
+        axisRect.left = (LONG)(vertices)[0].x;                                                                                                         \
+        axisRect.top = (LONG)(vertices)[0].y;                                                                                                          \
+        axisRect.right = axisRect.left + 1;                                                                                                            \
+        axisRect.bottom = axisRect.top + 1;                                                                                                            \
+        (editor)->DrawButton(axis, axisRect);                                                                                                          \
     }
 
 // 0x00072c30
@@ -624,29 +653,31 @@ BOOL CObjectEdit::RenderControlsForObject(const CMatrix* matrix, float axisSize)
     *(DWORD*)(controlLayout + 4) = (DWORD)measured.bottom - (DWORD)measured.top;
     line->SetAntialias(TRUE);
     D3DXVECTOR2 vertices[2];
+    CVector delta;
+    CVector point;
     float negativeSize;
-    DRAW_OBJECT_EDIT_CONTROL(this, matrix, axisSize, negativeSize, vertices, 0xff9999cc, 0)
-    DRAW_OBJECT_EDIT_CONTROL(this, matrix, axisSize, negativeSize, vertices, 0xffcc9999, 1)
-    DRAW_OBJECT_EDIT_CONTROL(this, matrix, axisSize, negativeSize, vertices, 0xff99cc99, 2)
-    LONG x = (LONG)vertices[1].x, y = (LONG)vertices[1].y;
-    RECT rect = {x, y, (LONG)((DWORD)x + 1), (LONG)((DWORD)y + 1)};
+    DRAW_OBJECT_EDIT_CONTROL(this, matrix, axisSize, negativeSize, delta, point, vertices, 0xff9999cc, 0)
+    DRAW_OBJECT_EDIT_CONTROL(this, matrix, axisSize, negativeSize, delta, point, vertices, 0xffcc9999, 1)
+    DRAW_OBJECT_EDIT_CONTROL(this, matrix, axisSize, negativeSize, delta, point, vertices, 0xff99cc99, 2)
+    RECT rect;
+    rect.left = (LONG)vertices[1].x;
+    rect.top = (LONG)vertices[1].y;
+    rect.right = rect.left + 1;
+    rect.bottom = rect.top + 1;
     DrawButton(10, rect);
     if (flags[0])
     {
-        DWORD shift = 0xfffffffe - *(DWORD*)controlLayout;
-        rect.left = (LONG)((DWORD)rect.left + shift);
-        rect.right = (LONG)((DWORD)rect.right + shift);
+        rect.left -= *(LONG*)controlLayout + 2;
+        rect.right -= *(LONG*)controlLayout + 2;
         DrawButton(5, rect);
     }
     else
         ClearButtonRect((RECT*)((BYTE*)this + 0x58));
-    DWORD shift = 0xfffffffe - *(DWORD*)controlLayout;
-    rect.left = (LONG)((DWORD)rect.left + shift);
-    rect.right = (LONG)((DWORD)rect.right + shift);
+    rect.left -= *(LONG*)controlLayout + 2;
+    rect.right -= *(LONG*)controlLayout + 2;
     DrawButton(4, rect);
-    shift = 0xfffffffe - *(DWORD*)controlLayout;
-    rect.left = (LONG)((DWORD)rect.left + shift);
-    rect.right = (LONG)((DWORD)rect.right + shift);
+    rect.left -= *(LONG*)controlLayout + 2;
+    rect.right -= *(LONG*)controlLayout + 2;
     DrawButton(3, rect);
     return TRUE;
 }

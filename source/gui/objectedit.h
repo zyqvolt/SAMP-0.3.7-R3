@@ -26,7 +26,7 @@ public:
     ID3DXFont *smallFont, *largeFont;
     DWORD hoveredControl;
     // 0x00071f90
-    static const char* GetMaxSizeChar();
+    const char* GetMaxSizeChar();
     // Selector is an axis (0..2), not a boolean font selector.
     // 0x00071fa0
     const char* GetRenderChar(int axis);
