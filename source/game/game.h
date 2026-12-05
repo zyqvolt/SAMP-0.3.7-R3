@@ -398,6 +398,8 @@ BOOL __cdecl GameGetModelCollisionCentre(int model, CVector* centre);
 BYTE __stdcall GameGetModelFlagsByte(int model);
 // 0x000b64c0
 WORD __stdcall GameGetModelFlagsWord(int model);
+// 0x000b6470
+WORD GameGetModelInfoFlagsWord(void* info);
 // Raw EAX from model-info vtable +2C, gated by the existing game pointer.
 // 0x000b6250
 DWORD __cdecl GameQueryModelVirtual2c(int model);

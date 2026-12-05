@@ -1510,6 +1510,26 @@ BOOL __cdecl GameGetModelCollisionCentre(int model, CVector* centre)
     return TRUE;
 }
 
+// Unreferenced in R5. Model-info flags word at +0x12, but the native asm takes the
+// address of the parameter itself (`lea edx, info`), so it reads from the stack;
+// kept as-is for behavioural parity.
+// 0x000b6470
+WORD GameGetModelInfoFlagsWord(void* info)
+{
+    if (!info)
+        return 0;
+    DWORD flags = 0;
+    // clang-format off
+    __asm {
+        lea edx,info
+        xor eax,eax
+        mov ax,[edx + 0x12]
+        mov word ptr flags,ax
+    }
+    // clang-format on
+    return (WORD)flags;
+}
+
 // Native exposes only AL; no meaning is assigned to individual flag bits.
 // 0x000b64a0
 BYTE __stdcall GameGetModelFlagsByte(int model)
