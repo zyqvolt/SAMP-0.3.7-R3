@@ -1,5 +1,11 @@
 #include "main.h"
 
+// 0x000c3a40
+IDirect3DDevice9* GameGetCurrentD3DDevice()
+{
+    return *(IDirect3DDevice9**)0xc97c28;
+}
+
 #include "gui/textdrawselection.h"
 
 #include "anticheat.h"

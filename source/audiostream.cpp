@@ -178,9 +178,9 @@ void CAudioStream::ReadMetadata()
     {
         do
         {
-            if (!_strnicmp(tag, "artist=", 7))
+            if (!strnicmp(tag, "artist=", 7))
                 artist = tag + 7;
-            if (!_strnicmp(tag, "title=", 6))
+            if (!strnicmp(tag, "title=", 6))
                 title = tag + 6;
             tag += strlen(tag) + 1;
         }

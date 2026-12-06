@@ -1,6 +1,5 @@
 #include "game/textdraw.h"
 #include <NetworkTypes.h>
-static BYTE g_textdrawTuBoundary[16] = {0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0, 0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff};
 
 #include "d3dhook/IDirect3DDevice9Hook.h"
 #include "game/custommodels.h"
@@ -63,28 +62,6 @@ void GameReleaseTextDrawTexture(int slot)
             GameDestroyTextDrawTexture(g_textDrawTextures[slot]);
         g_textDrawTextures[slot] = 0;
     }
-}
-
-// 0x000b2b90
-BOOL GameLoadTextureDictionary(const char* name, const char* filename, BYTE fromSamp)
-{
-    char directory[65], path[129];
-    if (fromSamp)
-        strcpy(directory, "SAMP\\");
-    else
-        strcpy(directory, "models\\txd");
-    int index = GameTxdFind(name);
-    if (index != -1)
-        return TRUE;
-    index = GameTxdAdd(name);
-    sprintf(path, "%s\\%s.txd", directory, filename);
-    if (ClientPathExists(path))
-    {
-        GameTxdLoad(index, path);
-        GameTxdAddRef(index);
-        return TRUE;
-    }
-    return FALSE;
 }
 
 // 0x000b2cd0

@@ -236,9 +236,6 @@ extern CCustomModels* g_customDownloadManager;
 // 0x000e5d34
 // 0x000e5d64
 // 0x000e6d8c
-// Selected LZMA allocator g_Alloc supplies native allocator-table role155478.
-// 0x000c3a00
-int __stdcall CustomModelLzmaDecode(BYTE* destination, DWORD* destinationLength, const BYTE* source, DWORD* sourceLength, const BYTE* properties, DWORD propertySize);
 // 0x000e5e4c
 // 0x000e5e18
 // 0x0000c000

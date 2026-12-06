@@ -121,7 +121,7 @@ DWORD CFileSystem::GetFileIndex(char* szFileName)
 
     for (DWORD i = 0; i < m_dwFileCount; i++)
     {
-        if (_stricmp(m_pFileList[i].szName, szFileName) == 0)
+        if (stricmp(m_pFileList[i].szName, szFileName) == 0)
         {
             return i;
         }

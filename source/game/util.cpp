@@ -2014,33 +2014,6 @@ __declspec(naked) bool __stdcall GameWeaponFireSniper(void* weapon, void* shoote
     // clang-format on
 }
 
-// 0x000a7280
-void PlayerColors::Initialize()
-{
-    memcpy(g_playerColors, g_playerDefaultColors, sizeof(g_playerColors));
-}
-
-// 0x000a7210
-void __stdcall PlayerColors::Set(DWORD index, DWORD color)
-{
-    if (index < sizeof(g_playerColors))
-        g_playerColors[index] = color;
-}
-
-// 0x000a7230
-DWORD __stdcall PlayerColors::Get(DWORD index)
-{
-    if (index == 1004)
-        return 0x89a4c440;
-    if (index == 1005)
-        return 0xaa0000ff;
-    if (index == 1006)
-        return 0xe2c063ff;
-    if (index < sizeof(g_playerColors))
-        return g_playerColors[index];
-    return index;
-}
-
 // 0x000b1b00
 void* GameRwCreateLight(int lightType)
 {

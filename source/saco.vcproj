@@ -46,7 +46,7 @@
 			<Tool
 				Name="VCLinkerTool"
 				AdditionalOptions="/ORDER:@saco.order"
-				AdditionalDependencies="d3dx9.lib user32.lib comctl32.lib advapi32.lib kernel32.lib gdi32.lib wsock32.lib winmm.lib psapi.lib bass.lib ws2_32.lib crypt32.lib shell32.lib imm32.lib ole32.lib oleaut32.lib uuid.lib secur32.lib version.lib usp10.lib d3d9.lib dxguid.lib libcpmt.lib libcmt.lib oldnames.lib detours.lib"
+				AdditionalDependencies="dxguid.lib d3dx9.lib user32.lib comctl32.lib advapi32.lib kernel32.lib gdi32.lib wsock32.lib winmm.lib psapi.lib bass.lib ws2_32.lib crypt32.lib shell32.lib imm32.lib ole32.lib oleaut32.lib uuid.lib secur32.lib version.lib usp10.lib d3d9.lib libcpmt.lib libcmt.lib oldnames.lib detours.lib"
 				OutputFile="$(OutDir)\samp.dll"
 				LinkIncremental="1"
 				SuppressStartupBanner="TRUE"
@@ -283,6 +283,12 @@
 			RelativePath="..\build\intermediate\Release\RakNet\samp_netencr.obj">
 		</File>
 		<File
+			RelativePath="..\build\intermediate\Release\RakNet\_findfirst.obj">
+		</File>
+		<File
+			RelativePath="..\build\intermediate\Release\RakNet\AsynchronousFileIO.obj">
+		</File>
+		<File
 			RelativePath="..\build\intermediate\Release\RakNet\BitStream.obj">
 		</File>
 		<File
@@ -319,6 +325,12 @@
 			RelativePath="..\build\intermediate\Release\RakNet\EmailSender.obj">
 		</File>
 		<File
+			RelativePath="..\build\intermediate\Release\RakNet\EncodeClassName.obj">
+		</File>
+		<File
+			RelativePath="..\build\intermediate\Release\RakNet\ExtendedOverlappedPool.obj">
+		</File>
+		<File
 			RelativePath="..\build\intermediate\Release\RakNet\FileList.obj">
 		</File>
 		<File
@@ -344,6 +356,9 @@
 		</File>
 		<File
 			RelativePath="..\build\intermediate\Release\RakNet\lightweightdatabaseserver.obj">
+		</File>
+		<File
+			RelativePath="..\build\intermediate\Release\RakNet\LinuxStrings.obj">
 		</File>
 		<File
 			RelativePath="..\build\intermediate\Release\RakNet\LogCommandParser.obj">
@@ -428,6 +443,12 @@
 		</File>
 		<File
 			RelativePath="..\build\intermediate\Release\RakNet\SystemAddressList.obj">
+		</File>
+		<File
+			RelativePath="..\build\intermediate\Release\RakNet\SystemDatabaseClient.obj">
+		</File>
+		<File
+			RelativePath="..\build\intermediate\Release\RakNet\SystemDatabaseServer.obj">
 		</File>
 		<File
 			RelativePath="..\build\intermediate\Release\RakNet\TableSerializer.obj">
@@ -590,6 +611,9 @@
 				RelativePath="game\model_preview.cpp">
 			</File>
 			<File
+				RelativePath="gui\playertags.cpp">
+			</File>
+			<File
 				RelativePath="render\licenseplate.cpp">
 				<FileConfiguration
 					Name="Release|Win32">
@@ -605,10 +629,10 @@
 				</FileConfiguration>
 			</File>
 			<File
-				RelativePath="gui\playertags.cpp">
+				RelativePath="gui\objectselection.cpp">
 			</File>
 			<File
-				RelativePath="gui\objectselection.cpp">
+				RelativePath="gui\legacyplayertags.cpp">
 			</File>
 			<File
 				RelativePath="gui\scoreboard.cpp">
@@ -900,6 +924,15 @@
 				RelativePath="game\hooks.cpp">
 			</File>
 			<File
+				RelativePath="game\playercolors.cpp">
+				<FileConfiguration
+					Name="Release|Win32">
+					<Tool
+						Name="VCCLCompilerTool"
+						InlineFunctionExpansion="1"/>
+				</FileConfiguration>
+			</File>
+			<File
 				RelativePath="game\keystuff.cpp">
 			</File>
 			<File
@@ -912,6 +945,15 @@
 				</FileConfiguration>
 				<FileConfiguration
 					Name="Debug|Win32">
+					<Tool
+						Name="VCCLCompilerTool"
+						InlineFunctionExpansion="1"/>
+				</FileConfiguration>
+			</File>
+			<File
+				RelativePath="game\modelinfo.cpp">
+				<FileConfiguration
+					Name="Release|Win32">
 					<Tool
 						Name="VCCLCompilerTool"
 						InlineFunctionExpansion="1"/>
@@ -951,6 +993,15 @@
 				</FileConfiguration>
 			</File>
 			<File
+				RelativePath="game\rwstuff.cpp">
+				<FileConfiguration
+					Name="Release|Win32">
+					<Tool
+						Name="VCCLCompilerTool"
+						InlineFunctionExpansion="1"/>
+				</FileConfiguration>
+			</File>
+			<File
 				RelativePath="game\scripting.cpp">
 			</File>
 			<File
@@ -963,6 +1014,15 @@
 				</FileConfiguration>
 				<FileConfiguration
 					Name="Debug|Win32">
+					<Tool
+						Name="VCCLCompilerTool"
+						InlineFunctionExpansion="1"/>
+				</FileConfiguration>
+			</File>
+			<File
+				RelativePath="game\txdstuff.cpp">
+				<FileConfiguration
+					Name="Release|Win32">
 					<Tool
 						Name="VCCLCompilerTool"
 						InlineFunctionExpansion="1"/>
@@ -1005,6 +1065,15 @@
 				RelativePath="game\pathutil.cpp">
 			</File>
 			<File
+				RelativePath="game\collision.cpp">
+				<FileConfiguration
+					Name="Release|Win32">
+					<Tool
+						Name="VCCLCompilerTool"
+						InlineFunctionExpansion="1"/>
+				</FileConfiguration>
+			</File>
+			<File
 				RelativePath="game\vehicle.cpp">
 				<FileConfiguration
 					Name="Release|Win32">
@@ -1018,6 +1087,9 @@
 						Name="VCCLCompilerTool"
 						InlineFunctionExpansion="1"/>
 				</FileConfiguration>
+			</File>
+			<File
+				RelativePath="game\colfile.cpp">
 			</File>
 			<File
 				RelativePath="game\dffsave.cpp">
@@ -1052,15 +1124,9 @@
 		<File
 			RelativePath="..\build\intermediate\Release\lzma\LzmaEnc.obj">
 		</File>
-			<File
-				RelativePath="postmain_ob1.cpp">
-				<FileConfiguration
-					Name="Release|Win32">
-					<Tool
-						Name="VCCLCompilerTool"
-						InlineFunctionExpansion="1"/>
-				</FileConfiguration>
-			</File>
+		<File
+			RelativePath="..\build\intermediate\Release\lzma\LzmaLib.obj">
+		</File>
 			<File
 				RelativePath="main.cpp">
 			</File>

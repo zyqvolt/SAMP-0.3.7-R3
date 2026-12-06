@@ -877,10 +877,6 @@ STATIC_ASSERT(offsetof(CModelFileStream, owned) == 0xd);
 // 0x000e5d98
 // R5 address to verify
 extern BYTE g_modelLzmaProperties[5];
-// Uses the selected LZMA backend and allocator; preserves the native stdcall adapter.
-// 0x000c3970
-int __stdcall ModelLzmaEncode(BYTE* destination, DWORD* destinationLength, const BYTE* source, DWORD sourceLength, BYTE* properties, DWORD* propertySize, int level,
-                              DWORD dictionary, int lc, int lp, int pb, int fastBytes, int threads);
 // Does not use incoming ECX.
 // 0x000b9a60
 DWORD __stdcall ModelSaveChunk(const CModelFileChunk* chunk, const char* filename);

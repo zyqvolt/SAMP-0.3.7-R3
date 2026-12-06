@@ -20,10 +20,6 @@ static DWORD g_scriptPad1 = 0;
 // 0x0026b55c
 // 0x0026b560
 
-// 0x00117384
-CVector g_rwPreviewAxes[3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
-// 0x001173a8 (R5 TU boundary UNASSIGNED_PLAYER_ID + UNASSIGNED_NETWORK_ID)
-static BYTE g_scriptingTuBoundary[16] = {0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0, 0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff};
 // 0x001173b8
 FARPROC g_scriptProcessOneCommand = (FARPROC)0x469eb0;
 // R5 address to verify

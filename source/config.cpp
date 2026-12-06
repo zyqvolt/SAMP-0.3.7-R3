@@ -57,7 +57,7 @@ void CConfig::FindFirstFree()
 int CConfig::GetIndex(const char* name)
 {
     // Native mutates the supplied key despite the const signature in references.
-    _strlwr((char*)name);
+    strlwr((char*)name);
     for (int i = 0; i < upperBound; ++i)
         if (occupied[i] && !strcmp(name, entries[i].name))
             return i;
