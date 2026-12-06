@@ -13,7 +13,7 @@
 //--------------------------------------------------------------------------------------
 // Forward declarations
 //--------------------------------------------------------------------------------------
-static int __cdecl SortModesCallback( const void* arg1, const void* arg2 );
+int __cdecl SortModesCallback( const void* arg1, const void* arg2 );
 UINT DXUTStencilBits( D3DFORMAT fmt );
 UINT DXUTDepthBits( D3DFORMAT fmt );
 UINT DXUTAlphaChannelBits( D3DFORMAT fmt );
@@ -697,7 +697,7 @@ UINT DXUTStencilBits( D3DFORMAT fmt )
 //--------------------------------------------------------------------------------------
 // Used to sort D3DDISPLAYMODEs
 //--------------------------------------------------------------------------------------
-static int __cdecl SortModesCallback( const void* arg1, const void* arg2 )
+int __cdecl SortModesCallback( const void* arg1, const void* arg2 )
 {
     D3DDISPLAYMODE* pdm1 = (D3DDISPLAYMODE*)arg1;
     D3DDISPLAYMODE* pdm2 = (D3DDISPLAYMODE*)arg2;

@@ -2536,7 +2536,7 @@ static LPD3DPERF_SETOPTIONS s_DynamicD3DPERF_SetOptions = NULL;
 static LPD3DPERF_GETSTATUS s_DynamicD3DPERF_GetStatus = NULL;
 
 // Ensure function pointers are initialized
-static bool DXUT_EnsureD3DAPIs( void )
+bool DXUT_EnsureD3DAPIs( void )
 {
     // If module is non-NULL, this function has already been called.  Note
     // that this doesn't guarantee that all D3D9 procaddresses were found.
