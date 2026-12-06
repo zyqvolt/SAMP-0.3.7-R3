@@ -43,8 +43,6 @@ void GameMatrixComponentsToQuaternion(float m00, float m01, float m02, float m10
 void GameQuaternionFromMatrixComponents(const CMatrix* matrix, GameQuaternion* out);
 // 0x000b5020
 void GameQuaternionFromVectors(GameQuaternion* out, const CVector* from, const CVector* to);
-// 0x000ed478
-extern const float g_quaternionOppositeThreshold;
 #endif
 
 // Shared original double1 storage from ped code.

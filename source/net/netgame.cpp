@@ -56,7 +56,7 @@ struct NetGameStreamLocaleAnchor {
 DWORD g_netStatsShotCompMode = 0;
 static DWORD g_netGamePad1[3] = {0};
 DWORD g_cachedActivePlayerCount = 0;
-static DWORD g_netGamePad2 = 0;
+DWORD g_activePlayerCountCountdown = 0;
 BYTE g_commandCameraTargetLabels = 0;
 static BYTE g_netGamePad3[0x5b] = {0};
 DWORD g_netVehicleProcessCounter = 0;
@@ -825,6 +825,36 @@ bool NativeSyncBitStream::ReadQuaternion(T& w, T& x, T& y, T& z)
     return true;
 }
 #pragma auto_inline(on)
+template bool NativeSyncBitStream::ReadQuaternion<float>(float&, float&, float&, float&);
+
+// 0x0000a3b0
+bool NativeSyncBitStream::ReadVelocity(float& x, float& y, float& z)
+{
+    float magnitude;
+    if (!Read(magnitude))
+        return false;
+    if (magnitude > 0.00001f)
+    {
+        float normalizedX, normalizedY, normalizedZ;
+        ReadCompressed(normalizedX);
+        ReadCompressed(normalizedY);
+        if (!ReadCompressed(normalizedZ))
+            return false;
+        x = normalizedX;
+        y = normalizedY;
+        z = normalizedZ;
+        x *= magnitude;
+        y *= magnitude;
+        z *= magnitude;
+    }
+    else
+    {
+        x = 0.0f;
+        y = 0.0f;
+        z = 0.0f;
+    }
+    return true;
+}
 
 // 0x00009a40
 void CNetGame::Packet_UnoccupiedSync(Packet* packet)
@@ -1224,34 +1254,6 @@ void CNetGame::Packet_IncarSync(Packet* packet)
     }
 }
 
-// 0x0000a3b0
-bool NativeSyncBitStream::ReadVelocity(float& x, float& y, float& z)
-{
-    float magnitude;
-    if (!Read(magnitude))
-        return false;
-    if (magnitude > 0.00001f)
-    {
-        float normalizedX, normalizedY, normalizedZ;
-        ReadCompressed(normalizedX);
-        ReadCompressed(normalizedY);
-        if (!ReadCompressed(normalizedZ))
-            return false;
-        x = normalizedX;
-        y = normalizedY;
-        z = normalizedZ;
-        x *= magnitude;
-        y *= magnitude;
-        z *= magnitude;
-    }
-    else
-    {
-        x = 0.0f;
-        y = 0.0f;
-        z = 0.0f;
-    }
-    return true;
-}
 
 // 0x0000acf0
 void CNetGame::Packet_ConnectionLost(Packet* packet)

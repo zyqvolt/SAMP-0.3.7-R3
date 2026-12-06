@@ -39,8 +39,9 @@
 
 #ifndef headerfilettmathuint_x86
 #define headerfilettmathuint_x86
-
-
+#ifdef TTMATH_R5_RELEASE
+#line 43 "c:\\sampcvs037r4\\sampcvs\\main\\ttmath\\ttmathuint_x86.h"
+#endif
 #ifndef TTMATH_NOASM
 #ifdef TTMATH_PLATFORM32
 

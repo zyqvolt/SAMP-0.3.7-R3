@@ -212,10 +212,8 @@ void CPlayerTags::DrawHealthBar(const CVector* position, float health, float arm
     projected.y = (float)(int)projected.y;
     PlayerTagVertex *border = g_playerTagVertices, *background = border + 4, *fill = border + 8;
     int i;
-    for (i = 0; i < 4; i++)
-        fill[i].color = 0xffb92228;
-    for (i = 0; i < 4; i++)
-        background[i].color = 0xff4b0b14;
+    fill[0].color = fill[1].color = fill[2].color = fill[3].color = 0xffb92228;
+    background[0].color = background[1].color = background[2].color = background[3].color = 0xff4b0b14;
     border[0].x = projected.x - 20.0f;
     border[0].y = projected.y + 18.0f;
     border[1].x = projected.x - 20.0f;
@@ -234,7 +232,7 @@ void CPlayerTags::DrawHealthBar(const CVector* position, float health, float arm
     background[3].y = fill[3].y = projected.y + 19.0f;
     if (health > 100.0f)
         health = 100.0f;
-    fill[2].x = fill[3].x = health * 0.38461539149284363f - 19.0f + projected.x;
+    fill[3].x = fill[2].x = health * 0.38461539149284363f - 19.0f + projected.x;
     if (armour > 0.0f)
     {
         for (i = 0; i < 4; i++)
@@ -250,10 +248,8 @@ void CPlayerTags::DrawHealthBar(const CVector* position, float health, float arm
     device->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, fill, sizeof(PlayerTagVertex));
     if (armour > 0.0f)
     {
-        for (i = 0; i < 4; i++)
-            fill[i].color = 0xffc8c8c8;
-        for (i = 0; i < 4; i++)
-            background[i].color = 0xff282828;
+        fill[0].color = fill[1].color = fill[2].color = fill[3].color = 0xffc8c8c8;
+        background[0].color = background[1].color = background[2].color = background[3].color = 0xff282828;
         for (i = 0; i < 4; i++)
         {
             border[i].y -= 8.0f;
@@ -262,7 +258,7 @@ void CPlayerTags::DrawHealthBar(const CVector* position, float health, float arm
         }
         if (armour > 100.0f)
             armour = 100.0f;
-        fill[2].x = fill[3].x = armour * 0.38461539149284363f - 19.0f + projected.x;
+        fill[3].x = fill[2].x = armour * 0.38461539149284363f - 19.0f + projected.x;
         device->SetFVF(0x44);
         device->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, border, sizeof(PlayerTagVertex));
         device->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, background, sizeof(PlayerTagVertex));

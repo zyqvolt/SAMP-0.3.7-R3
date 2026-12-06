@@ -1913,7 +1913,7 @@ atan2f
 ?InitializeSecurity@RakPeer@@UAEXPBD000@Z
 ??1RakServerInterface@@UAE@XZ
 ??_GRakServerInterface@@UAEPAXI@Z
-??0RouterInterface@@QAE@XZ
+??0RakServerInterface@@QAE@XZ
 ??1RakServer@@UAE@XZ
 ?InitializeSecurity@RakServer@@UAEXPBD0@Z
 ?DisableSecurity@RakServer@@UAEXXZ
@@ -2372,7 +2372,7 @@ atan2f
 ?blockEncrypt@@YAHPAUcipherInstance@@PAUkeyInstance@@PAEH2@Z
 ?blockDecrypt@@YAHPAUcipherInstance@@PAUkeyInstance@@PAEH2@Z
 ?cipherUpdateRounds@@YAHPAUcipherInstance@@PAUkeyInstance@@PAEH2H@Z
-??0CFontColorSprite@@QAE@XZ
+??0RouterInterface@@QAE@XZ
 ?SetRestrictRoutingByType@Router@@QAEX_N@Z
 ?SetConnectionGraph@Router@@QAEXPAV?$WeightedGraph@UPlayerIdAndGroupId@ConnectionGraph@@G$0A@@DataStructures@@@Z
 ?OnAttach@Router@@UAEXPAVRakPeerInterface@@@Z
@@ -2974,7 +2974,7 @@ atan2f
 ??6ArchiveNameSha1@@QAEAAV0@PBE@Z
 ??6ArchiveNameSha1@@QAEAAV0@D@Z
 ??6ArchiveNameSha1@@QAEAAV0@E@Z
-??0RakServerInterface@@QAE@XZ
+??0CAbstractStream@@QAE@XZ
 ??1CAbstractStream@@UAE@XZ
 ?Read@CAbstractStream@@UAEIPAXHH@Z
 ?Write@CAbstractStream@@UAEIPBXHH@Z
@@ -3431,7 +3431,7 @@ atan2f
 ?OnLostDevice@CFontColorSprite@@UAGJXZ
 ?OnResetDevice@CFontColorSprite@@UAGJXZ
 ??0DXUTElementHolder@@QAE@XZ
-??0CAbstractStream@@QAE@XZ
+??0CFontColorSprite@@QAE@XZ
 ??0D3DXMATRIX@@QAE@ABU_D3DMATRIX@@@Z
 ??DD3DXMATRIX@@QBE?AU0@ABU0@@Z
 ?GetReportedHealth@CRemotePlayer@@QAEMXZ

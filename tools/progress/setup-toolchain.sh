@@ -63,6 +63,18 @@ for msi in CoreSDK-x86 IESDK-x86; do
     [ -d "$C/Lib" ] && find "$C/Lib" -maxdepth 1 -type f -exec cp -an {} "$D/sdk/lib/" \;
 done
 
+# VS .NET 2003 bundled Vc7/PlatformSDK/Lib (inside vs_setup.msi -> _1162_zWin32_b.common.msm):
+# R5 linked User32.Lib (93/2067, +1 hints from RegisterClassA), ComCtl32.Lib + Shell32.Lib (25/9210),
+# and the other Win32 import libs (93/2179) from here rather than standalone Feb 2003 PSDK.
+7z x -y -bso0 -bsp0 -o"$T/vsmsi" "$DL/vs2003-disc1.iso" vs_setup.msi
+7z x -y -bso0 -bsp0 -o"$T/vsmsi" "$T/vsmsi/vs_setup.msi" _1162_zWin32_b.common.msm
+7z x -y -bso0 -bsp0 -o"$T/vslib" "$T/vsmsi/_1162_zWin32_b.common.msm"
+for f in "$T/vslib/"*_[Ll][Ii][Bb].*; do
+    base="${f##*/}"; base="${base%%.*}"; base="${base%_*}"
+    find "$D/sdk/lib" -maxdepth 1 -iname "$base.lib" -delete
+    cp -f "$f" "$D/sdk/lib/$base.Lib"
+done
+
 # DirectX SDK April 2005: self-extractor -> dxsdk.exe -> Include, Lib
 7z x -y -bso0 -bsp0 -o"$T/dx1" "$DL/dxsdk_apr2005.exe"
 7z x -y -bso0 -bsp0 -o"$T/dx2" "$T/dx1/dxsdk.exe" "Include/*" "Lib/*" -r

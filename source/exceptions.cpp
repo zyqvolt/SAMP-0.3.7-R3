@@ -16,8 +16,6 @@
 
 #include <stdio.h>
 #include <string.h>
-// Compensate for 8B shorter ..\third-party\ttmath\ttmath\ttmathuint.h __FILE__ path in gpci.obj vs R5's c:\sampcvs037r4\sampcvs\main\ttmath\ttmathuint.h
-extern const DWORD g_gpciPathPad[2] = {0, 0};
 // 0x00121a50
 CONTEXT* g_clientExceptionContext = 0;
 // 0x00121a58

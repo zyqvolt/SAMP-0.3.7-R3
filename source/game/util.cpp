@@ -30,7 +30,6 @@ STATIC_ASSERT(offsetof(CVector, z) == offsetof(D3DXVECTOR3, z));
 #pragma comment(linker, "/alternatename:?g_angleUpperBound@@3MB=__real@43340000")
 #pragma comment(linker, "/alternatename:?g_headingInverseHalfTurn@@3MB=__real@3bb60b61")
 #pragma comment(linker, "/alternatename:?g_headingPi@@3MB=__real@40490fdb")
-extern const float g_quaternionOppositeThreshold = 0.0001f;
 // 0x001173fc
 GameRwPointTransformBackend g_rwPointTransformBackend = (GameRwPointTransformBackend)0x7edd90;
 // 0x00117400
@@ -2535,6 +2534,33 @@ extern const float g_entityUnavailableDistance;
 BYTE __cdecl GameIsCameraPointValid(const CVector* point)
 {
     return point->x < 20000.0f && point->x > -20000.0f && point->y < 20000.0f && point->y > -20000.0f && point->z < g_entityUnavailableDistance && point->z > -10000.0f;
+}
+
+// 0x000b5020
+void GameQuaternionFromVectors(GameQuaternion* out, const CVector* from, const CVector* to)
+{
+    float ux = from->x;
+    float uy = from->y;
+    float uz = from->z;
+    float vx = to->x;
+    float vy = to->y;
+    float vz = to->z;
+    float cx = vz * uy - vy * uz;
+    float cy = vx * uz - vz * ux;
+    float cz = vy * ux - vx * uy;
+    float w = (float)sqrt((vz * vz + vy * vy + vx * vx) * (uz * uz + uy * uy + ux * ux)) + (vz * uz + vy * uy + vx * ux);
+    if (w < 0.0001f)
+    {
+        cx = -uz;
+        cy = uy;
+        cz = ux;
+        w = 0.0f;
+    }
+    float len = (float)sqrt(w * w + cz * cz + cy * cy + cx * cx);
+    out->x = cx / len;
+    out->y = cy / len;
+    out->z = cz / len;
+    out->w = w / len;
 }
 
 // Returns the extended-precision result in x87 ST0.

@@ -19,13 +19,16 @@ path = sys.argv[1]
 pe = pefile.PE(path)
 changed = []
 pe.FILE_HEADER.TimeDateStamp = R5_LINK_TIME; changed.append("PE header link time (4 B)")
+guid_offs = []
 for d in getattr(pe, "DIRECTORY_ENTRY_DEBUG", []):
     d.struct.TimeDateStamp = R5_LINK_TIME; changed.append("debug directory time (4 B)")
     if d.struct.Type == 2:  # CodeView RSDS: signature(4) GUID(16) age(4) path
         off = d.struct.PointerToRawData
         if pe.__data__[off:off + 4] == b"RSDS":
-            pe.set_bytes_at_offset(off + 4, R5_PDB_GUID); changed.append("PDB GUID (16 B)")
+            guid_offs.append(off + 4); changed.append("PDB GUID (16 B)")
 data = bytearray(pe.write())
+for goff in guid_offs:
+    data[goff:goff + 16] = R5_PDB_GUID
 pe = pefile.PE(data=bytes(data))
 pe.OPTIONAL_HEADER.CheckSum = pe.generate_checksum(); changed.append("PE checksum, recalculated (4 B)")
 open(path, "wb").write(pe.write())

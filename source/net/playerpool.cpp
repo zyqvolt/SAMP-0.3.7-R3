@@ -19,7 +19,8 @@ char g_quitReasons[3][32] = {"Timeout", "Leaving", "Kicked"};
 // R5 0x10118a64..0x10118a70 (followed by scriptrpc 257B buffer -> 0x10118b74)
 DWORD g_playerPoolProcessCount = 0;
 static DWORD g_playerPoolPad = 0;
-DWORD g_activePlayerCountCountdown = 0;
+static DWORD g_playerPoolPad2 = 0;
+extern DWORD g_activePlayerCountCountdown;
 // R5 address to verify
 // 0x000e60f0
 // 0x000e60e8
