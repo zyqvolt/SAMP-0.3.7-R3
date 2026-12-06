@@ -45,7 +45,7 @@ const char* CPlayerPool::GetLocalPlayerName()
 // R5 address to verify
 void CPlayerPool::SetLocalPlayerName(const char* text)
 {
-    localName.assign(text, strlen(text));
+    localName = text;
 }
 
 // 0x00013730

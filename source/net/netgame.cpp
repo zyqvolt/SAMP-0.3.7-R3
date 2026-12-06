@@ -146,7 +146,7 @@ CNetGame::CNetGame(const char* host, int port, const char* nickname, const char*
     serverPort = port;
     rakClient = RakNetworkFactory::GetRakClientInterface();
     InitializePools();
-    pools->players->localName.assign(nickname, strlen(nickname));
+    pools->players->localName = nickname;
     // Native helper RVA 0x0001f1d0 sets the datagram port key to port XOR 0xCCCC.
     SocketLayer::SetDatagramPort((unsigned short)port);
     RegisterRPCs(rakClient);
@@ -870,11 +870,11 @@ void CNetGame::Packet_MarkersSync(Packet* packet)
     if (gameState != StateConnected)
         return;
     BYTE packetId = 0;
-    DWORD count = 0;
-    DWORD index = 0;
+    long count = 0;
+    long index = 0;
     CPlayerPool* players = pools->players;
     stream.ReadBits(&packetId, 8, true);
-    stream.ReadBits((BYTE*)&count, 32, true);
+    stream.Read(count);
     WORD player;
     short x, y, z;
     if (count)
@@ -1146,7 +1146,7 @@ void CNetGame::ResetPools()
 }
 
 // 0x00009880
-void CNetGame::Destroy()
+CNetGame::~CNetGame()
 {
     rakClient->Disconnect(0, 0);
     UnRegisterRPCs(rakClient);

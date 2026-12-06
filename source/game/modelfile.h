@@ -94,6 +94,8 @@ struct CModelFileStream
     // Equivalent native forwarding entry at RVA 0x000b9590; original duplicate identity unknown.
     // R5 address to verify
     DWORD WriteDword(DWORD value);
+    // 0x000baa50
+    DWORD WriteInt(int value);
     // R5 address to verify
     DWORD WriteWord(WORD value);
     // 0x000baa70

@@ -363,6 +363,12 @@ DWORD CModelFileStream::LoadFile(const char* filename)
     return length;
 }
 
+// 0x000baa50
+DWORD CModelFileStream::WriteInt(int value)
+{
+    return Write(&value, 4);
+}
+
 // Equivalent native forwarding entry at RVA 0x000b9590; original duplicate identity unknown.
 // R5 address to verify
 DWORD CModelFileStream::WriteWord(WORD value)

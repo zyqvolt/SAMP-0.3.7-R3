@@ -177,85 +177,46 @@ void ClientProcessFrame()
 }
 
 // 0x000c4ff0
-__declspec(naked) void ClientGameLoop()
+void ClientGameLoop()
 {
-    // clang-format off
-    __asm {
-        push ebx
-        push esi
-        push edi
-        pushad
-        call ClientProcessFrame
-        popad
-        mov eax,g_clientSkipGameFrame
-        xor edi,edi
-        cmp eax,edi
-        jne clear_skip
-        mov edx,0x53e230
-        call edx
-        cmp g_clientSkipGameFrame,edi
-        je after_game
-    clear_skip:
-        mov g_clientSkipGameFrame,edi
-    after_game:
-        pushad
-        mov ecx,g_pGame
-        cmp ecx,edi
-        je after_text
-        call CGame::IsMenuVisible
-        test eax,eax
-        jne reload_game
-        mov eax,g_pNetGame
-        cmp eax,edi
-        je reload_game
-        mov eax,[eax+0x3de]
-        mov ecx,[eax+0x1c]
-        cmp ecx,edi
-        je reload_game
-        call CTextDrawPool::Draw
-    reload_game:
-        mov ecx,g_pGame
-    after_text:
-        cmp g_clientQuitRequested,edi
-        je continue_game
-        call dword ptr [GetTickCount]
-        sub eax,g_clientQuitStarted
-        cmp eax,1000
-        jbe finish
-        mov ecx,g_pNetGame
-        cmp ecx,edi
-        je exit_game
-        mov esi,ecx
-        call CNetGame::Destroy
-        push esi
-        call free
-        add esp,4
-        mov g_pNetGame,edi
-    exit_game:
-        push edi
-        call dword ptr [ExitProcess]
-    finish:
-        popad
-        pop edi
-        pop esi
-        pop ebx
-        ret
-    continue_game:
-        cmp ecx,edi
-        je check_failures
-        call CGame::ProcessInputEnabling
-    check_failures:
-        cmp g_clientIntegrityFailures,10
-        jbe restore_registers
-        mov g_clientIntegrityFailed,1
-    restore_registers:
-        popad
-        pop edi
-        pop esi
-        pop ebx
-        ret
+    __asm pushad
+    ClientProcessFrame();
+    __asm popad
+
+    if (!g_clientSkipGameFrame)
+    {
+        __asm mov edx, 0x53e230
+        __asm call edx
     }
-    // clang-format on
+    if (g_clientSkipGameFrame)
+        g_clientSkipGameFrame = 0;
+
+    __asm pushad
+    if (g_pGame && !g_pGame->IsMenuVisible() && g_pNetGame)
+    {
+        CTextDrawPool* pool = ((CNetGame*)g_pNetGame)->pools->textDraws;
+        if (pool)
+            pool->Draw();
+    }
+    if (g_clientQuitRequested)
+    {
+        if (GetTickCount() - g_clientQuitStarted > 1000)
+        {
+            if (g_pNetGame)
+            {
+                delete (CNetGame*)g_pNetGame;
+                g_pNetGame = 0;
+            }
+            ExitProcess(0);
+        }
+        __asm popad
+        return;
+    }
+    if (g_pGame)
+        g_pGame->ProcessInputEnabling();
+    if (g_clientIntegrityFailures > 10)
+        g_clientIntegrityFailed = 1;
+    __asm popad
 }
 
 // 0x000c3e80

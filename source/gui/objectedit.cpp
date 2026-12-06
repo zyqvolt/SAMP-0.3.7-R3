@@ -440,7 +440,7 @@ void __cdecl ObjectEditBuildCursorRay(float rayLength, CVector* origin, CVector*
 
     D3DXMATRIX product, inverse;
     D3DXMatrixMultiply(&product, (const D3DXMATRIX*)&g_deviceWorldMatrix, (const D3DXMATRIX*)&g_deviceViewMatrix);
-    D3DXMATRIX copy = product;
+    D3DXMATRIX copy((const D3DMATRIX&)product);
     // Native ignores singular-matrix/API failures and leaves untouched output bytes.
     D3DXMatrixInverse(&inverse, 0, &copy);
 

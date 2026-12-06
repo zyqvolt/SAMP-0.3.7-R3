@@ -237,7 +237,7 @@ public:
     // 0x0000b5b0
     void Process();
     // 0x00009880
-    void Destroy();
+    ~CNetGame();
     // 0x00001180
     // 0x00001180
     CVehiclePool* GetVehiclePool()
