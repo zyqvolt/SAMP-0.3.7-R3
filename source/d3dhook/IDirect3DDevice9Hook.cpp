@@ -1078,7 +1078,8 @@ HRESULT __stdcall IDirect3DDevice9Hook::Present(CONST RECT* source, CONST RECT* 
             {
                 if (g_deviceLabel)
                     g_deviceLabel->Begin();
-                for (WORD i = 0; i < 2000; i++)
+                float* sync = (float*)((BYTE*)vehicles + 0x11ad8);
+                for (WORD i = 0; i < 2000; i++, sync += 3)
                 {
                     if (vehicles->DoesExist(i) != 1)
                         continue;
@@ -1091,12 +1092,11 @@ HRESULT __stdcall IDirect3DDevice9Hook::Present(CONST RECT* source, CONST RECT* 
                         CMatrix matrix;
                         entity->GetMatrix(&matrix);
                         CVector position = matrix.position;
-                        CVector* sync = (CVector*)((BYTE*)vehicles + 0x11ad4 + i * 12);
                         char text[MAX_PATH];
                         sprintf(text, "[id: %d, type: %d subtype: %d Health: %.1f preloaded: %u]\nDistance: %.2fm\nPassengerSeats: %u\ncPos: %.3f,%.3f,%.3f\nsPos: %.3f,%.3f,%.3f", i,
                                 entity->GetModelIndex(), vehicle->GetSubtype(), vehicle->GetHealth(), *((BYTE*)g_pGame + entity->GetModelIndex() - 0x122),
                                 entity->GetDistanceToLocalPlayer(), vehicle->GetMaxPassengers(), matrix.position.x, matrix.position.y, matrix.position.z,
-                                sync->x, sync->y, sync->z);
+                                sync[-1], sync[0], sync[1]);
                         g_deviceLabel->Draw(&position, text, 0xff358bd4, TRUE, FALSE);
                     }
                 }
@@ -1186,8 +1186,9 @@ HRESULT __stdcall IDirect3DDevice9Hook::Present(CONST RECT* source, CONST RECT* 
                 {
                     if (*(WORD*)marker == 0x1203)
                     {
-                        x = *(float*)(marker - 0x1d);
-                        y = *(float*)(marker - 0x19);
+                        int off = -0x1d;
+                        x = *(float*)(marker + off);
+                        y = *(float*)(marker + off + 4);
                     }
                 }
                 RakNet::BitStream stream;

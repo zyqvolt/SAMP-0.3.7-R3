@@ -362,16 +362,13 @@ int CDialog::PopulateTable(const char* value, SIZE* size, BOOL header)
             if (columns > 0)                                                                                         \
             {                                                                                                        \
                 int extra = (360 - size.cx) / columns;                                                               \
-                int i = 0;                                                                                           \
-                do                                                                                                   \
+                for (int i = 0; i != self->list->columnCount; ++i)                                                   \
                 {                                                                                                    \
                     int own = self->columnWidths[i];                                                                 \
                     int widget = self->list->columnWidths[i];                                                        \
                     self->columnWidths[i] = own + extra;                                                             \
                     self->list->columnWidths[i] = widget + extra;                                                    \
-                    ++i;                                                                                             \
                 }                                                                                                    \
-                while (i != self->list->columnCount);                                                                \
             }                                                                                                        \
         }                                                                                                            \
         if (self->width < self->buttonWidth * 2 + 30)                                                                \
@@ -383,9 +380,9 @@ int CDialog::PopulateTable(const char* value, SIZE* size, BOOL header)
             listHeight = 400;                                                                                        \
         if (header)                                                                                                  \
         {                                                                                                            \
-            FontSize headerSize = g_deviceFonts->GetLittleTextScreenSize(g_fontMeasureProbe, 0);                     \
-            self->height = self->dialog->GetCaptionHeight() + self->buttonHeight + headerSize.cy + listHeight + 15;  \
-            ((CDXUTControl*)self->list)->SetLocation(5, headerSize.cy + 5);                                          \
+            int headerHeight = g_deviceFonts->GetLittleTextScreenSize(g_fontMeasureProbe, 0).cy;                     \
+            self->height = self->dialog->GetCaptionHeight() + self->buttonHeight + headerHeight + listHeight + 15;   \
+            ((CDXUTControl*)self->list)->SetLocation(5, headerHeight + 5);                                           \
         }                                                                                                            \
         else                                                                                                         \
         {                                                                                                            \
@@ -403,6 +400,7 @@ int CDialog::PopulateTable(const char* value, SIZE* size, BOOL header)
 // 0x0006ffb0
 void CDialog::Show(int requestId, int style, const char* caption, const char* value, const char* firstButton, const char* secondButton, BOOL remote)
 {
+    SIZE size;
     if (requestId < 0)
     {
         if (active)
@@ -420,9 +418,7 @@ void CDialog::Show(int requestId, int style, const char* caption, const char* va
         free(text);
     text = (char*)calloc(1, strlen(value) + 64);
     strcpy(text, value);
-    FontSize measured = g_deviceFonts->GetLittleTextScreenSize(text, 0x40);
-    textWidth = measured.cx;
-    textHeight = measured.cy;
+    *(FontSize*)&textWidth = g_deviceFonts->GetLittleTextScreenSize(text, 0x40);
     if (strlen(caption))
     {
         FontSize titleSize = g_deviceFonts->GetTextScreenSize(g_fontMeasureProbe, 0);
@@ -432,7 +428,8 @@ void CDialog::Show(int requestId, int style, const char* caption, const char* va
         dialog->EnableCaption(true);
         dialog->SetCaptionHeight(titleSize.cy + 4);
     }
-    SIZE size = {0, 0};
+    size.cx = 0;
+    size.cy = 0;
     switch (type)
     {
         case 0:
@@ -444,16 +441,26 @@ void CDialog::Show(int requestId, int style, const char* caption, const char* va
             ((CDXUTControl*)list)->SetEnabled(false);
             break;
         case 1:
+        {
+            width = textWidth + 40;
+            int captionHeight = dialog->GetCaptionHeight();
+            height = (int)(dialog->GetFont(1)->nHeight * 1.6f + 14.0f) + textHeight + buttonHeight + captionHeight + 25;
+            input->SetVisible(true);
+            input->SetEnabled(true);
+            input->SetPasswordMode(false);
+            input->SetText(g_pedEmptyDanceAnimation, false);
+            ((CDXUTControl*)list)->SetVisible(false);
+            ((CDXUTControl*)list)->SetEnabled(false);
+            break;
+        }
         case 3:
         {
             width = textWidth + 40;
-            bool password = type == 3;
             int captionHeight = dialog->GetCaptionHeight();
-            int editHeight = (int)(dialog->GetFont(1)->nHeight * 1.6f + 14.0f);
-            height = editHeight + textHeight + buttonHeight + captionHeight + 25;
+            height = (int)(dialog->GetFont(1)->nHeight * 1.6f + 14.0f) + textHeight + buttonHeight + captionHeight + 25;
             input->SetVisible(true);
             input->SetEnabled(true);
-            input->SetPasswordMode(password);
+            input->SetPasswordMode(true);
             input->SetText(g_pedEmptyDanceAnimation, false);
             ((CDXUTControl*)list)->SetVisible(false);
             ((CDXUTControl*)list)->SetEnabled(false);
@@ -491,10 +498,18 @@ void CDialog::Show(int requestId, int style, const char* caption, const char* va
             SHOW_DIALOG_TABLE(this, size, true)
             break;
     }
-    bool second = strlen(secondButton) != 0;
-    ((CDXUTStatic*)dialog->GetControl(20, 0))->SetText(firstButton);
-    ((CDXUTStatic*)dialog->GetControl(21, 0))->SetText(second ? secondButton : g_pedEmptyDanceAnimation);
-    dialog->GetControl(21, 0)->SetVisible(second);
+    if (strlen(secondButton))
+    {
+        ((CDXUTStatic*)dialog->GetControl(20, 0))->SetText(firstButton);
+        ((CDXUTStatic*)dialog->GetControl(21, 0))->SetText(secondButton);
+        dialog->GetControl(21, 0)->SetVisible(true);
+    }
+    else
+    {
+        ((CDXUTStatic*)dialog->GetControl(20, 0))->SetText(firstButton);
+        ((CDXUTStatic*)dialog->GetControl(21, 0))->SetText(g_pedEmptyDanceAnimation);
+        dialog->GetControl(21, 0)->SetVisible(false);
+    }
     dialog->SetVisible(true);
     if (type == 1 || type == 3)
         dialog->RequestFocus(input);
