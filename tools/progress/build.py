@@ -6,7 +6,7 @@ Usage: build.py <repo> <tools>   (tools = folder made by setup-toolchain.sh: vs/
 Wine prefix: $R5_WINEPREFIX (default <tools>/wine), created on first use.
 Writes <repo>/build/binaries/Release/samp.dll + samp.map + samp.pdb.
 """
-import os, subprocess, sys, collections
+import re, os, subprocess, sys, collections
 import xml.etree.ElementTree as ET
 
 REPO, TOOLS = map(os.path.abspath, sys.argv[1:3])
@@ -196,7 +196,14 @@ def project(path):
     for d in filter(None, ln.get("AdditionalLibraryDirectories", "").split(";")):
         args.append('/LIBPATH:"' + fix_path(expand(d, name, intdir, outdir).replace(os.sep, "\\")) + '"')
     if ln.get("GenerateDebugInformation") == "TRUE":
-        args += ["/DEBUG", '/PDB:"' + win(expand(ln["ProgramDatabaseFile"], name, intdir, outdir)) + '"']
+        pdb = ln["ProgramDatabaseFile"]
+        if re.match(r"^[A-Za-z]:\\", pdb):  # absolute Windows path (R5's own PDB path): create it in the Wine prefix
+            host = os.path.join(ENV["WINEPREFIX"], "drive_" + pdb[0].lower(), *pdb[3:].split("\\"))
+            os.makedirs(os.path.dirname(host), exist_ok=True)
+            if os.path.exists(host): os.remove(host)  # a fresh PDB has age 1, like R5's
+            args += ["/DEBUG", '/PDB:"' + pdb + '"']
+        else:
+            args += ["/DEBUG", '/PDB:"' + win(expand(pdb, name, intdir, outdir)) + '"']
     args += ["/SUBSYSTEM:WINDOWS" if ln.get("SubSystem") == "2" else "/SUBSYSTEM:CONSOLE"]
     if ln.get("OptimizeReferences") == "2": args.append("/OPT:REF")
     if ln.get("EnableCOMDATFolding") == "2": args.append("/OPT:ICF")
@@ -208,6 +215,8 @@ def project(path):
     args += ln.get("AdditionalDependencies", "").split()
     args += ['"' + win(o) + '"' for o in objs]
     run("link", args, pdir)
+    if os.path.basename(dll).lower() == "samp.dll":  # R5's link time and PDB GUID, then the checksum
+        subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "stamp.py"), dll], check=True)
     print(f"[{name}] -> {os.path.relpath(dll, REPO)}")
 
 
