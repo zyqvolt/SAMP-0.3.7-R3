@@ -32,8 +32,6 @@ void __cdecl ClientStartupThread(void* argument);
 extern HMODULE g_clientModule;
 // 0x000c50c0
 BOOL WINAPI ClientDllMain(HINSTANCE module, DWORD reason, LPVOID reserved);
-// 0x000c5270
-BOOL WINAPI ClientDllMainForward(HINSTANCE module, DWORD reason, LPVOID reserved);
 // Crash diagnostics are declared in exceptions.h.
 // 0x00060970
 LONG WINAPI ClientExceptionFilter(EXCEPTION_POINTERS* exception);

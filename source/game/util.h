@@ -188,8 +188,6 @@ extern int g_rwImageHeight;
 extern void* g_rwImageScratch;
 // 0x00117428
 extern void** g_rwSceneCameraSlot;
-// Compatibility name for GameDebugWriteRasterImage.
-void GameWriteRasterBmp(void* raster, const char* filename);
 // 0x000b5c90
 void GameCreateSceneRasters();
 // Raw GPR-preserving entry, not a RenderWare camera method.

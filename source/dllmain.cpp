@@ -6,10 +6,10 @@
 #include <process.h>
 #include <string.h>
 
-// standard CRT integration adapter
+// 0x000c5270
 extern "C" BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID reserved)
 {
-    return ClientDllMainForward(module, reason, reserved);
+    return ClientDllMain(module, reason, reserved);
 }
 
 // 0x0026eb38
@@ -59,12 +59,6 @@ BOOL WINAPI ClientDllMain(HINSTANCE module, DWORD reason, LPVOID reserved)
         ArchiveRemoveHooks();
     }
     return TRUE;
-}
-
-// 0x000c5270
-BOOL WINAPI ClientDllMainForward(HINSTANCE module, DWORD reason, LPVOID reserved)
-{
-    return ClientDllMain(module, reason, reserved);
 }
 
 // R5 address to verify
