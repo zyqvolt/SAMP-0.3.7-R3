@@ -723,6 +723,15 @@ __declspec(naked) void GameHookYieldBeforeWorldUpdate()
         jmp edx }
     // clang-format on
 }
+// 0x000a23f0
+// Unreferenced in R5 (kept by /OPT:NOREF): drops a 0x190-byte frame and returns.
+__declspec(naked) void GameHookReturnDropFrame190()
+{
+    // clang-format off
+    __asm { add esp,0x190
+        ret }
+    // clang-format on
+}
 // The original argument remains on the caller's stack; Get consumes its copy.
 // R5 address to verify
 __declspec(naked) void GameHookTranslateRadarColor()
