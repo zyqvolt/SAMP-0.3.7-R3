@@ -61,6 +61,8 @@ public:
     void Hide();
     // 0x0006afd0
     CDownloadWindow(IDirect3DDevice9* device);
+    // 0x0006a750
+    BOOL MsgProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
     // Also lays out the dialog and list control.
     // 0x0006a760
     void ResetFonts();

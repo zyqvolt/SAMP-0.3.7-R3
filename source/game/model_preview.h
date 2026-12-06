@@ -13,6 +13,8 @@ public:
     DWORD unknown18;
     // 0x0006ccc0
     CModelPreview();
+    // 0x0006be30
+    ~CModelPreview();
     // 0x0006be40
     bool Reset();
     // Descriptive native test-scene entry; uses the preview's existing render target.

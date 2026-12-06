@@ -2282,6 +2282,12 @@ BYTE CGame::GetShowHudPreference()
     return *(BYTE*)0xba6769;
 }
 
+// 0x000a0b80
+void CGame::SetUnusedPreference(DWORD value)
+{
+    (void)value;
+}
+
 // R5 address to verify
 BOOL CGame::IsVSyncEnabled()
 {

@@ -30,6 +30,8 @@ public:
     InputCommand m_pDefaultCommand;
     // 0x000693d0
     CInput(IDirect3DDevice9*);
+    // 0x00069430
+    ~CInput();
     // 0x00069440
     RECT* GetRect(RECT*);
     // 0x00069480

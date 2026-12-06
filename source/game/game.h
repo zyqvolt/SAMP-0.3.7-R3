@@ -98,6 +98,8 @@ public:
     DWORD GetWeather();
     // R5 address to verify
     BYTE GetShowHudPreference();
+    // 0x000a0b80
+    void SetUnusedPreference(DWORD value);
     // R5 address to verify
     BOOL IsVSyncEnabled();
     // R5 address to verify

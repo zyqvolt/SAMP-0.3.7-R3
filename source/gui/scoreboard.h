@@ -37,6 +37,8 @@ public:
     };
     // 0x0006ea30
     CScoreboard(IDirect3DDevice9* device);
+    // 0x0006e920
+    ~CScoreboard();
     // 0x0006e930
     void Recalc();
     // 0x0006e990

@@ -51,6 +51,19 @@ BOOL CActorPool::Delete(WORD id)
     return TRUE;
 }
 
+// 0x00001760
+void CActorPool::OnUnusedEvent(DWORD param1, DWORD param2)
+{
+    (void)param1;
+    (void)param2;
+}
+
+// R5 address to verify
+int CActorPool::GetLargestId()
+{
+    return largestId;
+}
+
 // 0x000018e0
 CActorPool::~CActorPool()
 {

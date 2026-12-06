@@ -42,6 +42,11 @@ CInput::CInput(IDirect3DDevice9* device)
     memset(m_szCurrentBuffer, 0, sizeof(m_szCurrentBuffer));
 }
 
+// 0x00069430
+CInput::~CInput()
+{
+}
+
 // 0x00069440
 RECT* CInput::GetRect(RECT* rect)
 {

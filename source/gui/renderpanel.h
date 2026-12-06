@@ -18,6 +18,8 @@ public:
     CRenderPanel(IDirect3DDevice9* device);
     // 0x000716a0
     void ResetDialogControls(CDXUTDialog* dialog);
+    // 0x00071810
+    BOOL MsgProc(UINT uMsg, WPARAM wParam, LPARAM lParam);
     // 0x00071820
     void UpdateLayout();
     // R5 address to verify

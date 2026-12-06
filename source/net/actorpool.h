@@ -52,6 +52,10 @@ public:
     void UpdateLargestId();
     // 0x000016f0
     BOOL Delete(WORD id);
+    // 0x00001760
+    void OnUnusedEvent(DWORD param1, DWORD param2);
+    // R5 address to verify
+    int GetLargestId();
     // ID in AX; native failure preserves the high half of the EAX counter.
     // 0x000018b0
     WORD Find(void* ped);

@@ -61,6 +61,11 @@ CChatBubble::CChatBubble()
     memset(entries, 0, sizeof(entries));
 }
 
+// 0x00066e00
+CChatBubble::~CChatBubble()
+{
+}
+
 // 0x00066e10
 void CChatBubble::Add(WORD player, const char* text, DWORD color, float drawDistance, int lifespan)
 {

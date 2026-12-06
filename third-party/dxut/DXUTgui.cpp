@@ -3490,6 +3490,16 @@ void CDXUTScrollBar::Cap()  // Clips position at boundaries. Ensures it stays wi
         m_nPosition = m_nEnd - m_nPageSize;
 }
 
+void CDXUTScrollBar::UnusedMethod10085450( int nParam )
+{
+    (void)nParam;
+}
+
+void CDXUTScrollBar::UnusedMethod10085460( int nParam )
+{
+    (void)nParam;
+}
+
 bool CDXUTEditBox::s_bHideCaret;   // If true, we don't render the caret.
 
 

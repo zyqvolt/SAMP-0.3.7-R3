@@ -72,6 +72,15 @@ CDownloadWindow::CDownloadWindow(IDirect3DDevice9* device)
     state[0x95] = started;
 }
 
+// 0x0006a750
+BOOL CDownloadWindow::MsgProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+    (void)uMsg;
+    (void)wParam;
+    (void)lParam;
+    return FALSE;
+}
+
 // 0x0006a760
 void CDownloadWindow::ResetFonts()
 {

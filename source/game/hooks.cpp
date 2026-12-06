@@ -3546,6 +3546,12 @@ __declspec(naked) void GameHookFilterVehicleDamage()
     // clang-format on
 }
 
+// 0x000a5400
+int GameUnusedHookReturnTwo()
+{
+    return 2;
+}
+
 // 0x000a5410
 void __stdcall GameRecordBulletHit(const CVector* origin, const CVector* target, const CVector* collision, void** entity)
 {
@@ -3710,6 +3716,12 @@ __declspec(naked) void GameHookAdjustShotRayPoint()
         ret
     }
     // clang-format on
+}
+
+// 0x000a55f0
+int GameUnusedHookReturnZero()
+{
+    return 0;
 }
 
 // R5 address to verify

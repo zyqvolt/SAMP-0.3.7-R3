@@ -145,6 +145,8 @@ public:
     void Packet_DisconnectionNotification(Packet* packet);
     // 0x00008e20
     void Packet_InvalidPassword(Packet* packet);
+    // 0x00008e50
+    void Packet_ModifiedPacket(Packet* packet);
     // 0x0000a2c0
     void ResetMapIcons();
     // 0x0000a300

@@ -602,6 +602,8 @@ protected:
 
     void UpdateThumbRect();
     void Cap();  // Clips position at boundaries. Ensures it stays within legal range.
+    void UnusedMethod10085450( int nParam );
+    void UnusedMethod10085460( int nParam );
 
     bool m_bShowThumb;
     RECT m_rcUpButton;

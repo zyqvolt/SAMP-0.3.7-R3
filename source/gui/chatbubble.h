@@ -21,6 +21,8 @@ public:
     ChatBubbleEntry entries[1004];
     // 0x00066de0
     CChatBubble();
+    // 0x00066e00
+    ~CChatBubble();
     // Clearing precedes length validation; color input is RGBA.
     // 0x00066e10
     void Add(WORD player, const char* text, DWORD color, float drawDistance, int lifespan);

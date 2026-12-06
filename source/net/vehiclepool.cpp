@@ -23,6 +23,12 @@ int g_vehiclePoolDestroyRpc = 136;
 const char g_vehiclePoolQueueFullMessage[] = "All vehicle waiting slots are consumed!";
 
 // R5 address to verify
+int CVehiclePool::GetLargestId()
+{
+    return m_nLargestId;
+}
+
+// R5 address to verify
 void CVehiclePool::SetUnoccupiedSyncOwner(WORD vehicle, WORD player)
 {
     *(WORD*)((BYTE*)this + 0x8e34 + vehicle * 2) = player;

@@ -49,6 +49,11 @@ void ScoreboardSwapRows(ScoreboardRow* first, ScoreboardRow* second)
     memcpy(second, &temporary, 45);
 }
 
+// 0x0006e920
+CScoreboard::~CScoreboard()
+{
+}
+
 // 0x0006eab0
 void CScoreboard::ResetDialogControls(CDXUTDialog* parent)
 {
@@ -212,7 +217,7 @@ void CScoreboard::Draw()
     float fRight = scale * 56.0f;
     column.right = (int)(fRight + x);
     int header = (int)headerHeight;
-    int lineTop = header - g_deviceFonts->m_nLittleFontHeight - 3;
+    int lineTop = header - g_deviceFonts->GetLittleFontHeight() - 3;
     column.top = (int)(lineTop + y);
     column.bottom = (int)(header + y);
     g_deviceFonts->DrawLittleText(0, g_scoreboardIdTitle, column, 0x120, 0xff95b0d0, TRUE);

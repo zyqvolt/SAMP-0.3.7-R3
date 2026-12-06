@@ -101,6 +101,8 @@ public:
     WORD Find(void* gameObject);
     // 0x00001120
     CVehicle* Get(WORD id);
+    // R5 address to verify
+    int GetLargestId();
     // Native unbounded largest-ID loop; complete pool extent remains open.
     // 0x0001ede0
     void ShutdownLicensePlates();

@@ -983,6 +983,12 @@ const char* CustomModelGetProxy()
 }
 
 
+// 0x0000bff0
+BOOL CCustomModels::IsReady()
+{
+    return TRUE;
+}
+
 // 0x0000c000
 void __cdecl CustomModelDownloadThread(void* argument)
 {

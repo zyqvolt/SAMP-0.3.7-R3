@@ -39,6 +39,11 @@ CModelPreview::CModelPreview()
     Reset();
 }
 
+// 0x0006be30
+CModelPreview::~CModelPreview()
+{
+}
+
 // 0x0006be40
 bool CModelPreview::Reset()
 {

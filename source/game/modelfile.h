@@ -59,6 +59,8 @@ struct CModelFileStream
     WORD ReadWord();
     // R5 address to verify
     BYTE* GetBuffer();
+    // 0x000b8b80
+    DWORD GetPosition();
     // R5 address to verify
     DWORD GetLength();
     BYTE* data;

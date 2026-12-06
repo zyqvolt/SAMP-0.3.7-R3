@@ -1812,6 +1812,12 @@ int CModelFileStream::ReadInt()
     return value;
 }
 
+// 0x000b8b80
+DWORD CModelFileStream::GetPosition()
+{
+    return position;
+}
+
 extern "C" __int64 __cdecl _ftol2();
 // 0x000b8b90
 DWORD CModelCollisionFile::SetInitialHeaderSize()

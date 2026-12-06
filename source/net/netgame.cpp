@@ -455,11 +455,6 @@ inline BYTE __stdcall NetIsTimestampedPacket(Packet* packet)
     return 0;
 }
 
-static inline void Packet_ModifiedPacket(Packet* packet)
-{
-    (void)packet;
-}
-
 // 0x0000b260
 void CNetGame::UpdateNetwork()
 {
@@ -1098,6 +1093,12 @@ void CNetGame::Packet_InvalidPassword(Packet* packet)
     (void)packet;
     g_pChat->AddDebugMessage(g_netInvalidPasswordMessage);
     rakClient->Disconnect(0, 0);
+}
+
+// 0x00008e50
+void CNetGame::Packet_ModifiedPacket(Packet* packet)
+{
+    (void)packet;
 }
 
 // 0x0000a2c0

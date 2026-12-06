@@ -390,6 +390,8 @@ public:
     BOOL DoesDancing();
     // 0x000adfb0
     void SetDrunkLevel(DWORD level);
+    // 0x000adfc0
+    void OnUnusedAction(DWORD param1, DWORD param2, DWORD param3);
     // 0x000ac000
     void* GetVehicle();
     // 0x000abe40

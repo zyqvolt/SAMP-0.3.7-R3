@@ -51,6 +51,15 @@ void CRenderPanel::ResetDialogControls(CDXUTDialog* dialog)
     ((CDXUTDialog*)state[8])->GetSlider(34)->SetColorOverride(D3DXCOLOR(low, high, low, 1.0f));
 }
 
+// 0x00071810
+BOOL CRenderPanel::MsgProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
+{
+    (void)uMsg;
+    (void)wParam;
+    (void)lParam;
+    return FALSE;
+}
+
 // 0x00071820
 void CRenderPanel::UpdateLayout()
 {

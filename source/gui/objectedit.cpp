@@ -616,7 +616,7 @@ void CObjectEdit::DrawButton(int processType, RECT rect)
         (editor)->line->End();                                                                                                                         \
         if (!(editor)->flags[1])                                                                                                                       \
         {                                                                                                                                              \
-            if (fabs((vertices)[0].x - (vertices)[1].x) > fabs((vertices)[0].y - (vertices)[1].y))                                                     \
+            if (abs((vertices)[0].x - (vertices)[1].x) > abs((vertices)[0].y - (vertices)[1].y))                                                     \
             {                                                                                                                                          \
                 if ((vertices)[0].x < (vertices)[1].x)                                                                                                 \
                     *((BYTE*)(editor) + 0xa4 + (axis)) = 1;                                                                                            \

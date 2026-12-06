@@ -393,6 +393,14 @@ void CPed::SetDrunkLevel(DWORD level)
     m_drunkLevel = level;
 }
 
+// 0x000adfc0
+void CPed::OnUnusedAction(DWORD param1, DWORD param2, DWORD param3)
+{
+    (void)param1;
+    (void)param2;
+    (void)param3;
+}
+
 // 0x000adb60
 BOOL CPed::DoesDancing()
 {

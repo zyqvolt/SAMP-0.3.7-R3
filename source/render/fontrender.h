@@ -27,6 +27,8 @@ public:
     IDirect3DDevice9* m_pDevice;
     char* m_szTempBuffer;
     int m_nFontHeight, m_nLittleFontHeight;
+    // 0x0006e8d0
+    int GetLittleFontHeight() { return m_nLittleFontHeight; }
     // 0x0006baf0
     CFonts(IDirect3DDevice9*);
     // 0x0006b100

@@ -818,6 +818,12 @@ DWORD CLocalPlayer::GetColorAsRGBA()
     return PlayerColors::Get(id);
 }
 
+// 0x00002e80
+BOOL CLocalPlayer::IsReady()
+{
+    return TRUE;
+}
+
 // 0x00002e90
 void CLocalPlayer::ResetData()
 {

@@ -84,6 +84,8 @@ public:
     bool VerifyTxd(const char* filename, DWORD hash);
     // 0x0000e160
     void FinishDownload(CustomModelDownload* download);
+    // 0x0000bff0
+    BOOL IsReady();
     // 0x0000c010
     bool StartWorkers();
     // 0x0000c380
