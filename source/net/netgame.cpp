@@ -115,7 +115,8 @@ class NativeSyncBitStream : public RakNet::BitStream
 {
 public:
     // 0x00009680
-    bool ReadQuaternion(float& w, float& x, float& y, float& z);
+    template <typename T>
+    bool ReadQuaternion(T& w, T& x, T& y, T& z);
     // 0x0000a3b0
     bool ReadVelocity(float& x, float& y, float& z);
 };
@@ -790,10 +791,10 @@ void CNetGame::ResetActorPool()
     pools->actors = created;
 }
 
-extern const double g_netQuatScale;
-
 // 0x00009680
-bool NativeSyncBitStream::ReadQuaternion(float& w, float& x, float& y, float& z)
+#pragma auto_inline(off)
+template <typename T>
+bool NativeSyncBitStream::ReadQuaternion(T& w, T& x, T& y, T& z)
 {
     bool wNegative, xNegative, yNegative, zNegative;
     unsigned short cx, cy, cz;
@@ -805,9 +806,9 @@ bool NativeSyncBitStream::ReadQuaternion(float& w, float& x, float& y, float& z)
     Read(cy);
     if (!Read(cz))
         return false;
-    x = (float)(cx * g_netQuatScale);
-    y = (float)(cy * g_netQuatScale);
-    z = (float)(cz * g_netQuatScale);
+    x = (T)(cx * (1.0 / 65535.0));
+    y = (T)(cy * (1.0 / 65535.0));
+    z = (T)(cz * (1.0 / 65535.0));
     if (xNegative)
         x = -x;
     if (yNegative)
@@ -823,6 +824,7 @@ bool NativeSyncBitStream::ReadQuaternion(float& w, float& x, float& y, float& z)
         w = -root;
     return true;
 }
+#pragma auto_inline(on)
 
 // 0x00009a40
 void CNetGame::Packet_UnoccupiedSync(Packet* packet)
@@ -986,21 +988,6 @@ void CNetGame::Packet_AuthKey(Packet* packet)
     rakClient->Send(&output, (PacketPriority)0, (PacketReliability)8, 0);
 }
 
-// 0x0000a2c0
-void CNetGame::ResetMapIcons()
-{
-    BYTE index = 0;
-    do
-    {
-        DWORD* icon = &mapIcons[index];
-        if (*icon && index < 100)
-        {
-            Scripting::ProcessCommand(&g_netRemoveMapIconCommand, *icon);
-            *icon = 0;
-        }
-    } while (++index < 100);
-}
-
 // 0x0000a300
 void CNetGame::CreateMapIcon(BYTE index, float x, float y, float z, BYTE icon, DWORD color, int type)
 {
@@ -1014,35 +1001,6 @@ void CNetGame::CreateMapIcon(BYTE index, float x, float y, float z, BYTE icon, D
         }
         *slot = g_pGame->CreateMarker(icon, x, y, z, color, type);
     }
-}
-
-// 0x0000a3b0
-bool NativeSyncBitStream::ReadVelocity(float& x, float& y, float& z)
-{
-    float magnitude;
-    if (!Read(magnitude))
-        return false;
-    if (magnitude > 0.00001f)
-    {
-        float normalizedX, normalizedY, normalizedZ;
-        ReadCompressed(normalizedX);
-        ReadCompressed(normalizedY);
-        if (!ReadCompressed(normalizedZ))
-            return false;
-        x = normalizedX;
-        y = normalizedY;
-        z = normalizedZ;
-        x *= magnitude;
-        y *= magnitude;
-        z *= magnitude;
-    }
-    else
-    {
-        x = 0.0f;
-        y = 0.0f;
-        z = 0.0f;
-    }
-    return true;
 }
 
 // 0x0000a4f0
@@ -1266,6 +1224,35 @@ void CNetGame::Packet_IncarSync(Packet* packet)
     }
 }
 
+// 0x0000a3b0
+bool NativeSyncBitStream::ReadVelocity(float& x, float& y, float& z)
+{
+    float magnitude;
+    if (!Read(magnitude))
+        return false;
+    if (magnitude > 0.00001f)
+    {
+        float normalizedX, normalizedY, normalizedZ;
+        ReadCompressed(normalizedX);
+        ReadCompressed(normalizedY);
+        if (!ReadCompressed(normalizedZ))
+            return false;
+        x = normalizedX;
+        y = normalizedY;
+        z = normalizedZ;
+        x *= magnitude;
+        y *= magnitude;
+        z *= magnitude;
+    }
+    else
+    {
+        x = 0.0f;
+        y = 0.0f;
+        z = 0.0f;
+    }
+    return true;
+}
+
 // 0x0000acf0
 void CNetGame::Packet_ConnectionLost(Packet* packet)
 {
@@ -1288,6 +1275,21 @@ void CNetGame::Packet_ConnectionLost(Packet* packet)
     if (g_renderAudioStream)
         g_renderAudioStream->Stop(true);
     gameState = StateWaitingToConnect;
+}
+
+// 0x0000a2c0
+void CNetGame::ResetMapIcons()
+{
+    BYTE index = 0;
+    do
+    {
+        DWORD* icon = &mapIcons[index];
+        if (*icon && index < 100)
+        {
+            Scripting::ProcessCommand(&g_netRemoveMapIconCommand, *icon);
+            *icon = 0;
+        }
+    } while (++index < 100);
 }
 
 // 0x0000ad80

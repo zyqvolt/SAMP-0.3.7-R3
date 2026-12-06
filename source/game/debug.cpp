@@ -14,7 +14,8 @@
 
 #include <stdio.h>
 #include <string.h>
-extern const float g_hookCollisionBoundHigh = 3000.0f;
+// R5 0x100ec410 (pooled float literal 3000.0f)
+#pragma comment(linker, "/alternatename:?g_hookCollisionBoundHigh@@3MB=__real@453b8000")
 // 0x0009cd50
 void GameMarkStartupStage()
 {
@@ -150,6 +151,130 @@ void GameRebuildDebugVehicle()
     g_debugSelectedVehicle = g_pGame->CreateVehicle(g_debugSelectedVehicleModel, 5, 5, 500, 0, FALSE);
 }
 
+// R5 address to verify
+void __stdcall GameSetNativeDebugFlag18DC20(BYTE value)
+{
+    g_nativeDebugFlag18DC20 = value;
+}
+
+// Ignores GTA result and returns raw collision-position Z, even on failure.
+// 0x0009de40
+float GameDebugGroundHeight(const CVector* position)
+{
+    const volatile DWORD* source = (const volatile DWORD*)position;
+    DWORD x = source[0];
+    DWORD y = source[1];
+    CVector end;
+    *(DWORD*)&end.x = x;
+    *(DWORD*)&end.y = y;
+    end.z = -100.0f;
+    BYTE collision[52];
+    GameProcessLineOfSightRaw(position, &end, collision, (void**)&position, 1, 0, 0, 1, 1, 1, 0, 0);
+    return *(float*)(collision + 8);
+}
+
+// R5 address to verify
+void GameDebugSelectHeightmapBlock(int index)
+{
+    int row = 0;
+    if (index > 29)
+        row = index / 30;
+    int column = (int)((DWORD)index - (DWORD)row * 30);
+    int rawX = (int)((DWORD)column * 200), rawY = (int)((DWORD)row * 200);
+    g_debugHeightmapStartX = (float)rawX - 3000.0f;
+    double displayY = 3000.0f - (float)rawY;
+    g_debugHeightmapStartY = (float)displayY;
+    g_pChat->AddDebugMessage("HM Setup Block: %d Row/Col: %d,%d XY: %.2f,%.2f", index, row, column, (double)g_debugHeightmapStartX, displayY);
+}
+
+// R5 address to verify
+void GameDebugOpenHeightmap()
+{
+    g_debugHeightmapFile = fopen("c:\\blocks\\SA2_bos.hmap", "wb");
+    g_debugHeightmapFlagCopy = g_debugSelectionFlagA;
+    g_debugHeightmapStage = 1;
+}
+
+// 0x0009de90
+void GameDebugWriteHeightmap()
+{
+    float firstX;
+    memcpy(&firstX, &g_debugHeightmapStartX, 4);
+    if (!g_debugHeightmapFile)
+        return;
+    CVector start;
+    memcpy(&start.y, &g_debugHeightmapStartY, 4);
+    start.z = 530.0f;
+    for (int row = 0; row < 200; ++row)
+    {
+        start.x = firstX;
+        for (int column = 0; column < 200; ++column)
+        {
+            CVector end;
+            end.x = start.x;
+            memcpy(&end.y, &start.y, 4);
+            end.z = -100.0f;
+            BYTE collision[52];
+            void* entity;
+            GameProcessLineOfSightRaw(&start, &end, collision, &entity, 1, 0, 0, 1, 1, 1, 0, 0);
+            DWORD height;
+            memcpy(&height, collision + 8, 4);
+            fwrite(&height, 1, 4, g_debugHeightmapFile);
+            start.x += 1.0f;
+        }
+        start.y -= 1.0f;
+    }
+}
+
+// R5 address to verify
+void GameDebugMoveToHeightmapBlock()
+{
+    GameDebugSelectHeightmapBlock((int)g_debugHeightmapFlagCopy);
+    CPed* ped = g_pGame->GetPlayerPed();
+    ped->Teleport(g_debugHeightmapStartX + 100.0f, g_debugHeightmapStartY - 100.0f, 540.0f);
+}
+
+// R5 address to verify
+void GameDebugProcessHeightmap()
+{
+    if (!g_debugHeightmapStage)
+    {
+        GameDebugOpenHeightmap();
+        return;
+    }
+    if (g_debugHeightmapFinished)
+    {
+        // Native leaves stage, completion flag and the closed FILE pointer intact.
+        g_pChat->AddDebugMessage("Finished HM");
+        fclose(g_debugHeightmapFile);
+        CPed* ped = g_pGame->GetPlayerPed();
+        ped->SetCollisionProcessed(TRUE);
+        ped->SetCollisionFlag(TRUE);
+        return;
+    }
+    CPed* ped = g_pGame->GetPlayerPed();
+    ped->SetCollisionProcessed(FALSE);
+    ped->SetCollisionFlag(FALSE);
+    if (!g_debugHeightmapTilePrepared)
+    {
+        GameDebugMoveToHeightmapBlock();
+        g_debugHeightmapTilePrepared = 1;
+        g_debugHeightmapWaitFrames = 110;
+        return;
+    }
+    if (!g_debugHeightmapWaitFrames)
+    {
+        GameDebugWriteHeightmap();
+        DWORD next = g_debugHeightmapFlagCopy + 1;
+        g_debugHeightmapTilePrepared = 0;
+        g_debugHeightmapFlagCopy = next;
+        if (next == g_debugHeightmapTileEnd)
+            g_debugHeightmapFinished = 1;
+        return;
+    }
+    --g_debugHeightmapWaitFrames;
+}
+
 // 0x0009e110
 void GameDrawDebugEntities()
 {
@@ -227,128 +352,4 @@ void GameDrawDebugEntities()
         g_pGame->EnableHUD(TRUE);
         g_debugVehicleSelectionActive = 0;
     }
-}
-
-// R5 address to verify
-void __stdcall GameSetNativeDebugFlag18DC20(BYTE value)
-{
-    g_nativeDebugFlag18DC20 = value;
-}
-
-// Ignores GTA result and returns raw collision-position Z, even on failure.
-// 0x0009de40
-float GameDebugGroundHeight(const CVector* position)
-{
-    const volatile DWORD* source = (const volatile DWORD*)position;
-    DWORD x = source[0];
-    DWORD y = source[1];
-    CVector end;
-    *(DWORD*)&end.x = x;
-    *(DWORD*)&end.y = y;
-    end.z = -100.0f;
-    BYTE collision[52];
-    GameProcessLineOfSightRaw(position, &end, collision, (void**)&position, 1, 0, 0, 1, 1, 1, 0, 0);
-    return *(float*)(collision + 8);
-}
-
-// R5 address to verify
-void GameDebugOpenHeightmap()
-{
-    g_debugHeightmapFile = fopen("c:\\blocks\\SA2_bos.hmap", "wb");
-    g_debugHeightmapFlagCopy = g_debugSelectionFlagA;
-    g_debugHeightmapStage = 1;
-}
-
-// 0x0009de90
-void GameDebugWriteHeightmap()
-{
-    float firstX;
-    memcpy(&firstX, &g_debugHeightmapStartX, 4);
-    if (!g_debugHeightmapFile)
-        return;
-    CVector start;
-    memcpy(&start.y, &g_debugHeightmapStartY, 4);
-    start.z = 530.0f;
-    for (int row = 0; row < 200; ++row)
-    {
-        start.x = firstX;
-        for (int column = 0; column < 200; ++column)
-        {
-            CVector end;
-            end.x = start.x;
-            memcpy(&end.y, &start.y, 4);
-            end.z = -100.0f;
-            BYTE collision[52];
-            void* entity;
-            GameProcessLineOfSightRaw(&start, &end, collision, &entity, 1, 0, 0, 1, 1, 1, 0, 0);
-            DWORD height;
-            memcpy(&height, collision + 8, 4);
-            fwrite(&height, 1, 4, g_debugHeightmapFile);
-            start.x += 1.0f;
-        }
-        start.y -= 1.0f;
-    }
-}
-
-// R5 address to verify
-void GameDebugSelectHeightmapBlock(int index)
-{
-    int row = 0;
-    if (index > 29)
-        row = index / 30;
-    int column = (int)((DWORD)index - (DWORD)row * 30);
-    int rawX = (int)((DWORD)column * 200), rawY = (int)((DWORD)row * 200);
-    g_debugHeightmapStartX = (float)rawX - g_hookCollisionBoundHigh;
-    double displayY = g_hookCollisionBoundHigh - (float)rawY;
-    g_debugHeightmapStartY = (float)displayY;
-    g_pChat->AddDebugMessage("HM Setup Block: %d Row/Col: %d,%d XY: %.2f,%.2f", index, row, column, (double)g_debugHeightmapStartX, displayY);
-}
-
-// R5 address to verify
-void GameDebugMoveToHeightmapBlock()
-{
-    GameDebugSelectHeightmapBlock((int)g_debugHeightmapFlagCopy);
-    CPed* ped = g_pGame->GetPlayerPed();
-    ped->Teleport(g_debugHeightmapStartX + 100.0f, g_debugHeightmapStartY - 100.0f, 540.0f);
-}
-
-// R5 address to verify
-void GameDebugProcessHeightmap()
-{
-    if (!g_debugHeightmapStage)
-    {
-        GameDebugOpenHeightmap();
-        return;
-    }
-    if (g_debugHeightmapFinished)
-    {
-        // Native leaves stage, completion flag and the closed FILE pointer intact.
-        g_pChat->AddDebugMessage("Finished HM");
-        fclose(g_debugHeightmapFile);
-        CPed* ped = g_pGame->GetPlayerPed();
-        ped->SetCollisionProcessed(TRUE);
-        ped->SetCollisionFlag(TRUE);
-        return;
-    }
-    CPed* ped = g_pGame->GetPlayerPed();
-    ped->SetCollisionProcessed(FALSE);
-    ped->SetCollisionFlag(FALSE);
-    if (!g_debugHeightmapTilePrepared)
-    {
-        GameDebugMoveToHeightmapBlock();
-        g_debugHeightmapTilePrepared = 1;
-        g_debugHeightmapWaitFrames = 110;
-        return;
-    }
-    if (!g_debugHeightmapWaitFrames)
-    {
-        GameDebugWriteHeightmap();
-        DWORD next = g_debugHeightmapFlagCopy + 1;
-        g_debugHeightmapTilePrepared = 0;
-        g_debugHeightmapFlagCopy = next;
-        if (next == g_debugHeightmapTileEnd)
-            g_debugHeightmapFinished = 1;
-        return;
-    }
-    --g_debugHeightmapWaitFrames;
 }

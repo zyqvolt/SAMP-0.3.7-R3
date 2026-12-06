@@ -12,8 +12,8 @@
 #include <string.h>
 // R5 0x100ec50c
 extern const Scripting::OpcodeInfo g_entityTeleportCommand = {0x7c7, {0x69, 0x66, 0x66, 0x66, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0}};
-// R5 0x100ec54c
-extern const float g_entityUnavailableDistance = 100000.0f;
+// R5 0x100ec54c (pooled float literal 100000.0f)
+#pragma comment(linker, "/alternatename:?g_entityUnavailableDistance@@3MB=__real@47c35000")
 // g_chatBubbleHeightLift moved to gui.cpp
 // g_entityRadiansToDegrees -> remoteplayer.cpp, g_entityEulerSign -> model_preview.cpp
 
@@ -660,7 +660,7 @@ __declspec(naked) float CEntity::GetDistanceToLocalPlayer()
 float CEntity::GetDistanceToCamera()
 {
     if (!m_pEntity || (DWORD)m_pEntity->vtable == 0x863c40)
-        return g_entityUnavailableDistance;
+        return 100000.0f;
     CMatrix matrix;
     GetMatrix(&matrix);
     // GTA SA camera position; native reads Z, Y, X.
@@ -1331,99 +1331,25 @@ __declspec(naked) void CEntity::SetAveragedSpeed(CVector speed)
     // clang-format on
 }
 
-// Native x87 precision/spill boundaries and repeated backend loads are significant.
-// R5 address to verify
-__declspec(naked) void CEntity::SetEulerRotation(float x, float y, float z)
+// 0x0009f7f0
+void CEntity::SetEulerRotation(float x, float y, float z)
 {
-    // clang-format off
-    __asm {
-        fld dword ptr [esp + 4]
-        mov eax, dword ptr [ecx + 0x40]
-        fmul g_objectDegreesToRadians
-        mov edx, dword ptr [eax + 0x14]
-        fld dword ptr [esp + 8]
-        fmul g_objectDegreesToRadians
-        fstp dword ptr [esp + 8]
-        fld dword ptr [esp + 0xc]
-        fmul g_objectDegreesToRadians
-        fstp dword ptr [esp + 0xc]
-        fld st(0)
-        fcos
-        fstp dword ptr [esp + 4]
-        fsin
-        fld dword ptr [esp + 8]
-        fcos
-        fld dword ptr [esp + 8]
-        fsin
-        fld dword ptr [esp + 0xc]
-        fcos
-        fld dword ptr [esp + 0xc]
-        fsin
-        fst dword ptr [esp + 8]
-        fmul st,st(4)
-        fld st(1)
-        fmul st,st(5)
-        fstp dword ptr [esp + 0xc]
-        fld st(1)
-        fmul st,st(4)
-        fld st(1)
-        fmul st,st(4)
-        fsubp st(1),st
-        fstp dword ptr [edx]
-        mov eax, dword ptr [ecx + 0x40]
-        fld dword ptr [esp + 0xc]
-        mov edx, dword ptr [eax + 0x14]
-        fmul st,st(3)
-        fld dword ptr [esp + 8]
-        fmul st,st(5)
-        faddp st(1),st
-        fstp dword ptr [edx + 4]
-        mov eax, dword ptr [ecx + 0x40]
-        mov edx, dword ptr [eax + 0x14]
-        fld st(2)
-        fmul dword ptr [esp + 4]
-        fchs
-        fstp dword ptr [edx + 8]
-        mov eax, dword ptr [ecx + 0x40]
-        fld dword ptr [esp + 8]
-        mov edx, dword ptr [eax + 0x14]
-        fmul dword ptr [esp + 4]
-        fchs
-        fstp dword ptr [edx + 0x10]
-        mov eax, dword ptr [ecx + 0x40]
-        mov edx, dword ptr [eax + 0x14]
-        fld st(1)
-        fmul dword ptr [esp + 4]
-        fstp dword ptr [edx + 0x14]
-        mov eax, dword ptr [ecx + 0x40]
-        mov edx, dword ptr [eax + 0x14]
-        fxch st(4)
-        fstp dword ptr [edx + 0x18]
-        fxch st(3)
-        fmul st,st(2)
-        fxch st(3)
-        fmul st,st(1)
-        faddp st(3),st
-        mov eax, dword ptr [ecx + 0x40]
-        fxch st(2)
-        mov edx, dword ptr [eax + 0x14]
-        fstp dword ptr [edx + 0x20]
-        mov eax, dword ptr [ecx + 0x40]
-        fld dword ptr [esp + 8]
-        mov edx, dword ptr [eax + 0x14]
-        fmul st,st(2)
-        fld dword ptr [esp + 0xc]
-        fmul st,st(2)
-        fsubp st(1),st
-        fstp dword ptr [edx + 0x24]
-        mov eax, dword ptr [ecx + 0x40]
-        mov ecx, dword ptr [eax + 0x14]
-        fstp st(1)
-        fmul dword ptr [esp + 4]
-        fstp dword ptr [ecx + 0x28]
-        ret 0xc
-    }
-    // clang-format on
+    x *= 0.01745329238474369f;
+    y *= 0.01745329238474369f;
+    z *= 0.01745329238474369f;
+    float cx = (float)cos(x), sx = (float)sin(x);
+    float cy = (float)cos(y), sy = (float)sin(y);
+    float cz = (float)cos(z), sz = (float)sin(z);
+    float sxsz = sx * sz, sxcz = sx * cz;
+    m_pEntity->matrix->right.x = cz * cy - sxsz * sy;
+    m_pEntity->matrix->right.y = sxcz * sy + sz * cy;
+    m_pEntity->matrix->right.z = -(sy * cx);
+    m_pEntity->matrix->up.x = -(sz * cx);
+    m_pEntity->matrix->up.y = cz * cx;
+    m_pEntity->matrix->up.z = sx;
+    m_pEntity->matrix->at.x = sxsz * cy + cz * sy;
+    m_pEntity->matrix->at.y = sz * sy - sxcz * cy;
+    m_pEntity->matrix->at.z = cy * cx;
 }
 
 // Does not use incoming ECX.

@@ -18,10 +18,10 @@
 
 #include <math.h>
 #include <string.h>
-// R5 0x100e6118..0x100e6170
-extern const float g_anglePeriod = 360.0f;
-extern const float g_entityRadiansToDegrees = 57.2957763671875f;
-extern const float g_objectStreamingNearDistance = 300.0f;
+// R5 0x100e6124, 0x100e6128, 0x100e6170 (pooled float literals 360.0f, 57.295776f, 300.0f)
+#pragma comment(linker, "/alternatename:?g_anglePeriod@@3MB=__real@43b40000")
+#pragma comment(linker, "/alternatename:?g_entityRadiansToDegrees@@3MB=__real@42652ee0")
+#pragma comment(linker, "/alternatename:?g_objectStreamingNearDistance@@3MB=__real@43960000")
 // R5 address to verify
 // 0x000e6140
 // R5 address to verify
@@ -65,197 +65,6 @@ BYTE CRemotePlayer::GetTeam()
     return m_state.team;
 }
 
-// 0x000158d0
-void CRemotePlayer::UpdateUnoccupied(const void* data)
-{
-    const UnoccupiedSyncData* sync = (const UnoccupiedSyncData*)data;
-    WORD id = sync->vehicle;
-    if (!id || id == 0xffff)
-        return;
-    CVehiclePool* vehicles = ((CNetGame*)g_pNetGame)->pools->vehicles;
-    if (!vehicles)
-        return;
-    CVehicle* vehicle;
-    if (id < 2000 && vehicles->m_bNotEmpty[id])
-        vehicle = vehicles->m_pObjects[id];
-    else
-        vehicle = 0;
-    // Native publishes the owner even for an invalid/nonexistent vehicle index.
-    *(WORD*)((BYTE*)vehicles + 0x8e34 + id * 2) = m_state.id;
-    if (!vehicle || vehicle->HasDriver() || vehicle->GetTractor())
-        return;
-    if (!GameIsVectorWithinUnitBounds(&sync->up) || !GameIsVectorWithinUnitBounds(&sync->right) ||
-        !GameIsCameraPointValid(&sync->position) || !GameIsVectorWithinSpeedBounds(&sync->speed) ||
-        !GameIsVectorWithinSpeedBounds(&sync->turnSpeed))
-        return;
-    CMatrix matrix;
-    vehicle->GetMatrix(&matrix);
-    matrix.up.x = sync->up.x;
-    matrix.up.y = sync->up.y;
-    matrix.up.z = sync->up.z;
-    matrix.right.x = sync->right.x;
-    matrix.right.y = sync->right.y;
-    matrix.right.z = sync->right.z;
-    if (FloatOffset(sync->position.x, matrix.position.x) <= 0.1f &&
-        FloatOffset(sync->position.y, matrix.position.y) <= 0.1f &&
-        FloatOffset(sync->position.z, matrix.position.z) <= 0.1f)
-        return;
-    if (FloatOffset(sync->position.x, matrix.position.x) > 6.0f ||
-        FloatOffset(sync->position.y, matrix.position.y) > 6.0f ||
-        FloatOffset(sync->position.z, matrix.position.z) > 3.0f)
-    {
-        matrix.position.x = sync->position.x;
-        matrix.position.y = sync->position.y;
-        matrix.position.z = sync->position.z;
-        vehicle->SetMatrix(matrix);
-        vehicle->SetSpeed(sync->speed);
-        vehicle->SetTurnSpeed(sync->turnSpeed);
-        return;
-    }
-    vehicle->SetMatrix(matrix);
-    vehicle->SetSpeed(sync->speed);
-    vehicle->SetTurnSpeed(sync->turnSpeed);
-    CVector speed = {0, 0, 0};
-    vehicle->GetSpeed(&speed);
-    if (FloatOffset(sync->position.x, matrix.position.x) > 0.05)
-        speed.x = (sync->position.x - matrix.position.x) * g_remoteIncarCorrection + speed.x;
-    if (FloatOffset(sync->position.y, matrix.position.y) > 0.05)
-        speed.y = (sync->position.y - matrix.position.y) * g_remoteIncarCorrection + speed.y;
-    if (FloatOffset(sync->position.z, matrix.position.z) > 0.05)
-        speed.z = (sync->position.z - matrix.position.z) * g_remoteIncarCorrection + speed.z;
-    vehicle->SetSpeed(speed);
-    vehicle->m_dwRemoteUnoccupiedSync = 1;
-}
-
-// 0x00015c90
-void CRemotePlayer::UpdateTrailer(const void* data)
-{
-    const LocalTrailerSyncData* sync = (const LocalTrailerSyncData*)data;
-    WORD id = sync->vehicle;
-    if (!id || id == 0xffff)
-        return;
-    CVehiclePool* vehicles = ((CNetGame*)g_pNetGame)->pools->vehicles;
-    CVehicle* trailer = id < 2000 && vehicles->m_bNotEmpty[id] ? vehicles->m_pObjects[id] : 0;
-    CVehicle* tractor = m_state.vehicle;
-    if (!tractor || !trailer)
-        return;
-    if (!trailer->IsTrailer() && !tractor->IsTowtruck())
-        return;
-    if (tractor->GetTrailer() != trailer)
-    {
-        tractor->SetTrailer(trailer);
-        tractor->AttachTrailer();
-    }
-    CMatrix matrix;
-    trailer->GetMatrix(&matrix);
-    GameQuaternionToMatrixComponents(&sync->rotation, &matrix);
-    const CVector* target = &sync->position;
-    if (FloatOffset(target->x, matrix.position.x) <= g_textDrawHalf &&
-        FloatOffset(target->y, matrix.position.y) <= g_textDrawHalf &&
-        FloatOffset(target->z, matrix.position.z) <= g_textDrawHalf)
-        return;
-
-    if (!(FloatOffset(target->x, matrix.position.x) > 6.0f ||
-          FloatOffset(target->y, matrix.position.y) > 6.0f ||
-          FloatOffset(target->z, matrix.position.z) > 3.0f))
-    {
-        trailer->SetMatrix(matrix);
-        trailer->SetTurnSpeed(sync->turnSpeed);
-        CVector speed = {0, 0, 0};
-        trailer->GetSpeed(&speed);
-        if (FloatOffset(target->x, matrix.position.x) > 0.05f)
-            speed.x += (target->x - matrix.position.x) * 0.025f;
-        if (FloatOffset(target->y, matrix.position.y) > 0.05f)
-            speed.y += (target->y - matrix.position.y) * 0.025f;
-        if (FloatOffset(target->z, matrix.position.z) > 0.05f)
-            speed.z += (target->z - matrix.position.z) * 0.025f;
-        trailer->SetSpeed(speed);
-        return;
-    }
-    matrix.position.x = target->x;
-    matrix.position.y = target->y;
-    matrix.position.z = target->z;
-    trailer->SetMatrix(matrix);
-    trailer->SetSpeed(sync->speed);
-    trailer->SetTurnSpeed(sync->turnSpeed);
-}
-
-// 0x00016370
-void CRemotePlayer::UpdateBullet(const void* data)
-{
-    CPed* ped = m_state.ped;
-    if (!ped || !ped->DoesExist())
-        return;
-    const BulletSyncData* sync = (const BulletSyncData*)data;
-    PedBulletData bullet;
-    memset(&bullet, 0, sizeof(bullet));
-    bullet.origin.x = sync->origin.x;
-    bullet.origin.y = sync->origin.y;
-    bullet.origin.z = sync->origin.z;
-    bullet.target.x = sync->target.x;
-    bullet.target.y = sync->target.y;
-    bullet.target.z = sync->target.z;
-    bullet.offset.x = sync->offset.x;
-    bullet.offset.y = sync->offset.y;
-    bullet.offset.z = sync->offset.z;
-    BYTE type = sync->type;
-    if (type)
-    {
-        // The native comparisons accept unordered offsets and both endpoints.
-        if (bullet.offset.x > g_objectStreamingNearDistance || bullet.offset.x < (-300.0f) ||
-            bullet.offset.y > g_objectStreamingNearDistance || bullet.offset.y < (-300.0f) ||
-            bullet.offset.z > g_objectStreamingNearDistance || bullet.offset.z < (-300.0f))
-            return;
-        if (type == 1)
-        {
-            CPlayerPool* players = ((CNetGame*)g_pNetGame)->pools->players;
-            if (players)
-            {
-                WORD player = sync->targetId;
-                if (player == players->localId)
-                    bullet.entity = g_pGame->GetPlayerPed()->m_pGamePed;
-                else
-                {
-                    if (player == m_state.id)
-                        return;
-                    if (players->IsConnected(player))
-                    {
-                        CPed* target = players->GetPlayer(player)->m_state.ped;
-                        if (target)
-                            bullet.entity = target->m_pGamePed;
-                    }
-                }
-            }
-        }
-        else if (type == 2)
-        {
-            CVehiclePool* vehicles = ((CNetGame*)g_pNetGame)->pools->vehicles;
-            if (vehicles)
-            {
-                WORD vehicle = sync->targetId;
-                if (vehicles->DoesExist(vehicle))
-                    bullet.entity = vehicles->Get(vehicle)->m_pGameVehicle;
-            }
-        }
-    }
-    if (m_state.ped->DoesExist())
-    {
-        BYTE weapon = sync->weapon;
-        if ((BYTE)m_state.ped->GetCurrentWeapon() != weapon)
-        {
-            m_state.ped->SetArmedWeapon(weapon, 1);
-            weapon = sync->weapon;
-            if ((BYTE)m_state.ped->GetCurrentWeapon() != weapon)
-            {
-                m_state.ped->GiveWeapon(weapon, 9999);
-                m_state.ped->SetArmedWeapon(sync->weapon, 1);
-            }
-        }
-    }
-    m_state.ped->SetBulletData(&bullet);
-    m_state.ped->FireWeapon();
-}
-
 // R5 address to verify
 void CRemotePlayer::SetState(BYTE state)
 {
@@ -265,245 +74,6 @@ void CRemotePlayer::SetState(BYTE state)
         m_state.playerState = state;
     }
 }
-
-// 0x000166b0
-void CRemotePlayer::Process()
-{
-    CMatrix matrix;
-    CMatrix pedMatrix;
-    if (m_state.ped && m_state.playerState)
-    {
-    DWORD elapsed = GetTickCount() - m_state.lastUpdateTick;
-    if (m_state.playerState == 17 && m_state.updateType == 16 && !m_state.ped->IsInVehicle())
-    {
-        if (!HasSurfingTarget())
-        {
-            SetOnfootTarget(&m_state.onfoot.position, &m_state.onfoot.speed);
-            UpdateOnfootSpeedAndPosition();
-        }
-        else
-            SetOnfootTarget(&m_state.onfoot.position, &m_state.onfoot.speed);
-        if (m_state.ped->DoesExist())
-        {
-            BYTE weapon = m_state.onfoot.weaponAim;
-            if ((BYTE)m_state.ped->GetCurrentWeapon() != (BYTE)(weapon & 0x3f))
-            {
-                m_state.ped->SetArmedWeapon(weapon & 0x3f, 0);
-                weapon = m_state.onfoot.weaponAim;
-                if ((BYTE)m_state.ped->GetCurrentWeapon() != (BYTE)(weapon & 0x3f))
-                {
-                    m_state.ped->GiveWeapon(weapon & 0x3f, 9999);
-                    m_state.ped->SetArmedWeapon(m_state.onfoot.weaponAim & 0x3f, 0);
-                }
-            }
-        }
-        if (*(BYTE*)&m_state.onfoot.keys & 0x80)
-        {
-            if ((BYTE)m_state.ped->GetCurrentWeapon() == 34 || (BYTE)m_state.ped->GetCurrentWeapon() == 35 || (BYTE)m_state.ped->GetCurrentWeapon() == 36)
-                m_state.ped->SetState(12);
-        }
-        else if (m_state.ped->GetState() == 12)
-            m_state.ped->SetState(1);
-        DWORD animation = m_state.onfoot.animation;
-        if (m_state.appliedAnimation != animation)
-        {
-            if (animation)
-                m_state.ped->ApplyPackedAnimation(animation);
-            if (!m_state.onfoot.animation && m_state.appliedAnimation == 0x1804067c)
-            {
-                m_state.ped->ApplyAnimation("VEND_EAT_P", "VENDING", 4.0f, 0, 0, 0, 0, -1);
-                m_state.onfoot.animation = 0xffffffff;
-            }
-            animation = m_state.onfoot.animation;
-            m_state.appliedAnimation = animation;
-            m_state.scriptedAnimation = 0;
-        }
-        if (!m_state.scriptedAnimation && !animation && m_state.ped->HasNamedAnimationTask())
-            m_state.ped->ApplyAnimation("crry_prtial", "CARRY", 4.0f, 0, 0, 0, 0, 0);
-        m_state.vehicle = 0;
-        m_state.updateType = 0;
-    }
-    else if (m_state.playerState == 19 && m_state.updateType == 17 && m_state.ped->IsInVehicle())
-    {
-        if (!m_state.vehicle || !m_state.vehicle->DoesExist())
-            return;
-        GameQuaternionNormalize(&m_state.incar.rotation);
-        GameQuaternionToMatrixComponents(&m_state.incar.rotation, &matrix);
-        matrix.position = m_state.incar.position;
-        if (m_state.vehicle->GetModelIndex() == 538 || m_state.vehicle->GetModelIndex() == 537 || m_state.vehicle->GetModelIndex() == 449)
-        {
-            float trainSpeed;
-            memcpy(&trainSpeed, &m_state.incar.modelData, sizeof(float));
-            UpdateTrain(&matrix, &m_state.incar.speed, trainSpeed);
-        }
-        else
-        {
-            SetIncarTarget(&matrix, &m_state.incar.position, &m_state.incar.speed);
-            UpdateIncarSpeedAndPosition();
-        }
-        if (m_state.vehicle->GetModelIndex() == 520)
-            m_state.vehicle->SetHydraThrusters(m_state.incar.modelData);
-        if (m_state.vehicle->GetSubtype() == 2 || m_state.vehicle->GetSubtype() == 6)
-        {
-            float leanAngle;
-            memcpy(&leanAngle, &m_state.incar.modelData, sizeof(float));
-            m_state.vehicle->SetBikeDesiredLeanAngle(leanAngle);
-        }
-        m_state.vehicle->EnableSiren(m_state.incar.siren);
-        m_state.vehicle->SetLandingGearState(m_state.incar.landingGear);
-        m_state.vehicle->SetHealth(m_state.incar.health);
-        WORD trailer = m_state.incar.trailer;
-        if (!trailer || trailer >= 2000)
-        {
-            if (m_state.vehicle->GetTrailer())
-            {
-                m_state.vehicle->DetachTrailer();
-                m_state.vehicle->SetTrailer(0);
-            }
-        }
-        BYTE weapon = m_state.incar.weaponAim;
-        if ((BYTE)m_state.ped->GetCurrentWeapon() != (BYTE)(weapon & 0x3f))
-        {
-            m_state.ped->SetArmedWeapon(weapon & 0x3f, 0);
-            weapon = m_state.incar.weaponAim;
-            if ((BYTE)m_state.ped->GetCurrentWeapon() != (BYTE)(weapon & 0x3f))
-            {
-                m_state.ped->GiveWeapon(weapon & 0x3f, 9999);
-                m_state.ped->SetArmedWeapon(m_state.incar.weaponAim & 0x3f, 0);
-            }
-        }
-        m_state.updateType = 0;
-    }
-    else if (m_state.playerState == 18 && m_state.updateType == 18 && m_state.ped->IsInVehicle())
-    {
-        CVehicle* vehicle = m_state.vehicle;
-        if (!vehicle || !vehicle->DoesExist())
-            return;
-        if (m_state.ped->DoesExist())
-        {
-            BYTE weapon = m_state.passenger.weaponAim;
-            if ((BYTE)m_state.ped->GetCurrentWeapon() != (BYTE)(weapon & 0x3f))
-            {
-                m_state.ped->SetArmedWeapon(weapon & 0x3f, 0);
-                weapon = m_state.passenger.weaponAim;
-                if ((BYTE)m_state.ped->GetCurrentWeapon() != (BYTE)(weapon & 0x3f))
-                {
-                    m_state.ped->GiveWeapon(weapon & 0x3f, 9999);
-                    m_state.ped->SetArmedWeapon(m_state.passenger.weaponAim & 0x3f, 0);
-                }
-            }
-        }
-        if (m_state.ped->GetState() == 50)
-        {
-            if ((m_state.passenger.seatFlags & 0x40) && !m_state.ped->HasGangDrivebyTask() && m_state.ped->DoesExist() && m_state.ped->EnablePassengerDrivebyMode())
-                m_state.passengerDriveby = 1;
-            if (!(m_state.passenger.seatFlags & 0x40) && m_state.ped->HasGangDrivebyTask() && m_state.ped->DoesExist())
-            {
-                m_state.ped->StopGangDrivebyTask();
-                m_state.passengerDriveby = 0;
-            }
-        }
-        if ((m_state.passenger.seatFlags & 0x80) && !m_state.ped->HasDanceState())
-            m_state.ped->SetDancePoseState(1);
-        else if (!(m_state.passenger.seatFlags & 0x80) && m_state.ped->HasDanceState())
-            m_state.ped->SetDancePoseState(0);
-        m_state.updateType = 0;
-    }
-    if (m_state.playerState == 17 && !m_state.ped->IsInVehicle())
-    {
-        UpdateOnfootRotation();
-        ProcessHead();
-        ProcessSpecialAction();
-        m_state.passengerDriveby = 0;
-        m_state.ped->SetKeys(m_state.onfoot.keys, m_state.onfoot.leftRight, m_state.onfoot.upDown);
-        if (HasSurfingTarget())
-        {
-            if (m_state.onfoot.surfingVehicle < 2000)
-            {
-                m_state.ped->SetCollisionProcessed(FALSE);
-                m_state.ped->SetCollisionFlag(FALSE);
-            }
-        }
-        else if (m_state.specialAction == 3)
-        {
-            m_state.ped->SetCollisionProcessed(FALSE);
-            m_state.ped->SetCollisionFlag(FALSE);
-        }
-        else
-        {
-            m_state.ped->SetCollisionProcessed(TRUE);
-            m_state.ped->SetCollisionFlag(TRUE);
-        }
-        if (m_state.onfoot.speed.x == 0 && m_state.onfoot.speed.y == 0 && m_state.onfoot.speed.z == 0)
-        {
-            m_state.ped->SetSpeed(m_state.onfoot.speed);
-            if (m_state.status != 2 && (int)elapsed >= 3000)
-                m_state.status = 2;
-        }
-        else if (m_state.status != 2 && (int)elapsed >= 1500)
-            m_state.status = 2;
-        if (GetTickCount() - m_state.lastUpdateTick > 3000)
-        {
-            CVector zero = {0, 0, 0};
-            m_state.onfoot.leftRight = 0;
-            m_state.onfoot.upDown = 0;
-            m_state.ped->SetSpeed(zero);
-            m_state.ped->GetMatrix(&pedMatrix);
-            pedMatrix.position.x = m_state.onfoot.position.x;
-            pedMatrix.position.y = m_state.onfoot.position.y;
-            pedMatrix.position.z = m_state.onfoot.position.z;
-            m_state.ped->SetMatrix(pedMatrix);
-        }
-    }
-    else if (m_state.playerState == 19 && m_state.ped->IsInVehicle())
-    {
-        if (m_state.vehicle && m_state.vehicle->GetModelIndex() != 538 && m_state.vehicle->GetModelIndex() != 537 && m_state.vehicle->GetModelIndex() != 449)
-            UpdateIncarRotation();
-        m_state.passengerDriveby = 0;
-        m_state.ped->DestroyParachute();
-        if (m_state.vehicle && m_state.vehicle->IsRC())
-            m_state.ped->Remove();
-        if (m_state.isNpc && m_state.incar.speed.x == 0 && m_state.incar.speed.y == 0 && m_state.incar.speed.z == 0 && m_state.vehicle)
-            m_state.vehicle->SetSpeed(m_state.incar.speed);
-        m_state.ped->SetKeys(m_state.incar.keys, m_state.incar.leftRight, m_state.incar.upDown);
-        m_state.ped->ProcessVehicleHorn();
-        if (m_state.incar.speed.x == 0 && m_state.incar.speed.y == 0 && m_state.incar.speed.z == 0)
-        {
-            if (m_state.status != 2 && (int)elapsed > 3000)
-                m_state.status = 2;
-        }
-        else if (m_state.status != 2 && (int)elapsed > 1500)
-            m_state.status = 2;
-        ProcessHead();
-    }
-    else if (m_state.playerState == 18 && m_state.ped->IsInVehicle())
-    {
-        m_state.ped->DestroyParachute();
-        m_state.ped->SetKeys(m_state.passenger.keys, 0, 0);
-        if (m_state.status != 2 && (int)elapsed >= 3000)
-            m_state.status = 2;
-        ProcessHead();
-    }
-    else
-    {
-        CVector zero = {0, 0, 0};
-        m_state.ped->SetSpeed(zero);
-        m_state.ped->SetKeys(0, 0, 0);
-        m_state.passengerDriveby = 0;
-    }
-    if (m_state.playerState != 32)
-        m_state.ped->SetHealth(1000.0f);
-    if (m_state.status == 2 && (int)elapsed < 1500)
-        m_state.status = 0;
-    }
-    else if (m_state.ped)
-    {
-        ResetData();
-        g_pGame->RemovePed(m_state.ped);
-        m_state.ped = 0;
-    }
-}
-
 
 // 0x000143a0
 void CRemotePlayer::ProcessHead()
@@ -589,6 +159,49 @@ BOOL CRemotePlayer::SurfingOnObject()
         return FALSE;
     WORD id = m_state.onfoot.surfingVehicle;
     return id && id != 0xffff && id >= 2000 && id < 3000 ? TRUE : FALSE;
+}
+
+// 0x00014650
+void CRemotePlayer::ApplySurfingMatrix()
+{
+    if (m_state.playerState != 17)
+        return;
+    WORD id = m_state.onfoot.surfingVehicle;
+    if (!id || id == 0xffff || id >= 3000)
+        return;
+    CNetGamePools* pools = ((CNetGame*)g_pNetGame)->pools;
+    CVehiclePool* vehicles = pools->vehicles;
+    CObjectPool* objects = *(CObjectPool* volatile*)&pools->objects;
+    CEntity* entity;
+    if (id < 2000)
+    {
+        if (!vehicles->m_bNotEmpty[id])
+            return;
+        entity = vehicles->m_pObjects[id];
+    }
+    else
+    {
+        WORD index = id - 2000;
+        BYTE* slots = (BYTE*)objects;
+        if (index > 1000 || !*(DWORD*)(slots + 4 + index * 4))
+            return;
+        entity = *(CObject**)(slots + 0xfa4 + index * 4);
+    }
+    if (!entity)
+        return;
+    if (m_state.onfoot.surfingOffset.x > 100.0f || m_state.onfoot.surfingOffset.x < (-100.0f) ||
+        m_state.onfoot.surfingOffset.y > 100.0f || m_state.onfoot.surfingOffset.y < (-100.0f) ||
+        m_state.onfoot.surfingOffset.z > 100.0f || m_state.onfoot.surfingOffset.z < (-100.0f))
+        return;
+    CMatrix entityMatrix, pedMatrix;
+    CVector speed, turnSpeed, position;
+    entity->GetMatrix(&entityMatrix);
+    entity->GetSpeed(&speed);
+    entity->GetTurnSpeed(&turnSpeed);
+    m_state.ped->GetMatrix(&pedMatrix);
+    GameTransformPoint(&position, &entityMatrix, &m_state.onfoot.surfingOffset);
+    memcpy(&pedMatrix.position, &position, 12);
+    m_state.ped->ApplyMatrix(pedMatrix);
 }
 
 // 0x00014950
@@ -807,11 +420,11 @@ void CRemotePlayer::UpdateOnfootRotation()
     GameQuaternionSlerp(&result, &m_state.onfoot.rotation, &current, 0.75f);
     GameQuaternionToMatrixComponents(&result, &matrix);
     m_state.ped->SetMatrix(matrix);
-    float angle = (float)(atan2(-matrix.up.x, matrix.up.y) * g_entityRadiansToDegrees);
+    float angle = (float)(atan2(-matrix.up.x, matrix.up.y) * 57.2957763671875f);
     if (angle < g_objectScaleLowerBound)
-        angle += g_anglePeriod;
-    else if (angle >= g_anglePeriod)
-        angle -= g_anglePeriod;
+        angle += 360.0f;
+    else if (angle >= 360.0f)
+        angle -= 360.0f;
     m_state.ped->ForceRotation(angle);
 }
 
@@ -1082,6 +695,121 @@ void CRemotePlayer::UpdateAim(const void* data)
         slot[2] = 2;
 }
 
+// 0x000158d0
+void CRemotePlayer::UpdateUnoccupied(const void* data)
+{
+    const UnoccupiedSyncData* sync = (const UnoccupiedSyncData*)data;
+    WORD id = sync->vehicle;
+    if (!id || id == 0xffff)
+        return;
+    CVehiclePool* vehicles = ((CNetGame*)g_pNetGame)->pools->vehicles;
+    if (!vehicles)
+        return;
+    CVehicle* vehicle;
+    if (id < 2000 && vehicles->m_bNotEmpty[id])
+        vehicle = vehicles->m_pObjects[id];
+    else
+        vehicle = 0;
+    // Native publishes the owner even for an invalid/nonexistent vehicle index.
+    *(WORD*)((BYTE*)vehicles + 0x8e34 + id * 2) = m_state.id;
+    if (!vehicle || vehicle->HasDriver() || vehicle->GetTractor())
+        return;
+    if (!GameIsVectorWithinUnitBounds(&sync->up) || !GameIsVectorWithinUnitBounds(&sync->right) ||
+        !GameIsCameraPointValid(&sync->position) || !GameIsVectorWithinSpeedBounds(&sync->speed) ||
+        !GameIsVectorWithinSpeedBounds(&sync->turnSpeed))
+        return;
+    CMatrix matrix;
+    vehicle->GetMatrix(&matrix);
+    matrix.up.x = sync->up.x;
+    matrix.up.y = sync->up.y;
+    matrix.up.z = sync->up.z;
+    matrix.right.x = sync->right.x;
+    matrix.right.y = sync->right.y;
+    matrix.right.z = sync->right.z;
+    if (FloatOffset(sync->position.x, matrix.position.x) <= 0.1f &&
+        FloatOffset(sync->position.y, matrix.position.y) <= 0.1f &&
+        FloatOffset(sync->position.z, matrix.position.z) <= 0.1f)
+        return;
+    if (FloatOffset(sync->position.x, matrix.position.x) > 6.0f ||
+        FloatOffset(sync->position.y, matrix.position.y) > 6.0f ||
+        FloatOffset(sync->position.z, matrix.position.z) > 3.0f)
+    {
+        matrix.position.x = sync->position.x;
+        matrix.position.y = sync->position.y;
+        matrix.position.z = sync->position.z;
+        vehicle->SetMatrix(matrix);
+        vehicle->SetSpeed(sync->speed);
+        vehicle->SetTurnSpeed(sync->turnSpeed);
+        return;
+    }
+    vehicle->SetMatrix(matrix);
+    vehicle->SetSpeed(sync->speed);
+    vehicle->SetTurnSpeed(sync->turnSpeed);
+    CVector speed = {0, 0, 0};
+    vehicle->GetSpeed(&speed);
+    if (FloatOffset(sync->position.x, matrix.position.x) > 0.05)
+        speed.x = (sync->position.x - matrix.position.x) * g_remoteIncarCorrection + speed.x;
+    if (FloatOffset(sync->position.y, matrix.position.y) > 0.05)
+        speed.y = (sync->position.y - matrix.position.y) * g_remoteIncarCorrection + speed.y;
+    if (FloatOffset(sync->position.z, matrix.position.z) > 0.05)
+        speed.z = (sync->position.z - matrix.position.z) * g_remoteIncarCorrection + speed.z;
+    vehicle->SetSpeed(speed);
+    vehicle->m_dwRemoteUnoccupiedSync = 1;
+}
+
+// 0x00015c90
+void CRemotePlayer::UpdateTrailer(const void* data)
+{
+    const LocalTrailerSyncData* sync = (const LocalTrailerSyncData*)data;
+    WORD id = sync->vehicle;
+    if (!id || id == 0xffff)
+        return;
+    CVehiclePool* vehicles = ((CNetGame*)g_pNetGame)->pools->vehicles;
+    CVehicle* trailer = id < 2000 && vehicles->m_bNotEmpty[id] ? vehicles->m_pObjects[id] : 0;
+    CVehicle* tractor = m_state.vehicle;
+    if (!tractor || !trailer)
+        return;
+    if (!trailer->IsTrailer() && !tractor->IsTowtruck())
+        return;
+    if (tractor->GetTrailer() != trailer)
+    {
+        tractor->SetTrailer(trailer);
+        tractor->AttachTrailer();
+    }
+    CMatrix matrix;
+    trailer->GetMatrix(&matrix);
+    GameQuaternionToMatrixComponents(&sync->rotation, &matrix);
+    const CVector* target = &sync->position;
+    if (FloatOffset(target->x, matrix.position.x) <= g_textDrawHalf &&
+        FloatOffset(target->y, matrix.position.y) <= g_textDrawHalf &&
+        FloatOffset(target->z, matrix.position.z) <= g_textDrawHalf)
+        return;
+
+    if (!(FloatOffset(target->x, matrix.position.x) > 6.0f ||
+          FloatOffset(target->y, matrix.position.y) > 6.0f ||
+          FloatOffset(target->z, matrix.position.z) > 3.0f))
+    {
+        trailer->SetMatrix(matrix);
+        trailer->SetTurnSpeed(sync->turnSpeed);
+        CVector speed = {0, 0, 0};
+        trailer->GetSpeed(&speed);
+        if (FloatOffset(target->x, matrix.position.x) > 0.05f)
+            speed.x += (target->x - matrix.position.x) * 0.025f;
+        if (FloatOffset(target->y, matrix.position.y) > 0.05f)
+            speed.y += (target->y - matrix.position.y) * 0.025f;
+        if (FloatOffset(target->z, matrix.position.z) > 0.05f)
+            speed.z += (target->z - matrix.position.z) * 0.025f;
+        trailer->SetSpeed(speed);
+        return;
+    }
+    matrix.position.x = target->x;
+    matrix.position.y = target->y;
+    matrix.position.z = target->z;
+    trailer->SetMatrix(matrix);
+    trailer->SetSpeed(sync->speed);
+    trailer->SetTurnSpeed(sync->turnSpeed);
+}
+
 // 0x000148f0
 void CRemotePlayer::OnExitVehicle()
 {
@@ -1276,48 +1004,320 @@ void CRemotePlayer::ChangeState(BYTE newState, BYTE oldState)
     g_pGame->DisplayGameText("~r~Car Jacked~w~!", 1000, 5);
 }
 
-// 0x00014650
-void CRemotePlayer::ApplySurfingMatrix()
+// 0x00016370
+void CRemotePlayer::UpdateBullet(const void* data)
 {
-    if (m_state.playerState != 17)
+    CPed* ped = m_state.ped;
+    if (!ped || !ped->DoesExist())
         return;
-    WORD id = m_state.onfoot.surfingVehicle;
-    if (!id || id == 0xffff || id >= 3000)
-        return;
-    CNetGamePools* pools = ((CNetGame*)g_pNetGame)->pools;
-    CVehiclePool* vehicles = pools->vehicles;
-    CObjectPool* objects = *(CObjectPool* volatile*)&pools->objects;
-    CEntity* entity;
-    if (id < 2000)
+    const BulletSyncData* sync = (const BulletSyncData*)data;
+    PedBulletData bullet;
+    memset(&bullet, 0, sizeof(bullet));
+    bullet.origin.x = sync->origin.x;
+    bullet.origin.y = sync->origin.y;
+    bullet.origin.z = sync->origin.z;
+    bullet.target.x = sync->target.x;
+    bullet.target.y = sync->target.y;
+    bullet.target.z = sync->target.z;
+    bullet.offset.x = sync->offset.x;
+    bullet.offset.y = sync->offset.y;
+    bullet.offset.z = sync->offset.z;
+    BYTE type = sync->type;
+    if (type)
     {
-        if (!vehicles->m_bNotEmpty[id])
+        // The native comparisons accept unordered offsets and both endpoints.
+        if (bullet.offset.x > 300.0f || bullet.offset.x < (-300.0f) ||
+            bullet.offset.y > 300.0f || bullet.offset.y < (-300.0f) ||
+            bullet.offset.z > 300.0f || bullet.offset.z < (-300.0f))
             return;
-        entity = vehicles->m_pObjects[id];
+        if (type == 1)
+        {
+            CPlayerPool* players = ((CNetGame*)g_pNetGame)->pools->players;
+            if (players)
+            {
+                WORD player = sync->targetId;
+                if (player == players->localId)
+                    bullet.entity = g_pGame->GetPlayerPed()->m_pGamePed;
+                else
+                {
+                    if (player == m_state.id)
+                        return;
+                    if (players->IsConnected(player))
+                    {
+                        CPed* target = players->GetPlayer(player)->m_state.ped;
+                        if (target)
+                            bullet.entity = target->m_pGamePed;
+                    }
+                }
+            }
+        }
+        else if (type == 2)
+        {
+            CVehiclePool* vehicles = ((CNetGame*)g_pNetGame)->pools->vehicles;
+            if (vehicles)
+            {
+                WORD vehicle = sync->targetId;
+                if (vehicles->DoesExist(vehicle))
+                    bullet.entity = vehicles->Get(vehicle)->m_pGameVehicle;
+            }
+        }
+    }
+    if (m_state.ped->DoesExist())
+    {
+        BYTE weapon = sync->weapon;
+        if ((BYTE)m_state.ped->GetCurrentWeapon() != weapon)
+        {
+            m_state.ped->SetArmedWeapon(weapon, 1);
+            weapon = sync->weapon;
+            if ((BYTE)m_state.ped->GetCurrentWeapon() != weapon)
+            {
+                m_state.ped->GiveWeapon(weapon, 9999);
+                m_state.ped->SetArmedWeapon(sync->weapon, 1);
+            }
+        }
+    }
+    m_state.ped->SetBulletData(&bullet);
+    m_state.ped->FireWeapon();
+}
+
+// 0x000166b0
+void CRemotePlayer::Process()
+{
+    CMatrix matrix;
+    CMatrix pedMatrix;
+    if (m_state.ped && m_state.playerState)
+    {
+    DWORD elapsed = GetTickCount() - m_state.lastUpdateTick;
+    if (m_state.playerState == 17 && m_state.updateType == 16 && !m_state.ped->IsInVehicle())
+    {
+        if (!HasSurfingTarget())
+        {
+            SetOnfootTarget(&m_state.onfoot.position, &m_state.onfoot.speed);
+            UpdateOnfootSpeedAndPosition();
+        }
+        else
+            SetOnfootTarget(&m_state.onfoot.position, &m_state.onfoot.speed);
+        if (m_state.ped->DoesExist())
+        {
+            BYTE weapon = m_state.onfoot.weaponAim;
+            if ((BYTE)m_state.ped->GetCurrentWeapon() != (BYTE)(weapon & 0x3f))
+            {
+                m_state.ped->SetArmedWeapon(weapon & 0x3f, 0);
+                weapon = m_state.onfoot.weaponAim;
+                if ((BYTE)m_state.ped->GetCurrentWeapon() != (BYTE)(weapon & 0x3f))
+                {
+                    m_state.ped->GiveWeapon(weapon & 0x3f, 9999);
+                    m_state.ped->SetArmedWeapon(m_state.onfoot.weaponAim & 0x3f, 0);
+                }
+            }
+        }
+        if (*(BYTE*)&m_state.onfoot.keys & 0x80)
+        {
+            if ((BYTE)m_state.ped->GetCurrentWeapon() == 34 || (BYTE)m_state.ped->GetCurrentWeapon() == 35 || (BYTE)m_state.ped->GetCurrentWeapon() == 36)
+                m_state.ped->SetState(12);
+        }
+        else if (m_state.ped->GetState() == 12)
+            m_state.ped->SetState(1);
+        DWORD animation = m_state.onfoot.animation;
+        if (m_state.appliedAnimation != animation)
+        {
+            if (animation)
+                m_state.ped->ApplyPackedAnimation(animation);
+            if (!m_state.onfoot.animation && m_state.appliedAnimation == 0x1804067c)
+            {
+                m_state.ped->ApplyAnimation("VEND_EAT_P", "VENDING", 4.0f, 0, 0, 0, 0, -1);
+                m_state.onfoot.animation = 0xffffffff;
+            }
+            animation = m_state.onfoot.animation;
+            m_state.appliedAnimation = animation;
+            m_state.scriptedAnimation = 0;
+        }
+        if (!m_state.scriptedAnimation && !animation && m_state.ped->HasNamedAnimationTask())
+            m_state.ped->ApplyAnimation("crry_prtial", "CARRY", 4.0f, 0, 0, 0, 0, 0);
+        m_state.vehicle = 0;
+        m_state.updateType = 0;
+    }
+    else if (m_state.playerState == 19 && m_state.updateType == 17 && m_state.ped->IsInVehicle())
+    {
+        if (!m_state.vehicle || !m_state.vehicle->DoesExist())
+            return;
+        GameQuaternionNormalize(&m_state.incar.rotation);
+        GameQuaternionToMatrixComponents(&m_state.incar.rotation, &matrix);
+        matrix.position = m_state.incar.position;
+        if (m_state.vehicle->GetModelIndex() == 538 || m_state.vehicle->GetModelIndex() == 537 || m_state.vehicle->GetModelIndex() == 449)
+        {
+            float trainSpeed;
+            memcpy(&trainSpeed, &m_state.incar.modelData, sizeof(float));
+            UpdateTrain(&matrix, &m_state.incar.speed, trainSpeed);
+        }
+        else
+        {
+            SetIncarTarget(&matrix, &m_state.incar.position, &m_state.incar.speed);
+            UpdateIncarSpeedAndPosition();
+        }
+        if (m_state.vehicle->GetModelIndex() == 520)
+            m_state.vehicle->SetHydraThrusters(m_state.incar.modelData);
+        if (m_state.vehicle->GetSubtype() == 2 || m_state.vehicle->GetSubtype() == 6)
+        {
+            float leanAngle;
+            memcpy(&leanAngle, &m_state.incar.modelData, sizeof(float));
+            m_state.vehicle->SetBikeDesiredLeanAngle(leanAngle);
+        }
+        m_state.vehicle->EnableSiren(m_state.incar.siren);
+        m_state.vehicle->SetLandingGearState(m_state.incar.landingGear);
+        m_state.vehicle->SetHealth(m_state.incar.health);
+        WORD trailer = m_state.incar.trailer;
+        if (!trailer || trailer >= 2000)
+        {
+            if (m_state.vehicle->GetTrailer())
+            {
+                m_state.vehicle->DetachTrailer();
+                m_state.vehicle->SetTrailer(0);
+            }
+        }
+        BYTE weapon = m_state.incar.weaponAim;
+        if ((BYTE)m_state.ped->GetCurrentWeapon() != (BYTE)(weapon & 0x3f))
+        {
+            m_state.ped->SetArmedWeapon(weapon & 0x3f, 0);
+            weapon = m_state.incar.weaponAim;
+            if ((BYTE)m_state.ped->GetCurrentWeapon() != (BYTE)(weapon & 0x3f))
+            {
+                m_state.ped->GiveWeapon(weapon & 0x3f, 9999);
+                m_state.ped->SetArmedWeapon(m_state.incar.weaponAim & 0x3f, 0);
+            }
+        }
+        m_state.updateType = 0;
+    }
+    else if (m_state.playerState == 18 && m_state.updateType == 18 && m_state.ped->IsInVehicle())
+    {
+        CVehicle* vehicle = m_state.vehicle;
+        if (!vehicle || !vehicle->DoesExist())
+            return;
+        if (m_state.ped->DoesExist())
+        {
+            BYTE weapon = m_state.passenger.weaponAim;
+            if ((BYTE)m_state.ped->GetCurrentWeapon() != (BYTE)(weapon & 0x3f))
+            {
+                m_state.ped->SetArmedWeapon(weapon & 0x3f, 0);
+                weapon = m_state.passenger.weaponAim;
+                if ((BYTE)m_state.ped->GetCurrentWeapon() != (BYTE)(weapon & 0x3f))
+                {
+                    m_state.ped->GiveWeapon(weapon & 0x3f, 9999);
+                    m_state.ped->SetArmedWeapon(m_state.passenger.weaponAim & 0x3f, 0);
+                }
+            }
+        }
+        if (m_state.ped->GetState() == 50)
+        {
+            if ((m_state.passenger.seatFlags & 0x40) && !m_state.ped->HasGangDrivebyTask() && m_state.ped->DoesExist() && m_state.ped->EnablePassengerDrivebyMode())
+                m_state.passengerDriveby = 1;
+            if (!(m_state.passenger.seatFlags & 0x40) && m_state.ped->HasGangDrivebyTask() && m_state.ped->DoesExist())
+            {
+                m_state.ped->StopGangDrivebyTask();
+                m_state.passengerDriveby = 0;
+            }
+        }
+        if ((m_state.passenger.seatFlags & 0x80) && !m_state.ped->HasDanceState())
+            m_state.ped->SetDancePoseState(1);
+        else if (!(m_state.passenger.seatFlags & 0x80) && m_state.ped->HasDanceState())
+            m_state.ped->SetDancePoseState(0);
+        m_state.updateType = 0;
+    }
+    if (m_state.playerState == 17 && !m_state.ped->IsInVehicle())
+    {
+        UpdateOnfootRotation();
+        ProcessHead();
+        ProcessSpecialAction();
+        m_state.passengerDriveby = 0;
+        m_state.ped->SetKeys(m_state.onfoot.keys, m_state.onfoot.leftRight, m_state.onfoot.upDown);
+        if (HasSurfingTarget())
+        {
+            if (m_state.onfoot.surfingVehicle < 2000)
+            {
+                m_state.ped->SetCollisionProcessed(FALSE);
+                m_state.ped->SetCollisionFlag(FALSE);
+            }
+        }
+        else if (m_state.specialAction == 3)
+        {
+            m_state.ped->SetCollisionProcessed(FALSE);
+            m_state.ped->SetCollisionFlag(FALSE);
+        }
+        else
+        {
+            m_state.ped->SetCollisionProcessed(TRUE);
+            m_state.ped->SetCollisionFlag(TRUE);
+        }
+        if (m_state.onfoot.speed.x == 0 && m_state.onfoot.speed.y == 0 && m_state.onfoot.speed.z == 0)
+        {
+            m_state.ped->SetSpeed(m_state.onfoot.speed);
+            if (m_state.status != 2 && (int)elapsed >= 3000)
+                m_state.status = 2;
+        }
+        else if (m_state.status != 2 && (int)elapsed >= 1500)
+            m_state.status = 2;
+        if (GetTickCount() - m_state.lastUpdateTick > 3000)
+        {
+            CVector zero = {0, 0, 0};
+            m_state.onfoot.leftRight = 0;
+            m_state.onfoot.upDown = 0;
+            m_state.ped->SetSpeed(zero);
+            m_state.ped->GetMatrix(&pedMatrix);
+            pedMatrix.position.x = m_state.onfoot.position.x;
+            pedMatrix.position.y = m_state.onfoot.position.y;
+            pedMatrix.position.z = m_state.onfoot.position.z;
+            m_state.ped->SetMatrix(pedMatrix);
+        }
+    }
+    else if (m_state.playerState == 19 && m_state.ped->IsInVehicle())
+    {
+        if (m_state.vehicle && m_state.vehicle->GetModelIndex() != 538 && m_state.vehicle->GetModelIndex() != 537 && m_state.vehicle->GetModelIndex() != 449)
+            UpdateIncarRotation();
+        m_state.passengerDriveby = 0;
+        m_state.ped->DestroyParachute();
+        if (m_state.vehicle && m_state.vehicle->IsRC())
+            m_state.ped->Remove();
+        if (m_state.isNpc && m_state.incar.speed.x == 0 && m_state.incar.speed.y == 0 && m_state.incar.speed.z == 0 && m_state.vehicle)
+            m_state.vehicle->SetSpeed(m_state.incar.speed);
+        m_state.ped->SetKeys(m_state.incar.keys, m_state.incar.leftRight, m_state.incar.upDown);
+        m_state.ped->ProcessVehicleHorn();
+        if (m_state.incar.speed.x == 0 && m_state.incar.speed.y == 0 && m_state.incar.speed.z == 0)
+        {
+            if (m_state.status != 2 && (int)elapsed > 3000)
+                m_state.status = 2;
+        }
+        else if (m_state.status != 2 && (int)elapsed > 1500)
+            m_state.status = 2;
+        ProcessHead();
+    }
+    else if (m_state.playerState == 18 && m_state.ped->IsInVehicle())
+    {
+        m_state.ped->DestroyParachute();
+        m_state.ped->SetKeys(m_state.passenger.keys, 0, 0);
+        if (m_state.status != 2 && (int)elapsed >= 3000)
+            m_state.status = 2;
+        ProcessHead();
     }
     else
     {
-        WORD index = id - 2000;
-        BYTE* slots = (BYTE*)objects;
-        if (index > 1000 || !*(DWORD*)(slots + 4 + index * 4))
-            return;
-        entity = *(CObject**)(slots + 0xfa4 + index * 4);
+        CVector zero = {0, 0, 0};
+        m_state.ped->SetSpeed(zero);
+        m_state.ped->SetKeys(0, 0, 0);
+        m_state.passengerDriveby = 0;
     }
-    if (!entity)
-        return;
-    if (m_state.onfoot.surfingOffset.x > 100.0f || m_state.onfoot.surfingOffset.x < (-100.0f) ||
-        m_state.onfoot.surfingOffset.y > 100.0f || m_state.onfoot.surfingOffset.y < (-100.0f) ||
-        m_state.onfoot.surfingOffset.z > 100.0f || m_state.onfoot.surfingOffset.z < (-100.0f))
-        return;
-    CMatrix entityMatrix, pedMatrix;
-    CVector speed, turnSpeed, position;
-    entity->GetMatrix(&entityMatrix);
-    entity->GetSpeed(&speed);
-    entity->GetTurnSpeed(&turnSpeed);
-    m_state.ped->GetMatrix(&pedMatrix);
-    GameTransformPoint(&position, &entityMatrix, &m_state.onfoot.surfingOffset);
-    memcpy(&pedMatrix.position, &position, 12);
-    m_state.ped->ApplyMatrix(pedMatrix);
+    if (m_state.playerState != 32)
+        m_state.ped->SetHealth(1000.0f);
+    if (m_state.status == 2 && (int)elapsed < 1500)
+        m_state.status = 0;
+    }
+    else if (m_state.ped)
+    {
+        ResetData();
+        g_pGame->RemovePed(m_state.ped);
+        m_state.ped = 0;
+    }
 }
+
 
 // 0x00001080
 BOOL CRemotePlayer::IsActive()

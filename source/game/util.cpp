@@ -25,14 +25,12 @@ STATIC_ASSERT(sizeof(CVector) == sizeof(D3DXVECTOR3));
 STATIC_ASSERT(offsetof(CVector, x) == offsetof(D3DXVECTOR3, x));
 STATIC_ASSERT(offsetof(CVector, y) == offsetof(D3DXVECTOR3, y));
 STATIC_ASSERT(offsetof(CVector, z) == offsetof(D3DXVECTOR3, z));
-// 0x000ed464, 0x000ed468, 0x000ed478, 0x000ed4d0, 0x000ed47c, 0x000ed480, 0x000ed4dc
-extern const float g_angleLowerBound = -180.0f;
-extern const float g_angleUpperBound = 180.0f;
+// 0x000ed464, 0x000ed468, 0x000ed47c, 0x000ed480: literals of GameNormalizeAngle and GameHeadingToRadians (asm users alias them)
+#pragma comment(linker, "/alternatename:?g_angleLowerBound@@3MB=__real@c3340000")
+#pragma comment(linker, "/alternatename:?g_angleUpperBound@@3MB=__real@43340000")
+#pragma comment(linker, "/alternatename:?g_headingInverseHalfTurn@@3MB=__real@3bb60b61")
+#pragma comment(linker, "/alternatename:?g_headingPi@@3MB=__real@40490fdb")
 extern const float g_quaternionOppositeThreshold = 0.0001f;
-const double g_aimVectorHalfPi = 1.5707963705062866;
-const float g_headingInverseHalfTurn = 0.0055555556900799274f;
-const float g_headingPi = 3.1415927410125732f;
-extern const char g_strParticle[] = "particle";
 // 0x001173fc
 GameRwPointTransformBackend g_rwPointTransformBackend = (GameRwPointTransformBackend)0x7edd90;
 // 0x00117400
@@ -67,66 +65,6 @@ void** g_entityCollisionContextSlot = (void**)0x9655cc; // GTA SA virtual addres
 // 0x000ed2e0
 // 0x000ed2bc
 // 0x000e611c
-
-// 0x000b6900
-__declspec(naked) void __stdcall GameBuildAimUpVector(const CVector* direction, CVector* up)
-{
-    // clang-format off
-    __asm {
-        mov ecx,[esp+4]
-        fld dword ptr [ecx]
-        mov eax,[esp+8]
-        fld dword ptr [ecx+4]
-        fpatan
-        fsub qword ptr [g_aimVectorHalfPi]
-        fld st(0)
-        fsin
-        fxch st(1)
-        fcos
-        fld dword ptr [ecx+4]
-        fmul dword ptr [g_objectScaleLowerBound]
-        fld st(1)
-        fmul dword ptr [ecx+8]
-        fsubp st(1),st(0)
-        fstp dword ptr [eax]
-        fld st(1)
-        fmul dword ptr [ecx+8]
-        fld dword ptr [ecx]
-        fmul dword ptr [g_objectScaleLowerBound]
-        fsubp st(1),st(0)
-        fstp dword ptr [eax+4]
-        fmul dword ptr [ecx]
-        fxch st(1)
-        fmul dword ptr [ecx+4]
-        fsubp st(1),st(0)
-        fstp dword ptr [eax+8]
-        ret 8
-    }
-    // clang-format on
-}
-// 0x000b48e0
-__declspec(naked) float __cdecl GameNormalizeAngle(float angle)
-{
-    // clang-format off
-    // Explicit x87 preserves the native extended ST0 result and unordered comparisons.
-    __asm {
-        fld dword ptr [esp+4]
-        fcom g_angleUpperBound
-        fnstsw ax
-        test ah,41h
-        jnz lower
-        fsub g_anglePeriod
-    lower:
-        fcom g_angleLowerBound
-        fnstsw ax
-        test ah,5
-        jp done
-        fadd g_anglePeriod
-    done:
-        ret
-    }
-    // clang-format on
-}
 
 // 0x000b4d10
 void GameTransformPoint(CVector* out, const CMatrix* matrix, const CVector* delta)
@@ -444,45 +382,6 @@ __declspec(naked) void GameInvertRwMatrix(CMatrix* out, const CMatrix* matrix)
         pop esi
         pop ebx
         pop ebp
-        ret
-    }
-    // clang-format on
-}
-
-// Returns the extended-precision result in x87 ST0.
-// 0x000b5970
-__declspec(naked) float GameHeadingToRadians(float heading)
-{
-    // clang-format off
-    __asm {
-        fld float ptr [esp + 0x4]
-        fcomp float ptr g_anglePeriod
-        fnstsw ax
-        test ah,0x41
-        jz rw_100b550f
-        fld float ptr [esp + 0x4]
-        fcomp float ptr g_objectScaleLowerBound
-        fnstsw ax
-        test ah,0x5
-        jnp rw_100b550f
-        fld float ptr [esp + 0x4]
-        fcomp float ptr g_angleUpperBound
-        fld float ptr [esp + 0x4]
-        fnstsw ax
-        test ah,0x41
-        jnz rw_100b5502
-        fsub float ptr g_angleUpperBound
-        fmul float ptr g_headingPi
-        fmul float ptr g_headingInverseHalfTurn
-        fsubr float ptr g_headingPi
-        fchs
-        ret
-rw_100b5502:
-        fmul float ptr g_headingPi
-        fmul float ptr g_headingInverseHalfTurn
-        ret
-rw_100b550f:
-        fld float ptr g_objectScaleLowerBound
         ret
     }
     // clang-format on
@@ -2620,12 +2519,33 @@ const char* GameGetTaskName(void* task)
     return "None";
 }
 
+// 0x000b48e0
+float __cdecl GameNormalizeAngle(float angle)
+{
+    if (angle > 180.0f)
+        angle -= g_anglePeriod;
+    if (angle < -180.0f)
+        angle += g_anglePeriod;
+    return angle;
+}
+
 // Strict bounds, ordered comparisons. Native returns AL, not a WORD or BOOL.
 // 0x000b4b50
 extern const float g_entityUnavailableDistance;
 BYTE __cdecl GameIsCameraPointValid(const CVector* point)
 {
     return point->x < 20000.0f && point->x > -20000.0f && point->y < 20000.0f && point->y > -20000.0f && point->z < g_entityUnavailableDistance && point->z > -10000.0f;
+}
+
+// Returns the extended-precision result in x87 ST0.
+// 0x000b5970
+float GameHeadingToRadians(float heading)
+{
+    if (heading > g_anglePeriod || heading < g_objectScaleLowerBound)
+        return g_objectScaleLowerBound;
+    if (heading > 180.0f)
+        return -(3.1415927410125732f - (float)((heading - 180.0f) * 3.1415927410125732f) / 180.0f);
+    return (float)(heading * 3.1415927410125732f) / 180.0f;
 }
 
 // R5 address to verify
@@ -2769,4 +2689,167 @@ int ChatPrepareMessage(char* text, int maximumLength)
         }
     }
     return 0;
+}
+
+// 0x000b6900 (returns up: R5 keeps it in eax)
+CVector* __stdcall GameBuildAimUpVector(const CVector* direction, CVector* up)
+{
+    double angle = atan2(direction->x, direction->y) - 1.5707963705062866;
+    CVector side;
+    side.x = (float)sin(angle);
+    side.y = (float)cos(angle);
+    side.z = 0.0f;
+    up->x = direction->y * side.z - side.y * direction->z;
+    up->y = side.x * direction->z - direction->x * side.z;
+    up->z = side.y * direction->x - side.x * direction->y;
+    return up;
+}
+
+// 0x000b6950
+BOOL __stdcall GameIsVehicleInStreamingArea(void* vehicle)
+{
+    g_gameLocalPedMatrix = *(DWORD*)(*(DWORD*)0xb7cd98 + 0x14);
+    g_gameVehicleMatrix = *(DWORD*)((BYTE*)vehicle + 0x14);
+    if (g_gameLocalPedMatrix && g_gameVehicleMatrix)
+    {
+        float vehY = *(float*)(g_gameVehicleMatrix + 0x34);
+        float vehX = *(float*)(g_gameVehicleMatrix + 0x30);
+        float pedX = *(float*)(g_gameLocalPedMatrix + 0x30);
+        float pedY = *(float*)(g_gameLocalPedMatrix + 0x34);
+        g_gameVehicleDistanceSquared = (pedY - vehY) * (pedY - vehY) + (pedX - vehX) * (pedX - vehX);
+        if (g_gameVehicleDistanceSquared <= 40000.0f)
+        {
+            CVector* vehPos = (CVector*)(g_gameVehicleMatrix + 0x30);
+            BYTE result = 0;
+            // GTA's sphere visibility test (cdecl, caller cleans with two pops).
+            _asm push 0
+            _asm push vehPos
+            _asm mov edx, 0x410ce0
+            _asm call edx
+            _asm mov result, al
+            _asm pop edx
+            _asm pop edx
+            if (result)
+                return TRUE;
+        }
+    }
+    return FALSE;
+}
+// 0x000b6ad0
+void GameParseStreamData(const void* data, DWORD length, void* destination)
+{
+    CModelFileStream* reader = new CModelFileStream((BYTE*)data, length);
+    DWORD selected = 0;
+    DWORD count = reader->ReadDword();
+    if (count == 0 || count > 128)
+    {
+        delete reader;
+        return;
+    }
+    DWORD remaining = count;
+    do
+    {
+        if (reader->HasEnded())
+            break;
+        BYTE position[12];
+        reader->Read(position, 12);
+        DWORD type = reader->ReadDword();
+        DWORD size = reader->ReadDword();
+        if (type == 0)
+        {
+            if (size == 80 || size == 76)
+                ++selected;
+        }
+        else if (type == 10 && size == 40)
+            ++selected;
+        reader->Skip(size);
+    }
+    while (--remaining);
+    if (!selected)
+        return; // Native leaks the reader on this path; preserve it.
+    BYTE* result = (BYTE*)calloc(1, selected * 64 + 4);
+    *(DWORD*)result = selected;
+    BYTE* records = result + 4;
+    DWORD written = 0;
+    reader->Reset();
+    reader->ReadDword();
+    do
+    {
+        if (reader->HasEnded())
+            break;
+        BYTE position[12];
+        reader->Read(position, 12);
+        DWORD type = reader->ReadDword();
+        DWORD size = reader->ReadDword();
+        if (type == 0 && (size == 80 || size == 76))
+        {
+            BYTE effect[56];
+            memset(effect, 0, sizeof(effect));
+            memcpy(effect, position, 12);
+            *(DWORD*)(effect + 12) = 0;
+            *(DWORD*)(effect + 16) = reader->ReadDword();
+            *(float*)(effect + 20) = reader->ReadFloat();
+            *(float*)(effect + 24) = reader->ReadFloat();
+            *(float*)(effect + 28) = reader->ReadFloat();
+            *(float*)(effect + 32) = reader->ReadFloat();
+            effect[38] = reader->ReadByte();
+            effect[39] = reader->ReadByte();
+            effect[40] = reader->ReadByte();
+            effect[41] = reader->ReadByte();
+            BYTE low = reader->ReadByte();
+            char first[65], second[65];
+            memset(first, 0, sizeof(first));
+            memset(second, 0, sizeof(second));
+            reader->Read(first, 24);
+            reader->Read(second, 24);
+            effect[42] = reader->ReadByte();
+            BYTE high = reader->ReadByte();
+            *(WORD*)(effect + 36) = ((WORD)high << 8) + low;
+            if (size == 80)
+            {
+                effect[43] = reader->ReadByte();
+                effect[44] = reader->ReadByte();
+                effect[45] = reader->ReadByte();
+                reader->ReadByte();
+                reader->ReadByte();
+            }
+            else
+            {
+                effect[43] = 0;
+                effect[44] = 0;
+                effect[45] = 100;
+                reader->ReadByte();
+            }
+            if (strlen(first))
+                *(void**)(effect + 48) = GameLoadDictionaryTexture("particle", first);
+            if (strlen(second))
+                *(void**)(effect + 52) = GameLoadDictionaryTexture("particle", second);
+            memcpy(records + written * 64, effect, 56);
+            ++written;
+        }
+        else if (type == 10 && size == 40)
+        {
+            BYTE effect[53];
+            memset(effect, 0, sizeof(effect));
+            memcpy(effect, position, 12);
+            *(DWORD*)(effect + 12) = 10;
+            reader->Read(effect + 16, 12);
+            reader->Read(effect + 28, 12);
+            reader->Read(effect + 40, 12);
+            effect[52] = (BYTE)reader->ReadDword();
+            memcpy(records + written * 64, effect, 53);
+            ++written;
+        }
+        else
+            reader->Skip(size);
+    }
+    while (written != selected);
+    if (written > 0)
+    {
+        *(DWORD*)result = written;
+        *(void**)((BYTE*)destination + 0x78) = result;
+    }
+    else
+        free(result);
+    delete reader;
 }

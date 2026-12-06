@@ -3726,7 +3726,7 @@ void DXUTUpdateDeviceStats( D3DDEVTYPE DeviceType, DWORD BehaviorFlags, D3DADAPT
     if( DeviceType == D3DDEVTYPE_REF )
         StringCchCopy( pstrDeviceStats, 256, "REF" );
     else if( DeviceType == D3DDEVTYPE_HAL )
-        StringCchCopy( pstrDeviceStats, 256, "HAL" );
+        StringCchCopy( pstrDeviceStats, 256, "HA" );
     else if( DeviceType == D3DDEVTYPE_SW )
         StringCchCopy( pstrDeviceStats, 256, "SW" );
 

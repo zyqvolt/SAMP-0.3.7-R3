@@ -13,13 +13,10 @@
 
 #include <static_assert.h>
 
+// 0x000e60b8
+const Scripting::OpcodeInfo g_pickupCollectedCommand = {0x214, "i"};
 // 0x000e60cc
 const Scripting::OpcodeInfo g_pickupDestroyCommand = {0x215, "i"};
-// R5 address to verify
-// 0x000e60e4
-
-// R5 address to verify
-const Scripting::OpcodeInfo g_pickupCollectedCommand = {0x214, "i"};
 
 
 // 0x00013270

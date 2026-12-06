@@ -134,6 +134,62 @@ void CPlayerTags::BeginHealthBar()
     device->SetRenderState(D3DRS_ZENABLE, FALSE);
 }
 
+// 0x0006cda0
+void CPlayerTags::DrawLabel(const CVector* position, const char* text, DWORD color, float distance, BYTE drawStatus, int status)
+{
+    CVector point = *position;
+    point.z = point.z + (distance * 0.0475f) + 0.2f;
+    D3DVIEWPORT9 viewport;
+    device->GetViewport(&viewport);
+    D3DXMATRIX identity;
+    D3DXMatrixIdentity(&identity);
+    D3DXVECTOR3 projected;
+    D3DXVec3Project(&projected, (D3DXVECTOR3*)&point, &viewport, (D3DXMATRIX*)&g_deviceProjectionMatrix, (D3DXMATRIX*)&g_deviceViewMatrix, &identity);
+    if (projected.z > 1.0f)
+        return;
+    RECT badge;
+    badge.left = (int)projected.x;
+    badge.top = (int)projected.y;
+    badge.right = (int)projected.x;
+    badge.bottom = (int)projected.y;
+    RECT rect = badge;
+    FontSize size = g_deviceFonts->GetLittleTextScreenSize(text, 0);
+    rect.left -= size.cx / 2;
+    rect.right += size.cx / 2;
+    rect.top += 17 - size.cy;
+    g_deviceFonts->DrawLittleText(sprite, text, rect, 0x100, color, TRUE);
+    if (!drawStatus)
+        return;
+    CDeathWindow* window = (CDeathWindow*)g_deviceDeathWindow;
+    if (!window)
+        return;
+    if (!*(DWORD*)(window->nativeState + 0x14b))
+    {
+        window->CreateAuxiliaryFonts();
+        window = (CDeathWindow*)g_deviceDeathWindow;
+    }
+    ID3DXFont* front = *(ID3DXFont**)(window->nativeState + 0x14f);
+    ID3DXFont* back = *(ID3DXFont**)(window->nativeState + 0x153);
+    if (front && back)
+    {
+        RECT bounds = {0, 0, 0, 0};
+        back->DrawTextA(0, "C", 1, &bounds, 0x505, 0);
+        badge.top += (bounds.bottom - bounds.top) / 2 + 17;
+        badge.bottom = badge.top + 2;
+        badge.left += -22 - (bounds.right - bounds.left) / 2;
+        badge.right = badge.left + 1;
+        if (status == 2)
+        {
+            back->DrawTextA(0, "C", 1, &badge, 0x105, 0xff000000);
+            badge.top -= 2;
+            badge.left -= 1;
+            front->DrawTextA(0, "E", 1, &badge, 0x105, 0xffe3e1e3);
+        }
+    }
+}
+
+
+
 // 0x0006d0a0
 void CPlayerTags::DrawHealthBar(const CVector* position, float health, float armour, float distance)
 {
@@ -213,59 +269,4 @@ void CPlayerTags::DrawHealthBar(const CVector* position, float health, float arm
         device->DrawPrimitiveUP(D3DPT_TRIANGLEFAN, 2, fill, sizeof(PlayerTagVertex));
     }
 }
-
-// 0x0006cda0
-void CPlayerTags::DrawLabel(const CVector* position, const char* text, DWORD color, float distance, BYTE drawStatus, int status)
-{
-    CVector point = *position;
-    point.z = point.z + (distance * 0.0475f) + 0.2f;
-    D3DVIEWPORT9 viewport;
-    device->GetViewport(&viewport);
-    D3DXMATRIX identity;
-    D3DXMatrixIdentity(&identity);
-    D3DXVECTOR3 projected;
-    D3DXVec3Project(&projected, (D3DXVECTOR3*)&point, &viewport, (D3DXMATRIX*)&g_deviceProjectionMatrix, (D3DXMATRIX*)&g_deviceViewMatrix, &identity);
-    if (projected.z > 1.0f)
-        return;
-    RECT badge;
-    badge.left = (int)projected.x;
-    badge.top = (int)projected.y;
-    badge.right = (int)projected.x;
-    badge.bottom = (int)projected.y;
-    RECT rect = badge;
-    FontSize size = g_deviceFonts->GetLittleTextScreenSize(text, 0);
-    rect.left -= size.cx / 2;
-    rect.right += size.cx / 2;
-    rect.top += 17 - size.cy;
-    g_deviceFonts->DrawLittleText(sprite, text, rect, 0x100, color, TRUE);
-    if (!drawStatus)
-        return;
-    CDeathWindow* window = (CDeathWindow*)g_deviceDeathWindow;
-    if (!window)
-        return;
-    if (!*(DWORD*)(window->nativeState + 0x14b))
-    {
-        window->CreateAuxiliaryFonts();
-        window = (CDeathWindow*)g_deviceDeathWindow;
-    }
-    ID3DXFont* front = *(ID3DXFont**)(window->nativeState + 0x14f);
-    ID3DXFont* back = *(ID3DXFont**)(window->nativeState + 0x153);
-    if (front && back)
-    {
-        RECT bounds = {0, 0, 0, 0};
-        back->DrawTextA(0, "C", 1, &bounds, 0x505, 0);
-        badge.top += (bounds.bottom - bounds.top) / 2 + 17;
-        badge.bottom = badge.top + 2;
-        badge.left += -22 - (bounds.right - bounds.left) / 2;
-        badge.right = badge.left + 1;
-        if (status == 2)
-        {
-            back->DrawTextA(0, "C", 1, &badge, 0x105, 0xff000000);
-            badge.top -= 2;
-            badge.left -= 1;
-            front->DrawTextA(0, "E", 1, &badge, 0x105, 0xffe3e1e3);
-        }
-    }
-}
-
 

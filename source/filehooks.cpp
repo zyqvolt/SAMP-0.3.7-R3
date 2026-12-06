@@ -38,43 +38,6 @@ BOOL g_archiveHooksInstalled = 0;
 // R5 address to verify
 // R5 address to verify
 
-// 0x00062ca0
-void ArchiveInstallFileHooks()
-{
-    if (g_archiveHooksInstalled)
-        return;
-    memset(g_archiveOpenRecords, 0, 1000);
-    memset(g_archiveRecordUsed, 0, 200);
-    g_archiveRealCreateFileA = DetourFunction(DetourFindFunction("kernel32.dll", "CreateFileA"), (BYTE*)Arch_CreateFileA);
-    g_archiveRealReadFile = DetourFunction(DetourFindFunction("kernel32.dll", "ReadFile"), (BYTE*)Arch_ReadFile);
-    g_archiveRealGetFileSize = DetourFunction(DetourFindFunction("kernel32.dll", "GetFileSize"), (BYTE*)Arch_GetFileSize);
-    g_archiveRealSetFilePointer = DetourFunction(DetourFindFunction("kernel32.dll", "SetFilePointer"), (BYTE*)Arch_SetFilePointer);
-    g_archiveRealCloseHandle = DetourFunction(DetourFindFunction("kernel32.dll", "CloseHandle"), (BYTE*)Arch_CloseHandle);
-    g_archiveRealGetFileType = DetourFunction(DetourFindFunction("kernel32.dll", "GetFileType"), (BYTE*)Arch_GetFileType);
-    g_archiveHooksInstalled = TRUE;
-}
-
-// R5 address to verify
-void ArchiveInstallCursorHook()
-{
-    g_archiveRealShowCursor = DetourFunction(DetourFindFunction("user32.dll", "ShowCursor"), (BYTE*)Arch_ShowCursor);
-}
-
-// 0x00062d90
-void ArchiveRemoveHooks()
-{
-    if (!g_archiveHooksInstalled)
-        return;
-    DetourRemove(g_archiveRealCreateFileA, (BYTE*)Arch_CreateFileA);
-    DetourRemove(g_archiveRealReadFile, (BYTE*)Arch_ReadFile);
-    DetourRemove(g_archiveRealGetFileSize, (BYTE*)Arch_GetFileSize);
-    DetourRemove(g_archiveRealSetFilePointer, (BYTE*)Arch_SetFilePointer);
-    DetourRemove(g_archiveRealCloseHandle, (BYTE*)Arch_CloseHandle);
-    DetourRemove(g_archiveRealGetFileType, (BYTE*)Arch_GetFileType);
-    DetourRemove(g_archiveRealShowCursor, (BYTE*)Arch_ShowCursor);
-    g_archiveHooksInstalled = FALSE;
-}
-
 // R5 address to verify
 int WINAPI Arch_ShowCursor(BOOL visible)
 {
@@ -149,25 +112,6 @@ char* ArchiveLowercaseName(char* name)
         while (*++name);
     }
     return start;
-}
-
-// 0x00062b50
-HANDLE WINAPI Arch_CreateFileA(LPCSTR name, DWORD access, DWORD share, LPSECURITY_ATTRIBUTES security, DWORD disposition, DWORD flags, HANDLE templateFile)
-{
-    DWORD index = g_pArchive->GetFileIndex(ArchiveFileNameOnly((char*)name));
-    if (index != 0xffffffff)
-    {
-        HANDLE handle = ArchiveCreateRecord(index);
-        char fileName[MAX_PATH + 4];
-        DWORD digest[5];
-        strcpy(fileName, ArchiveFileNameOnly((char*)name));
-        ArchiveLowercaseName(fileName);
-        ArchiveComputeNameDigest(fileName, strlen(fileName), digest);
-        ArchivePublishNameDigest(digest);
-        return handle;
-    }
-    typedef HANDLE(WINAPI * Original)(LPCSTR, DWORD, DWORD, LPSECURITY_ATTRIBUTES, DWORD, DWORD, HANDLE);
-    return ((Original)g_archiveRealCreateFileA)(name, access, share, security, disposition, flags, templateFile);
 }
 
 // 0x00062670
@@ -398,13 +342,6 @@ HANDLE WINAPI Arch_CreateFileAWithValidation(LPCSTR name, DWORD access, DWORD sh
     return file;
 }
 
-// R5 address to verify
-char* GetSHA1Result(unsigned int* digest, char* buffer)
-{
-    sprintf(buffer, "%08X%08X%08X%08X%08X", digest[4], digest[2], digest[3], digest[1], digest[0]);
-    return buffer;
-}
-
 // 0x00062ed0
 void ArchiveComputeFileDigest(const char* filename, DWORD* digest)
 {
@@ -482,3 +419,73 @@ DWORD __cdecl CustomModelFileCrc(const char* filename)
     fclose(file);
     return crc;
 }
+
+
+// 0x00062b50
+HANDLE WINAPI Arch_CreateFileA(LPCSTR name, DWORD access, DWORD share, LPSECURITY_ATTRIBUTES security, DWORD disposition, DWORD flags, HANDLE templateFile)
+{
+    DWORD index = g_pArchive->GetFileIndex(ArchiveFileNameOnly((char*)name));
+    if (index != 0xffffffff)
+    {
+        HANDLE handle = ArchiveCreateRecord(index);
+        char fileName[MAX_PATH + 4];
+        DWORD digest[5];
+        strcpy(fileName, ArchiveFileNameOnly((char*)name));
+        ArchiveLowercaseName(fileName);
+        ArchiveComputeNameDigest(fileName, strlen(fileName), digest);
+        ArchivePublishNameDigest(digest);
+        return handle;
+    }
+    typedef HANDLE(WINAPI * Original)(LPCSTR, DWORD, DWORD, LPSECURITY_ATTRIBUTES, DWORD, DWORD, HANDLE);
+    return ((Original)g_archiveRealCreateFileA)(name, access, share, security, disposition, flags, templateFile);
+}
+
+// R5 address to verify
+void ArchiveInstallCursorHook()
+{
+    g_archiveRealShowCursor = DetourFunction(DetourFindFunction("user32.dll", "ShowCursor"), (BYTE*)Arch_ShowCursor);
+}
+
+
+// 0x00062ca0
+void ArchiveInstallFileHooks()
+{
+    if (g_archiveHooksInstalled)
+        return;
+    memset(g_archiveOpenRecords, 0, 1000);
+    memset(g_archiveRecordUsed, 0, 200);
+    g_archiveRealCreateFileA = DetourFunction(DetourFindFunction("kernel32.dll", "CreateFileA"), (BYTE*)Arch_CreateFileA);
+    g_archiveRealReadFile = DetourFunction(DetourFindFunction("kernel32.dll", "ReadFile"), (BYTE*)Arch_ReadFile);
+    g_archiveRealGetFileSize = DetourFunction(DetourFindFunction("kernel32.dll", "GetFileSize"), (BYTE*)Arch_GetFileSize);
+    g_archiveRealSetFilePointer = DetourFunction(DetourFindFunction("kernel32.dll", "SetFilePointer"), (BYTE*)Arch_SetFilePointer);
+    g_archiveRealCloseHandle = DetourFunction(DetourFindFunction("kernel32.dll", "CloseHandle"), (BYTE*)Arch_CloseHandle);
+    g_archiveRealGetFileType = DetourFunction(DetourFindFunction("kernel32.dll", "GetFileType"), (BYTE*)Arch_GetFileType);
+    g_archiveHooksInstalled = TRUE;
+}
+
+
+// 0x00062d90
+void ArchiveRemoveHooks()
+{
+    if (!g_archiveHooksInstalled)
+        return;
+    DetourRemove(g_archiveRealCreateFileA, (BYTE*)Arch_CreateFileA);
+    DetourRemove(g_archiveRealReadFile, (BYTE*)Arch_ReadFile);
+    DetourRemove(g_archiveRealGetFileSize, (BYTE*)Arch_GetFileSize);
+    DetourRemove(g_archiveRealSetFilePointer, (BYTE*)Arch_SetFilePointer);
+    DetourRemove(g_archiveRealCloseHandle, (BYTE*)Arch_CloseHandle);
+    DetourRemove(g_archiveRealGetFileType, (BYTE*)Arch_GetFileType);
+    DetourRemove(g_archiveRealShowCursor, (BYTE*)Arch_ShowCursor);
+    g_archiveHooksInstalled = FALSE;
+}
+
+
+
+// R5 address to verify
+char* GetSHA1Result(unsigned int* digest, char* buffer)
+{
+    sprintf(buffer, "%08X%08X%08X%08X%08X", digest[4], digest[2], digest[3], digest[1], digest[0]);
+    return buffer;
+}
+
+

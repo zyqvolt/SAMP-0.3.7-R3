@@ -1,8 +1,5 @@
 #include "game/custommodels.h"
 
-// R5 0x100e5b30 (8-byte aligned double placed at netgame/custommodels boundary to eliminate netgame.obj 4B align pad)
-extern const double g_netQuatScale = 1.0 / 65535.0;
-
 #include "config.h"
 #include "game/game.h"
 #include "game/hooks.h"

@@ -21,13 +21,6 @@ BYTE g_modelLzmaProperties[5] = {0x5d, 0, 0, 1, 0};
 // R5 address to verify
 // 0x000e5814
 extern const float g_textDrawHalf;
-extern const char g_strParticle[];
-
-// R5 address to verify
-BYTE CModelFileStream::HasEnded()
-{
-    return ended;
-}
 
 // R5 address to verify
 int CModelGeometry::GetVertexCount()
@@ -354,14 +347,6 @@ DWORD CModelFileStream::WriteInt(int value)
 DWORD CModelFileStream::WriteWord(WORD value)
 {
     return Write(&value, 2);
-}
-
-// 0x000b3aa0
-BYTE CModelFileStream::ReadByte()
-{
-    BYTE value = 0;
-    Read(&value, 1);
-    return value;
 }
 
 // R5 address to verify
@@ -1100,20 +1085,6 @@ DWORD CModelMeshArray::Insert(BYTE* entry)
     return previous;
 }
 
-// 0x000b3ac0
-DWORD CModelFileStream::Skip(DWORD count)
-{
-    DWORD next = position + count;
-    if (next < length)
-    {
-        position = next;
-        return next;
-    }
-    position = length;
-    ended = 1;
-    return length;
-}
-
 // 0x000bbab0
 bool CModelGeometry::ReadMaterial(CModelFileStream* input)
 {
@@ -1771,27 +1742,6 @@ bool CDffFile::RebuildGeometryList()
 }
 
 // R5 address to verify
-CModelFileStream::CModelFileStream(BYTE* buffer, DWORD size)
-{
-    data = buffer;
-    length = size;
-    position = 0;
-    ended = 0;
-    owned = 0;
-    compressed = 0;
-    scratchLength = 0;
-    scratch = 0;
-}
-
-// R5 address to verify
-float CModelFileStream::ReadFloat()
-{
-    float value = 0;
-    Read(&value, 4);
-    return value;
-}
-
-// R5 address to verify
 int CModelFileStream::ReadInt()
 {
     int value = 0;
@@ -1807,121 +1757,3 @@ DWORD CModelFileStream::GetPosition()
 
 extern "C" __int64 __cdecl _ftol2();
 
-// 0x000b6ad0
-void GameParseStreamData(const void* data, DWORD length, void* destination)
-{
-    CModelFileStream* reader = new CModelFileStream((BYTE*)data, length);
-    DWORD selected = 0;
-    DWORD count = reader->ReadDword();
-    if (count == 0 || count > 128)
-    {
-        delete reader;
-        return;
-    }
-    DWORD remaining = count;
-    do
-    {
-        if (reader->ended)
-            break;
-        BYTE position[12];
-        reader->Read(position, 12);
-        DWORD type = reader->ReadDword();
-        DWORD size = reader->ReadDword();
-        if (type == 0)
-        {
-            if (size == 80 || size == 76)
-                ++selected;
-        }
-        else if (type == 10 && size == 40)
-            ++selected;
-        reader->Skip(size);
-    }
-    while (--remaining);
-    if (!selected)
-        return; // Native leaks the reader on this path; preserve it.
-    BYTE* result = (BYTE*)calloc(1, selected * 64 + 4);
-    *(DWORD*)result = selected;
-    BYTE* records = result + 4;
-    DWORD written = 0;
-    reader->Reset();
-    reader->ReadDword();
-    do
-    {
-        if (reader->ended)
-            break;
-        BYTE position[12];
-        reader->Read(position, 12);
-        DWORD type = reader->ReadDword();
-        DWORD size = reader->ReadDword();
-        if (type == 0 && (size == 80 || size == 76))
-        {
-            BYTE effect[56];
-            memset(effect, 0, sizeof(effect));
-            memcpy(effect, position, 12);
-            *(DWORD*)(effect + 12) = 0;
-            *(DWORD*)(effect + 16) = reader->ReadDword();
-            *(float*)(effect + 20) = reader->ReadFloat();
-            *(float*)(effect + 24) = reader->ReadFloat();
-            *(float*)(effect + 28) = reader->ReadFloat();
-            *(float*)(effect + 32) = reader->ReadFloat();
-            effect[38] = reader->ReadByte();
-            effect[39] = reader->ReadByte();
-            effect[40] = reader->ReadByte();
-            effect[41] = reader->ReadByte();
-            BYTE low = reader->ReadByte();
-            char first[65], second[65];
-            memset(first, 0, sizeof(first));
-            memset(second, 0, sizeof(second));
-            reader->Read(first, 24);
-            reader->Read(second, 24);
-            effect[42] = reader->ReadByte();
-            BYTE high = reader->ReadByte();
-            *(WORD*)(effect + 36) = ((WORD)high << 8) + low;
-            if (size == 80)
-            {
-                effect[43] = reader->ReadByte();
-                effect[44] = reader->ReadByte();
-                effect[45] = reader->ReadByte();
-                reader->ReadByte();
-                reader->ReadByte();
-            }
-            else
-            {
-                effect[43] = 0;
-                effect[44] = 0;
-                effect[45] = 100;
-                reader->ReadByte();
-            }
-            if (strlen(first))
-                *(void**)(effect + 48) = GameLoadDictionaryTexture(g_strParticle, first);
-            if (strlen(second))
-                *(void**)(effect + 52) = GameLoadDictionaryTexture(g_strParticle, second);
-            memcpy(records + written * 64, effect, 56);
-            ++written;
-        }
-        else if (type == 10 && size == 40)
-        {
-            BYTE effect[53];
-            memset(effect, 0, sizeof(effect));
-            memcpy(effect, position, 12);
-            *(DWORD*)(effect + 12) = 10;
-            reader->Read(effect + 16, 12);
-            reader->Read(effect + 28, 12);
-            reader->Read(effect + 40, 12);
-            effect[52] = (BYTE)reader->ReadDword();
-            memcpy(records + written * 64, effect, 53);
-            ++written;
-        }
-        else
-            reader->Skip(size);
-    }
-    while (written != selected);
-    if (written > 0)
-    {
-        *(DWORD*)result = written;
-        *(void**)((BYTE*)destination + 0x78) = result;
-    }
-    else
-        free(result);
-    delete reader;
-}

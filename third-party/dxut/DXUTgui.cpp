@@ -3528,6 +3528,23 @@ void CDXUTScrollBar::UnusedMethod10085460( int nParam )
 // If EDITBOX_SCROLLEXTENT = 4, then we scroll 1/4 of the control each time.
 #define EDITBOX_SCROLLEXTENT 4
 
+CDXUTListBoxDL::CDXUTListBoxDL(CDXUTDialog* parent) : CDXUTControl(0), scrollBar(parent)
+{
+    m_pDialog = parent;
+    style = 0;
+    selectionStart = 0;
+    drag = false;
+    textHeight = 0;
+    columnCount = 0;
+    m_Type = DXUT_CONTROL_LISTBOX;
+    scrollBarWidth = 16;
+    selected = -1;
+    border = 6;
+    margin = 5;
+    for (int i = 0; i < 3; i++)
+        columnWidths[i] = 0;
+}
+
 //--------------------------------------------------------------------------------------
 CDXUTEditBox::CDXUTEditBox( CDXUTDialog *pDialog )
 {
@@ -6954,23 +6971,6 @@ struct DLControlAccess : CDXUTControl
     using CDXUTControl::m_rcBoundingBox;
     using CDXUTControl::UpdateRects;
 };
-
-CDXUTListBoxDL::CDXUTListBoxDL(CDXUTDialog* parent) : CDXUTControl(0), scrollBar(parent)
-{
-    m_pDialog = parent;
-    style = 0;
-    selectionStart = 0;
-    drag = false;
-    textHeight = 0;
-    columnCount = 0;
-    m_Type = DXUT_CONTROL_LISTBOX;
-    scrollBarWidth = 16;
-    selected = -1;
-    border = 6;
-    margin = 5;
-    for (int i = 0; i < 3; i++)
-        columnWidths[i] = 0;
-}
 
 template __declspec(noinline) HRESULT CGrowableArray<DXUTListBoxItemDL*>::SetSize(int);
 

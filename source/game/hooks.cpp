@@ -371,7 +371,7 @@ static BYTE g_hkPadB216 = 0;
 static DWORD g_hkPadD217 = 0;
 CMatrix g_hookBulletOrthoMatrix = {0}; // 0x10150bc8
 DWORD g_hookCameraTargetOriginX = 0; // 0x10150c08
-DWORD g_hookSpeechProbability = 0; // 0x10150c0c
+float g_hookSpeechProbability = 0;  // 0x10150c0c
 DWORD g_hookDoorAnimationCaller = 0; // 0x10150c10
 DWORD g_hookStreamingFileBuffer = 0; // 0x10150c14
 DWORD g_hookCapture0018EAB0 = 0; // 0x10150c18
@@ -666,8 +666,6 @@ static DWORD g_hookVerticalLineReturn = 0; // 0x10151824
 // R5 address to verify
 // R5 address to verify
 // R5 address to verify
-// 0x000ed4d8
-const float g_gameStreamingDistanceSquared = 40000.0f;
 // R5 address to verify
 // R5 address to verify
 // R5 address to verify
@@ -701,13 +699,9 @@ const float g_gameStreamingDistanceSquared = 40000.0f;
 // R5 address to verify
 // g_hookCollisionBoundHigh defined in debug.cpp
 // R5 address to verify
-const float g_hookCollisionBoundLow = -3000.0f;
 // R5 address to verify
 // R5 address to verify
 // R5 address to verify
-// R5 address to verify
-// 0x000ecb0c
-const char g_hookGamepadAimFormat[] = "Joypad: %d LocalContext: %u UpdateCameraAim: %f %f %f";
 // R5 address to verify
 // R5 address to verify
 // R5 address to verify
@@ -810,8 +804,6 @@ const char g_hookGamepadAimFormat[] = "Joypad: %d LocalContext: %u UpdateCameraA
 // R5 address to verify
 // R5 address to verify
 // R5 address to verify
-// 0x000ecaec
-const char g_hookPedSayFormat[] = "CPed::Say(%u,%u,%f,%u,%u,%u)";
 // R5 address to verify
 // R5 address to verify
 
@@ -2536,76 +2528,6 @@ __declspec(naked) void GameHookProcessRemoteVehicleControl()
     }
     // clang-format on
 }
-// Retain the unrounded x87 threshold test and native argument cleanup.
-// 0x000b6950
-__declspec(naked) BOOL __stdcall GameIsVehicleInStreamingArea(void* vehicle)
-{
-    // clang-format off
-    __asm {
-        push ebp
-        mov ebp,esp
-        push ecx
-        // mov eax,dword ptr [0xb7cd98] (default DS segment).
-        _emit 0xa1
-        _emit 0x98
-        _emit 0xcd
-        _emit 0xb7
-        _emit 0x00
-        mov eax,dword ptr [eax + 0x14]
-        test eax,eax
-        mov ecx,dword ptr [ebp + 0x8]
-        mov [g_gameLocalPedMatrix],eax
-        mov ecx,dword ptr [ecx + 0x14]
-        mov dword ptr [g_gameVehicleMatrix],ecx
-        jz branch_100b6519
-        test ecx,ecx
-        jz branch_100b6519
-        fld dword ptr [ecx + 0x34]
-        mov edx,dword ptr [eax + 0x34]
-        fld dword ptr [ecx + 0x30]
-        add ecx,0x30
-        fsubr dword ptr [eax + 0x30]
-        mov dword ptr [ebp + 0x8],edx
-        fld dword ptr [ebp + 0x8]
-        fsub st(0),st(2)
-        fld st(0)
-        fmul st(0),st(1)
-        fld st(2)
-        fmul st(0),st(3)
-        faddp st(1),st(0)
-        fst dword ptr [g_gameVehicleDistanceSquared]
-        fstp st(3)
-        fstp st(0)
-        fstp st(0)
-        fcomp dword ptr [g_gameStreamingDistanceSquared]
-        fnstsw ax
-        test ah,0x41
-        jp branch_100b6519
-        mov dword ptr [ebp + -0x4],ecx
-        mov byte ptr [ebp + 0xb],0x0
-        push 0x0
-        push dword ptr [ebp + -0x4]
-        mov edx,0x410ce0
-        call edx
-        mov byte ptr [ebp + 0xb],al
-        pop edx
-        pop edx
-        mov al,byte ptr [ebp + 0xb]
-        test al,al
-        jz branch_100b6519
-        mov eax,0x1
-        mov esp,ebp
-        pop ebp
-        ret 0x4
-    branch_100b6519:
-        xor eax,eax
-        mov esp,ebp
-        pop ebp
-        ret 0x4
-    }
-    // clang-format on
-}
-
 // Raw GTA collision method ABI; suppression returns with RET8.
 // R5 address to verify
 __declspec(naked) void GameHookFilterAutomobileCollision()
@@ -3635,132 +3557,6 @@ __declspec(naked) void GameHookUpdateSurfingAttachment()
     // clang-format on
 }
 
-// Raw installed GTA ABI; void() is an installation-address type only.
-// 0x000a5950
-__declspec(naked) void GameHookTestMultiplayerCollisionShapes()
-{
-    // clang-format off
-    __asm {
-        push ebp
-        mov ebp, esp
-        mov eax, dword ptr [ebp + 8]
-        mov ecx, dword ptr [eax]
-        mov dword ptr [g_hookCollisionFirst], ecx
-        mov edx, dword ptr [eax + 4]
-        mov dword ptr [g_hookCollisionFirst+4], edx
-        mov ecx, dword ptr [eax + 8]
-        mov dword ptr [g_hookCollisionFirst+8], ecx
-        mov edx, dword ptr [eax + 0xc]
-        mov dword ptr [g_hookCollisionFirst+12], edx
-        mov eax, dword ptr [eax + 0x10]
-        push esi
-        mov esi, dword ptr [ebp + 0xc]
-        mov dword ptr [g_hookCollisionFirst+16], eax
-        mov ecx, esi
-        mov edx, dword ptr [ecx]
-        mov dword ptr [g_hookCollisionSecond], edx
-        mov eax, dword ptr [ecx + 4]
-        mov dword ptr [g_hookCollisionSecond+4], eax
-        mov edx, dword ptr [ecx + 8]
-        mov dword ptr [g_hookCollisionSecond+8], edx
-        mov eax, dword ptr [ecx + 0xc]
-        mov dword ptr [g_hookCollisionSecond+12], eax
-        mov ecx, dword ptr [ecx + 0x10]
-        mov dword ptr [g_hookCollisionSecond+16], ecx
-        mov byte ptr [g_hookCollisionResult], 0
-        push dword ptr [ebp + 0xc]
-        push dword ptr [ebp + 8]
-        mov edx, 0x41ac40
-        call edx
-        mov byte ptr [g_hookCollisionResult], al
-        pop edx
-        pop edx
-        fld dword ptr [esi]
-        fcomp dword ptr [g_hookCollisionBoundHigh]
-        fnstsw ax
-        test ah, 0x41
-        je hook_a56b0_a576e
-        fld dword ptr [esi]
-        fcomp dword ptr [g_hookCollisionBoundLow]
-        fnstsw ax
-        test ah, 5
-        jnp hook_a56b0_a576e
-        fld dword ptr [esi + 4]
-        fcomp dword ptr [g_hookCollisionBoundHigh]
-        fnstsw ax
-        test ah, 0x41
-        je hook_a56b0_a576e
-        fld dword ptr [esi + 4]
-        fcomp dword ptr [g_hookCollisionBoundLow]
-        fnstsw ax
-        test ah, 5
-        jp hook_a56b0_a5818
-    hook_a56b0_a576e:
-        mov ecx, dword ptr [g_pNetGame]
-        test ecx, ecx
-        mov al, byte ptr [g_hookCollisionResult]
-        je hook_a56b0_a57ab
-        test al, al
-        jne hook_a56b0_a57ab
-        mov edx, dword ptr [ecx + 0x3de]
-        mov ecx, dword ptr [edx + 0xc]
-        push offset g_hookCollisionSecond
-        push offset g_hookCollisionFirst
-        call CObjectPool::TestCollisionShapes
-        test al, al
-        je hook_a56b0_a57a6
-        mov al, 1
-        mov byte ptr [g_hookCollisionResult], al
-        jmp hook_a56b0_a57ab
-    hook_a56b0_a57a6:
-        mov al, byte ptr [g_hookCollisionResult]
-    hook_a56b0_a57ab:
-        mov ecx, dword ptr [g_debugScriptObjects]
-        test ecx, ecx
-        je hook_a56b0_a57da
-        test al, al
-        jne hook_a56b0_a57da
-        push offset g_hookCollisionSecond
-        push offset g_hookCollisionFirst
-        call CObjectPool::TestCollisionShapes
-        test al, al
-        je hook_a56b0_a57d5
-        mov al, 1
-        mov byte ptr [g_hookCollisionResult], al
-        jmp hook_a56b0_a57da
-    hook_a56b0_a57d5:
-        mov al, byte ptr [g_hookCollisionResult]
-    hook_a56b0_a57da:
-        mov ecx, dword ptr [g_pNetGame]
-        test ecx, ecx
-        je hook_a56b0_a581d
-        mov dl, byte ptr [ecx + 0x232]
-        test dl, dl
-        jne hook_a56b0_a581d
-        test al, al
-        jne hook_a56b0_a581d
-        mov eax, dword ptr [ecx + 0x3de]
-        mov ecx, dword ptr [eax + 0x0]
-        push offset g_hookCollisionSecond
-        push offset g_hookCollisionFirst
-        call CVehiclePool::TestCollisionShapes
-        test al, al
-        je hook_a56b0_a5818
-        mov al, 1
-        mov byte ptr [g_hookCollisionResult], al
-        pop esi
-        pop ebp
-        ret
-    hook_a56b0_a5818:
-        mov al, byte ptr [g_hookCollisionResult]
-    hook_a56b0_a581d:
-        pop esi
-        pop ebp
-        ret
-    }
-    // clang-format on
-}
-
 // 0x000a5240
 BOOL GameShouldBlockVehicleDamage(void* vehicle, void* attacker, DWORD unused)
 {
@@ -4556,55 +4352,6 @@ __declspec(naked) void GameHookAllocatePedTask()
     // clang-format on
 }
 
-// R5 address to verify
-__declspec(naked) void GameHookLogPedSpeech()
-{
-    // clang-format off
-    __asm {
-        mov eax, dword ptr [esp + 4]
-        mov dword ptr [g_hookSpeechContext], eax
-        mov eax, dword ptr [esp + 8]
-        mov dword ptr [g_hookSpeechStartDelay], eax
-        mov eax, dword ptr [esp + 0xc]
-        mov dword ptr [g_hookSpeechProbability], eax
-        mov eax, dword ptr [esp + 0x10]
-        mov dword ptr [g_hookSpeechOverrideSilence], eax
-        mov eax, dword ptr [esp + 0x14]
-        mov dword ptr [g_hookSpeechForceAudible], eax
-        mov eax, dword ptr [esp + 0x18]
-        mov dword ptr [g_hookSpeechFrontEnd], eax
-        pushad
-        cmp dword ptr [g_hookSpeechContext], 0x2d
-        je raw_a3c4a
-        cmp dword ptr [g_pChat], 0
-        je raw_a3c4a
-        mov eax, dword ptr [g_hookSpeechFrontEnd]
-        push eax
-        mov ecx, dword ptr [g_hookSpeechForceAudible]
-        push ecx
-        mov edx, dword ptr [g_hookSpeechOverrideSilence]
-        push edx
-        fld dword ptr [g_hookSpeechProbability]
-        sub esp, 8
-        fstp qword ptr [esp]
-        mov eax, dword ptr [g_hookSpeechStartDelay]
-        push eax
-        mov ecx, dword ptr [g_hookSpeechContext]
-        push ecx
-        push offset g_hookPedSayFormat
-        mov edx, dword ptr [g_pChat]
-        push edx
-        call CChat::AddDebugMessage
-        add esp, 0x24
-    raw_a3c4a:
-        popad
-        mov eax, dword ptr [esp + 4]
-        test ax, ax
-        mov edx, 0x5effe7
-        jmp edx
-    }
-    // clang-format on
-}
 
 // R5 address to verify
 __declspec(naked) void GameHookTemporarilyBypassRenderInit()
@@ -4935,49 +4682,6 @@ __declspec(naked) void GameHookSkipGamepadInputPath()
     // clang-format on
 }
 
-// R5 address to verify
-__declspec(naked) void GameHookLogGamepadAimUpdate()
-{
-    // clang-format off
-    __asm {
-        mov dword ptr [g_hookGamepadAimThis], ecx
-        mov eax, dword ptr [esp + 4]
-        mov dword ptr [g_hookGamepadAimVector], eax
-        pushad
-        mov eax, dword ptr [g_pNetGame]
-        test eax, eax
-        je raw_a5333
-        mov eax, dword ptr [g_pChat]
-        test eax, eax
-        je raw_a5333
-        mov eax, dword ptr [g_hookGamepadAimVector]
-        fld dword ptr [eax + 8]
-        mov ecx, dword ptr [g_pGame]
-        sub esp, 0x18
-        fstp qword ptr [esp + 0x10]
-        fld dword ptr [eax + 4]
-        fstp qword ptr [esp + 8]
-        fld dword ptr [eax]
-        mov eax, dword ptr [g_hookLocalPedControl]
-        fstp qword ptr [esp]
-        push eax
-        call CGame::UsingGamepad
-        mov ecx, dword ptr [g_pChat]
-        push eax
-        push offset g_hookGamepadAimFormat
-        push ecx
-        call CChat::AddDebugMessage
-        add esp, 0x28
-    raw_a5333:
-        mov ecx, dword ptr [g_hookGamepadAimThis]
-        push dword ptr [g_hookGamepadAimVector]
-        mov eax, 0x50cb10
-        call eax
-        popad
-        ret 4
-    }
-    // clang-format on
-}
 
 // Additional native control/camera/patch callbacks and their shared aggregates.
 
@@ -5595,6 +5299,94 @@ __declspec(naked) void GameHookProcessPedControl()
     __asm popad
     __asm ret
     // clang-format on
+}
+
+// R5 address to verify
+__declspec(naked) void GameHookLogPedSpeech()
+{
+    // clang-format off
+    __asm {
+        mov eax, dword ptr [esp + 4]
+        mov dword ptr [g_hookSpeechContext], eax
+        mov eax, dword ptr [esp + 8]
+        mov dword ptr [g_hookSpeechStartDelay], eax
+        mov eax, dword ptr [esp + 0xc]
+        mov dword ptr [g_hookSpeechProbability], eax
+        mov eax, dword ptr [esp + 0x10]
+        mov dword ptr [g_hookSpeechOverrideSilence], eax
+        mov eax, dword ptr [esp + 0x14]
+        mov dword ptr [g_hookSpeechForceAudible], eax
+        mov eax, dword ptr [esp + 0x18]
+        mov dword ptr [g_hookSpeechFrontEnd], eax
+        pushad
+    }
+    // clang-format on
+    if (g_hookSpeechContext != 0x2d && g_pChat)
+        g_pChat->AddDebugMessage("CPed::Say(%u,%u,%f,%u,%u,%u)", g_hookSpeechContext, g_hookSpeechStartDelay, g_hookSpeechProbability,
+                                 g_hookSpeechOverrideSilence, g_hookSpeechForceAudible, g_hookSpeechFrontEnd);
+    // clang-format off
+    __asm {
+        popad
+        mov eax, dword ptr [esp + 4]
+        test ax, ax
+        mov edx, 0x5effe7
+        jmp edx
+    }
+    // clang-format on
+}
+
+// R5 address to verify
+__declspec(naked) void GameHookLogGamepadAimUpdate()
+{
+    // clang-format off
+    __asm {
+        mov dword ptr [g_hookGamepadAimThis], ecx
+        mov eax, dword ptr [esp + 4]
+        mov dword ptr [g_hookGamepadAimVector], eax
+        pushad
+    }
+    // clang-format on
+    if (g_pNetGame && g_pChat)
+        g_pChat->AddDebugMessage("Joypad: %d LocalContext: %u UpdateCameraAim: %f %f %f", g_pGame->UsingGamepad(), g_hookLocalPedControl,
+                                 ((float*)g_hookGamepadAimVector)[0], ((float*)g_hookGamepadAimVector)[1], ((float*)g_hookGamepadAimVector)[2]);
+    // clang-format off
+    __asm {
+        mov ecx, dword ptr [g_hookGamepadAimThis]
+        push dword ptr [g_hookGamepadAimVector]
+        mov eax, 0x50cb10
+        call eax
+        popad
+        ret 4
+    }
+    // clang-format on
+}
+
+// Installed as a call at 0x0041b02e.
+// 0x000a5950
+BYTE __cdecl GameHookTestMultiplayerCollisionShapes(GameEntityCollisionShape* first, GameEntityCollisionShape* second)
+{
+    g_hookCollisionFirst = *first;
+    g_hookCollisionSecond = *second;
+    g_hookCollisionResult = 0;
+    _asm push second
+    _asm push first
+    _asm mov edx, 0x41ac40
+    _asm call edx
+    _asm mov g_hookCollisionResult, al
+    _asm pop edx
+    _asm pop edx
+    if (((float*)second)[0] > g_hookCollisionBoundHigh || ((float*)second)[0] < -3000.0f ||
+        ((float*)second)[1] > g_hookCollisionBoundHigh || ((float*)second)[1] < -3000.0f)
+    {
+        if (g_pNetGame && !g_hookCollisionResult && ((CNetGame*)g_pNetGame)->pools->objects->TestCollisionShapes(&g_hookCollisionFirst, &g_hookCollisionSecond))
+            g_hookCollisionResult = 1;
+        if (g_debugScriptObjects && !g_hookCollisionResult && g_debugScriptObjects->TestCollisionShapes(&g_hookCollisionFirst, &g_hookCollisionSecond))
+            g_hookCollisionResult = 1;
+        if (g_pNetGame && !((CNetGame*)g_pNetGame)->disableVehicleCollisions && !g_hookCollisionResult &&
+            ((CNetGame*)g_pNetGame)->pools->vehicles->TestCollisionShapes(&g_hookCollisionFirst, &g_hookCollisionSecond))
+            g_hookCollisionResult = 1;
+    }
+    return g_hookCollisionResult;
 }
 
 // 0x000a5eb0

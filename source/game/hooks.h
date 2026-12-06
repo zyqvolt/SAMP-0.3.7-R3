@@ -196,7 +196,8 @@ void GameHookResolvePedPlayerContext();
 // R5 address to verify
 void GameHookGuardNullVehicleArgument();
 // 0x000a5950
-void GameHookTestMultiplayerCollisionShapes();
+struct GameEntityCollisionShape;
+BYTE __cdecl GameHookTestMultiplayerCollisionShapes(GameEntityCollisionShape* first, GameEntityCollisionShape* second);
 // R5 address to verify
 void GameHookFilterCollisionTest();
 // R5 address to verify
@@ -286,9 +287,7 @@ extern DWORD g_hookCapturedObject;
 
 // Additional raw hook entries: address-only declarations, not C++ call interfaces.
 // 0x000ecaec
-extern const char g_hookPedSayFormat[];
 // 0x000ecb0c
-extern const char g_hookGamepadAimFormat[];
 // R5 address to verify
 extern DWORD g_hookPedAnimationRequestContinue;
 // R5 address to verify
@@ -334,7 +333,7 @@ extern CVector g_hookAimRayOrigin;
 // R5 address to verify
 extern DWORD g_hookCameraTargetOriginX;
 // R5 address to verify
-extern DWORD g_hookSpeechProbability;
+extern float g_hookSpeechProbability;
 // R5 address to verify
 extern DWORD g_hookDoorAnimationCaller;
 // R5 address to verify
@@ -631,7 +630,6 @@ extern DWORD g_gameLocalPedMatrix;
 // R5 address to verify
 extern DWORD g_gameVehicleMatrix;
 // 0x000ed4d8
-extern const float g_gameStreamingDistanceSquared;
 // 0x000b4360
 // R5 address to verify
 BOOL __stdcall GameIsTrainVehicle(void* vehicle);
@@ -695,7 +693,6 @@ extern BYTE g_hookCollisionResult;
 // R5 address to verify
 extern const float g_hookCollisionBoundHigh;
 // R5 address to verify
-extern const float g_hookCollisionBoundLow;
 
 // R5 address to verify
 extern DWORD g_hookContactThis;

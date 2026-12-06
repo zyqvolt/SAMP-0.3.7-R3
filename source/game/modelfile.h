@@ -154,6 +154,55 @@ inline DWORD CModelFileStream::ReadDword()
     return value;
 }
 
+// R5 address to verify
+inline CModelFileStream::CModelFileStream(BYTE* buffer, DWORD size)
+{
+    data = buffer;
+    length = size;
+    position = 0;
+    ended = 0;
+    owned = 0;
+    compressed = 0;
+    scratchLength = 0;
+    scratch = 0;
+}
+
+// R5 address to verify
+inline float CModelFileStream::ReadFloat()
+{
+    float value = 0;
+    Read(&value, 4);
+    return value;
+}
+
+// 0x000b3aa0
+inline BYTE CModelFileStream::ReadByte()
+{
+    BYTE value = 0;
+    Read(&value, 1);
+    return value;
+}
+
+// 0x000b3ac0
+inline DWORD CModelFileStream::Skip(DWORD count)
+{
+    DWORD next = position + count;
+    if (next < length)
+    {
+        position = next;
+        return next;
+    }
+    position = length;
+    ended = 1;
+    return length;
+}
+
+// R5 address to verify
+inline BYTE CModelFileStream::HasEnded()
+{
+    return ended;
+}
+
 inline CModelFileStream::~CModelFileStream()
 {
     if (owned && data)
@@ -225,30 +274,6 @@ struct CTxdFile
     // 0x000bc740
     DWORD LoadFile(const char* filename);
 };
-
-inline CTxdFile::CTxdFile()
-{
-    error = 0;
-    fileLength = 0;
-    root = 0;
-    structure = 0;
-    textureCount = 0;
-    parsedCount = 0;
-}
-
-inline CTxdFile::~CTxdFile()
-{
-    if (structure)
-    {
-        delete structure;
-        structure = 0;
-    }
-    if (root)
-    {
-        delete root;
-        root = 0;
-    }
-}
 struct CModelGeometry;
 struct CModelGeometryArray
 {
@@ -735,6 +760,30 @@ inline CDffFile::~CDffFile()
             delete geometries.items[i];
     // Native explicit clear precedes the geometry-array member destructor.
     geometries.Resize(0);
+}
+
+inline CTxdFile::CTxdFile()
+{
+    error = 0;
+    fileLength = 0;
+    root = 0;
+    structure = 0;
+    textureCount = 0;
+    parsedCount = 0;
+}
+
+inline CTxdFile::~CTxdFile()
+{
+    if (structure)
+    {
+        delete structure;
+        structure = 0;
+    }
+    if (root)
+    {
+        delete root;
+        root = 0;
+    }
 }
 // Collision conversion records; coordinates are signed fixed-point /128.
 struct ModelCollisionVertex

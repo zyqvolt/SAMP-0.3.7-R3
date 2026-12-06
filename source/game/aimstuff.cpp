@@ -7,8 +7,9 @@
 #include <d3dx9.h>
 
 #include <string.h>
-// 0x000ec304
-extern const float g_aimCameraZoomRange = 35.0f;
+// 0x000ec304 (pooled float literal 35.0f)
+#pragma comment(linker, "/alternatename:?g_aimCameraZoomRange@@3MB=__real@420c0000")
+extern const float g_aimCameraZoomRange;
 // 0x001039c8
 CameraAim* g_aimInternal = (CameraAim*)0xb6f32c;
 // 0x001039cc
@@ -68,7 +69,7 @@ float __stdcall AimStuff::GetAspectRatio()
 // 0x0009c830
 float __stdcall AimStuff::GetCameraExtZoom()
 {
-    return (*g_aimInternalZoom - g_aimCameraZoomRange) / g_aimCameraZoomRange;
+    return (*g_aimInternalZoom - 35.0f) / 35.0f;
 }
 
 // 0x0009c850

@@ -222,7 +222,7 @@ sqrtf
 ??$Read@J@BitStream@RakNet@@QAE_NAAJ@Z
 ??$Read@E@BitStream@RakNet@@QAE_NAAE@Z
 ??$Read@K@BitStream@RakNet@@QAE_NAAK@Z
-?ReadQuaternion@NativeSyncBitStream@@QAE_NAAM000@Z
+??$ReadQuaternion@M@NativeSyncBitStream@@QAE_NAAM000@Z
 ??$Read@H@BitStream@RakNet@@QAE_NAAH@Z
 ??$Read@F@BitStream@RakNet@@QAE_NAAF@Z
 ??$_Allocate@D@std@@YAPADIPAD@Z
@@ -5143,7 +5143,7 @@ DXTraceA@20
 ?GameHookProcessShotLineOfSight@@YAXXZ
 ?GameHookProcessShotLineOfSightSimple@@YAXXZ
 ?GameHookAdjustShotRayPoint@@YAXXZ
-?GameHookTestMultiplayerCollisionShapes@@YAXXZ
+?GameHookTestMultiplayerCollisionShapes@@YAEPAUGameEntityCollisionShape@@0@Z
 ?GameHookFilterCollisionTest@@YAXXZ
 ?GameHookFilterCameraIgnoredObject@@YAXXZ
 ?GameHookFilterAutomobileCollision@@YAXXZ
@@ -5732,7 +5732,7 @@ DXTraceA@20
 ?GameCreateCollisionModel@@YAPAXXZ
 ?GameLoadCollisionData@@YAHPBXKPAX@Z
 ??_GCModelFileStream@@QAEPAXI@Z
-?GameBuildAimUpVector@@YGXPBUCVector@@PAU1@@Z
+?GameBuildAimUpVector@@YGPAUCVector@@PBU1@PAU1@@Z
 ?GameIsVehicleInStreamingArea@@YGHPAX@Z
 ?GameQuaternionFromVectorsHalf@@YAXPAUGameQuaternion@@PBUCVector@@1@Z
 ?GameQuaternionToMatrixComponents@@YAXPBUGameQuaternion@@PAVCMatrix@@@Z

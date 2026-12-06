@@ -258,8 +258,6 @@ BYTE GameProcessLineOfSightRaw(const CVector* origin, const CVector* target, voi
 // Shared original constants; definitions already maintained by chatbubble/object.
 // 0x000e9c90
 extern const float g_chatBubbleHeightLift;
-// 0x000ec550
-extern const float g_objectDegreesToRadians;
 // 0x000ec554
 // Original owner/name unknown; ECX unused, two cdecl stack arguments.
 // 0x0009fa70
