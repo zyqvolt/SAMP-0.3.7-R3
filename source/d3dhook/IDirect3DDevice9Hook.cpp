@@ -990,19 +990,32 @@ void ClientDrawLabels()
     CPlayerPool* players = *(CPlayerPool**)(pools + 4);
     g_pGame->GetPlayerPed()->GetMatrix(&g_nametagLocalMatrix);
     int highest = *(int*)((BYTE*)players + 0x2f3a);
-    for (int counter = 0; counter <= highest; counter++)
+    int counter = 0;
+    while (counter <= highest)
     {
         if ((WORD)counter >= 1004 || *(DWORD*)((BYTE*)players + 0x2a + (WORD)counter * 4) != 1)
+        {
+            counter++;
             continue;
+        }
         CRemotePlayer* remote = players->GetPlayer((WORD)counter);
         if (!remote)
+        {
+            counter++;
             continue;
+        }
         BYTE* remoteState = (BYTE*)remote;
         CPed* ped = *(CPed**)(remoteState + 0x1dd);
         if (!ped || !remoteState[0x10a] || !*(DWORD*)(remoteState + 4))
+        {
+            counter++;
             continue;
+        }
         if (!(ped->GetDistanceToCamera() <= ((CNetGame*)g_pNetGame)->settings->nameTagDrawDistance))
+        {
+            counter++;
             continue;
+        }
         if (remoteState[0x10a] == 0x13 && *(CVehicle**)(remoteState + 0x1e1) && (*(CVehicle**)(remoteState + 0x1e1))->IsRC())
         {
             (*(CVehicle**)(remoteState + 0x1e1))->GetMatrix(&g_nametagVehicleMatrix);
@@ -1011,7 +1024,10 @@ void ClientDrawLabels()
         else
         {
             if (!ped->DoesExist())
+            {
+                counter++;
                 continue;
+            }
             memset(&g_nametagBone, 0, 12);
             ped->GetBonePosition(8, &g_nametagBone);
         }
@@ -1022,12 +1038,19 @@ void ClientDrawLabels()
             visible = Scripting::ProcessCommand(&g_nametagLineOfSightCommand, g_nametagDrawPosition.x, g_nametagDrawPosition.y, g_nametagDrawPosition.z, aim->source.x,
                                                 aim->source.y, aim->source.z, 1, 0, 0, 1, 0);
         if (((CNetGame*)g_pNetGame)->settings->nameTagLineOfSight && !visible)
+        {
+            counter++;
             continue;
+        }
         sprintf(g_nametagName, g_nametagNameFormat, players->GetName((WORD)counter), counter);
         if (*(DWORD*)(remoteState + 0x10c))
+        {
+            counter++;
             continue;
+        }
         g_devicePlayerTags->DrawLabel(&g_nametagDrawPosition, g_nametagName, remote->GetColorAsARGB(), ped->GetDistanceToCamera(),
                                       ((CNetGame*)g_pNetGame)->showNameTagStatus, remote->GetStatus());
+        counter++;
     }
     g_devicePlayerTags->EndLabel();
 }
@@ -1186,9 +1209,10 @@ HRESULT __stdcall IDirect3DDevice9Hook::Present(CONST RECT* source, CONST RECT* 
                 {
                     if (*(WORD*)marker == 0x1203)
                     {
-                        int off = -0x1d;
-                        x = *(float*)(marker + off);
-                        y = *(float*)(marker + off + 4);
+                        x = *(float*)(marker - 0x1d);
+                        y = *(float*)(marker - 0x19);
+                        if (*(WORD*)marker != 0x1203)
+                            x = 0.0f;
                     }
                 }
                 RakNet::BitStream stream;

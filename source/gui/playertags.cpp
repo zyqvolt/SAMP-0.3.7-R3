@@ -267,11 +267,12 @@ void CPlayerTags::DrawLabel(const CVector* position, const char* text, DWORD col
     D3DXVec3Project(&projected, (D3DXVECTOR3*)&point, &viewport, (D3DXMATRIX*)&g_deviceProjectionMatrix, (D3DXMATRIX*)&g_deviceViewMatrix, &identity);
     if (projected.z > 1.0f)
         return;
-    RECT badge;
     RECT rect;
-    badge.left = rect.left = rect.right = (int)projected.x;
-    badge.top = rect.top = badge.bottom = rect.bottom = (int)projected.y;
-    badge.right = rect.right;
+    RECT badge;
+    rect.left = badge.left = (int)projected.x;
+    rect.top = badge.top = (int)projected.y;
+    rect.right = badge.right = (int)projected.x;
+    rect.bottom = badge.bottom = (int)projected.y;
     FontSize size = g_deviceFonts->GetLittleTextScreenSize(text, 0);
     rect.left -= size.cx / 2;
     rect.right += size.cx / 2;
@@ -289,24 +290,25 @@ void CPlayerTags::DrawLabel(const CVector* position, const char* text, DWORD col
     }
     ID3DXFont* front = *(ID3DXFont**)(window->nativeState + 0x14f);
     ID3DXFont* back = *(ID3DXFont**)(window->nativeState + 0x153);
-    if (!front || !back)
-        return;
-    RECT bounds;
-    bounds.left = 0;
-    bounds.top = 0;
-    bounds.right = 0;
-    bounds.bottom = 0;
-    back->DrawTextA(0, "C", 1, &bounds, 0x505, 0);
-    badge.top += (bounds.bottom - bounds.top) / 2 + 17;
-    badge.bottom = badge.top + 2;
-    badge.left += -22 - (bounds.right - bounds.left) / 2;
-    badge.right = badge.left + 1;
-    if (status == 2)
+    if (front && back)
     {
-        back->DrawTextA(0, g_playerTagStatusBack, 1, &badge, 0x105, 0xff000000);
-        badge.top -= 2;
-        badge.left -= 1;
-        front->DrawTextA(0, g_playerTagStatusFront, 1, &badge, 0x105, 0xffe3e1e3);
+        RECT bounds;
+        bounds.left = 0;
+        bounds.top = 0;
+        bounds.right = 0;
+        bounds.bottom = 0;
+        back->DrawTextA(0, "C", 1, &bounds, 0x505, 0);
+        badge.top += (bounds.bottom - bounds.top) / 2 + 17;
+        badge.bottom = badge.top + 2;
+        badge.left += -22 - (bounds.right - bounds.left) / 2;
+        badge.right = badge.left + 1;
+        if (status == 2)
+        {
+            back->DrawTextA(0, g_playerTagStatusBack, 1, &badge, 0x105, 0xff000000);
+            badge.top -= 2;
+            badge.left -= 1;
+            front->DrawTextA(0, g_playerTagStatusFront, 1, &badge, 0x105, 0xffe3e1e3);
+        }
     }
 }
 

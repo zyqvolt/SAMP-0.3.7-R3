@@ -207,8 +207,10 @@ void CScoreboard::Draw()
     g_deviceFonts->DrawLittleText(0, counter, players, 0x120, 0xffbebebe, TRUE);
 
     RECT column;
-    column.left = (int)(scale * 10.0f + x);
-    column.right = (int)(scale * 56.0f + x);
+    float fLeft = scale * 10.0f;
+    column.left = (int)(fLeft + x);
+    float fRight = scale * 56.0f;
+    column.right = (int)(fRight + x);
     int header = (int)headerHeight;
     int lineTop = header - g_deviceFonts->m_nLittleFontHeight - 3;
     column.top = (int)(lineTop + y);
