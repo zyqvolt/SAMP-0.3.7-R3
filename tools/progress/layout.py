@@ -52,11 +52,13 @@ for s in O.sections:
     print(f"  {name:7s} identical at same RVA: {e}/{n} ({100*e/max(n,1):.2f}%)")
 fe = sum(1 for x, y in zip(od, bd) if x == y)
 print(f"whole file identical bytes: {fe}/{len(od)} ({100*fe/len(od):.2f}%)   (sizes {len(od)} / {len(bd)})")
+if od == bd: print("FILE IS BYTE-IDENTICAL TO R5")
 print(f"report: code.linked {linked_bytes} bytes (fully identical functions), data {data_done}/{data_total} bytes identical at R5's RVA")
 if report:
     import json
     j = json.load(open(report))
-    j["code"]["linked"] = linked_bytes
+    # A byte-identical file links every code byte (per-function pairing can still match identical stubs to the wrong twin).
+    j["code"]["linked"] = j["code"]["total"] if od == bd else linked_bytes
     j["data"] = {"total": data_total, "done": data_done}
     for a in j.get("areas", []):
         if a["name"] in linked_area: a.setdefault("code", {})["linked"] = linked_area[a["name"]]
