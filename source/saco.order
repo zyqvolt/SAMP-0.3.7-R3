@@ -1487,7 +1487,7 @@ atan2f
 ?OnDirectSocketSend@PluginInterface@@UAEXPBDIUPlayerID@@@Z
 ?OnDirectSocketReceive@PluginInterface@@UAEXPBDIUPlayerID@@@Z
 ?OnInternalPacket@PluginInterface@@UAEXPAUInternalPacket@@IUPlayerID@@I_N@Z
-?ClientGetDataDirectory@@YAPBDXZ
+?Instance@SocketLayer@@SAPAV1@XZ
 ?GetNumberOfBytesUsed@BitStream@RakNet@@QBEHXZ
 ?GetReadOffset@BitStream@RakNet@@QBEHXZ
 ??1RakClientInterface@@UAE@XZ
@@ -5092,7 +5092,7 @@ DXTraceA@20
 ?GameHookCaptureRandomResult@@YAXXZ
 ?GameHookGuardPhysicalProcessCollision@@YAXXZ
 ?GameHookTemporarilyBypassRenderInit@@YAXXZ
-?Instance@SocketLayer@@SAPAV1@XZ
+?GameHookGetPreviewPedBuffer@@YAXXZ
 ?GameSetEightByteName@@YAXPBD@Z
 ?GameCopyEightByteName@@YA_NPAX@Z
 ?GameHookAddPedAnimation@@YAXXZ

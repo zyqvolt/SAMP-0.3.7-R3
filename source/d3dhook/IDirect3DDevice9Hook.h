@@ -11,8 +11,6 @@ class IDirect3DDevice9Hook : public IDirect3DDevice9
 {
 public:
     // R5 address to verify
-    IDirect3DDevice9Hook() {}
-    // R5 address to verify
     HRESULT __stdcall QueryInterface(REFIID riid, void** ppvObj);
     // R5 address to verify
     ULONG __stdcall AddRef();

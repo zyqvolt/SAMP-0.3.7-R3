@@ -1053,9 +1053,6 @@
 			RelativePath="..\build\intermediate\Release\lzma\LzmaEnc.obj">
 		</File>
 			<File
-				RelativePath="postmain_ob2.cpp">
-			</File>
-			<File
 				RelativePath="postmain_ob1.cpp">
 				<FileConfiguration
 					Name="Release|Win32">

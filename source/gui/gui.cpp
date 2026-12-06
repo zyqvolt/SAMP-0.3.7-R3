@@ -39,6 +39,116 @@ STATIC_ASSERT(sizeof(CDXUTDialog) == 0x1ea);
 // 0x0014ff50
 // R5 address to verify
 
+// Constructor-only opaque storage is intentional: the full UI interfaces remain open.
+STATIC_ASSERT(sizeof(CDeathWindow) == 0x157);
+STATIC_ASSERT(sizeof(CScoreboard) == 0x44);
+STATIC_ASSERT(sizeof(CDialog) == 0x29d);
+STATIC_ASSERT(sizeof(CRenderPanel) == 0x28);
+STATIC_ASSERT(sizeof(CDownloadWindow) == 0x260);
+STATIC_ASSERT(sizeof(CNetStats) == 0x18);
+STATIC_ASSERT(sizeof(CSrvNetStats) == 0x18);
+STATIC_ASSERT(sizeof(CHelpDialog) == 0x4);
+STATIC_ASSERT(sizeof(CChatBubble) == 0x44a20);
+
+// Allocation extent and packed manager layout observed in the original constructor.
+STATIC_ASSERT(sizeof(CDXUTDialogResourceManager) == 36);
+
+// 0x000a0440
+void GameReleaseRenderResource()
+{
+    IUnknown* resource = *(IUnknown**)0xc8cfa4;
+    g_gameLastReleasedResource = resource;
+    if (resource)
+    {
+        resource->Release();
+        *(IUnknown**)0xc8cfa4 = 0;
+    }
+}
+
+// 0x0009e490
+void GameDebugDraw()
+{
+    DWORD stage = g_gameDebugStage;
+    if (stage && stage == 10)
+        GameDrawDebugEntities();
+}
+
+// R5 address to verify
+void GameReacquireInputDevice()
+{
+    // GTA SA virtual addresses: DirectInput device slot and main HWND.
+    g_gameLastReleasedResource = *(IUnknown**)0xc8cfa4;
+    g_gameInputCooperativeWindow = *(HWND*)0xc97c1c;
+    if (g_gameLastReleasedResource && g_gameInputCooperativeWindow)
+    {
+        // Native COM slots20/34/1C: Unacquire, SetCooperativeLevel, Acquire.
+        IUnknown* device = g_gameLastReleasedResource;
+        ((HRESULT(WINAPI*)(IUnknown*))(*(DWORD**)device)[8])(device);
+        device = g_gameLastReleasedResource;
+        ((HRESULT(WINAPI*)(IUnknown*, HWND, DWORD))(*(DWORD**)device)[13])(device, g_gameInputCooperativeWindow, 6);
+        device = g_gameLastReleasedResource;
+        ((HRESULT(WINAPI*)(IUnknown*))(*(DWORD**)device)[7])(device);
+    }
+}
+
+
+// 0x000c5290
+int FontGetHeight()
+{
+    int height;
+    if ((*(int*)0x00c17044) < 1024)
+        height = 14;
+    else if ((*(int*)0x00c17044) < 1400)
+        height = 16;
+    else if ((*(int*)0x00c17044) < 1600)
+        height = 18;
+    else
+        height = 20;
+    return height + g_pConfig->GetIntValue("fontsize") * 2;
+}
+
+// 0x000c52e0
+int FontGetDeathWindowHeight()
+{
+    int base = 14;
+    if ((*(int*)0x00c17044) < 1024)
+        base = 12;
+    int adjusted = (int)((DWORD)base + (DWORD)g_pConfig->GetIntValue("fontsize") * 2);
+    return adjusted < base ? base : adjusted;
+}
+
+// R5 address to verify
+int FontGetDialogHeight()
+{
+    return g_pConfig->GetIntValue("fontsize") * 2 + 20;
+}
+
+// 0x000c5340
+int FontGetWeight()
+{
+    int weight = g_pConfig->GetIntValue("fontweight");
+    if (weight == 0)
+        return 700;
+    return weight == 1 ? 400 : 700;
+}
+
+// 0x000c5370
+const char* FontGetFace()
+{
+    static char szDefaultFace[] = "Arial";
+    if (g_pConfig && g_pConfig->GetStringValue("fontface"))
+        return g_pConfig->GetStringValue("fontface");
+    return szDefaultFace;
+}
+
+// 0x000c53a0
+void ClientInitializeDialogResources()
+{
+    g_deviceDialogResources = new CDXUTDialogResourceManager;
+    g_deviceDialogResources->OnCreateDevice(g_gameD3DDevice);
+    g_deviceDialogResources->OnResetDevice();
+}
+
 // 0x000c5620
 void ClientInitializeGui()
 {
@@ -153,27 +263,6 @@ void ClientInitializeGui()
     }
 }
 
-// Constructor-only opaque storage is intentional: the full UI interfaces remain open.
-STATIC_ASSERT(sizeof(CDeathWindow) == 0x157);
-STATIC_ASSERT(sizeof(CScoreboard) == 0x44);
-STATIC_ASSERT(sizeof(CDialog) == 0x29d);
-STATIC_ASSERT(sizeof(CRenderPanel) == 0x28);
-STATIC_ASSERT(sizeof(CDownloadWindow) == 0x260);
-STATIC_ASSERT(sizeof(CNetStats) == 0x18);
-STATIC_ASSERT(sizeof(CSrvNetStats) == 0x18);
-STATIC_ASSERT(sizeof(CHelpDialog) == 0x4);
-STATIC_ASSERT(sizeof(CChatBubble) == 0x44a20);
-
-// Allocation extent and packed manager layout observed in the original constructor.
-STATIC_ASSERT(sizeof(CDXUTDialogResourceManager) == 36);
-// 0x000c53a0
-void ClientInitializeDialogResources()
-{
-    g_deviceDialogResources = new CDXUTDialogResourceManager;
-    g_deviceDialogResources->OnCreateDevice(g_gameD3DDevice);
-    g_deviceDialogResources->OnResetDevice();
-}
-
 // R5 address to verify
 void ClientRefreshGuiFonts()
 {
@@ -191,49 +280,6 @@ void ClientRefreshGuiFonts()
         g_guiDownloadDialog->InitFont();
     if (g_renderDownloadWindow)
         g_renderDownloadWindow->ResetFonts();
-}
-
-// 0x000c5570
-void CALLBACK ClientGuiScoreboardEvent(UINT event, int id, CDXUTControl* control, void* context)
-{
-    if (g_guiScoreboardDialog && event == 0x701 && g_deviceScoreboard)
-        g_deviceScoreboard->SendNotification();
-}
-
-// 0x000c5530
-void CALLBACK ClientGuiInputEvent(UINT event, int id, CDXUTControl* control, void* context)
-{
-    switch (id)
-    {
-        case 1:
-            if (event == 0x601 && g_pInput && !g_pInput->IsActive())
-                g_pInput->ProcessInput();
-            break;
-    }
-}
-
-// 0x000c55a0
-void CALLBACK ClientGuiSpawnEvent(UINT event, int id, CDXUTControl* control, void* context)
-{
-    // Native resolves these pointers even for events that do not dispatch a command.
-    BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-    BYTE* players = *(BYTE**)(pools + 4);
-    CLocalPlayer* local = *(CLocalPlayer**)(players + 0x26);
-    switch (id)
-    {
-        case 4:
-            if (event == 0x101)
-                local->RequestSpawn();
-            break;
-        case 5:
-            if (event == 0x101)
-                local->NextClass();
-            break;
-        case 6:
-            if (event == 0x101)
-                local->PrevClass();
-            break;
-    }
 }
 
 // 0x000c54a0
@@ -270,177 +316,52 @@ void CALLBACK ClientGuiDialogEvent(UINT event, int id, CDXUTControl* control, vo
         g_renderDialog->Close(1);
 }
 
+// 0x000c5530
+void CALLBACK ClientGuiInputEvent(UINT event, int id, CDXUTControl* control, void* context)
+{
+    switch (id)
+    {
+        case 1:
+            if (event == 0x601 && g_pInput && !g_pInput->IsActive())
+                g_pInput->ProcessInput();
+            break;
+    }
+}
+
+// 0x000c5570
+void CALLBACK ClientGuiScoreboardEvent(UINT event, int id, CDXUTControl* control, void* context)
+{
+    if (g_guiScoreboardDialog && event == 0x701 && g_deviceScoreboard)
+        g_deviceScoreboard->SendNotification();
+}
+
+// 0x000c55a0
+void CALLBACK ClientGuiSpawnEvent(UINT event, int id, CDXUTControl* control, void* context)
+{
+    // Native resolves these pointers even for events that do not dispatch a command.
+    BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
+    BYTE* players = *(BYTE**)(pools + 4);
+    CLocalPlayer* local = *(CLocalPlayer**)(players + 0x26);
+    switch (id)
+    {
+        case 4:
+            if (event == 0x101)
+                local->RequestSpawn();
+            break;
+        case 5:
+            if (event == 0x101)
+                local->NextClass();
+            break;
+        case 6:
+            if (event == 0x101)
+                local->PrevClass();
+            break;
+    }
+}
+
 // Both empty callbacks are confirmed native RET 16 bodies.
 // R5 address to verify
 void CALLBACK ClientGuiPanelEvent(UINT event, int id, CDXUTControl* control, void* context) {}
 
 // R5 address to verify
 void CALLBACK ClientGuiDownloadEvent(UINT event, int id, CDXUTControl* control, void* context) {}
-
-// 0x000c3f50
-void ClientDeviceObjectsLost()
-{
-    if (g_devicePlayerTags)
-        g_devicePlayerTags->OnLostDevice();
-    if (g_deviceFonts)
-        g_deviceFonts->OnLostDevice();
-    if (g_deviceSpawnScreen)
-        g_deviceSpawnScreen->OnLostDevice();
-    if (g_deviceLabel)
-        g_deviceLabel->OnLostDevice();
-    if (g_devicePlateManager)
-        ((CLicensePlate*)g_devicePlateManager)->OnLostDevice();
-    if (g_deviceMaterialText)
-        g_deviceMaterialText->OnLostDevice();
-    if (g_pNetGame && *(DWORD*)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc))
-        (*(CObjectPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc))->ShutdownMaterials();
-    if (g_deviceDeathWindow && *(DWORD*)(g_deviceDeathWindow + 0x137))
-        (*(ID3DXFont**)(g_deviceDeathWindow + 0x137))->OnLostDevice();
-    if (g_deviceDeathWindow && *(DWORD*)(g_deviceDeathWindow + 0x13b))
-        (*(ID3DXFont**)(g_deviceDeathWindow + 0x13b))->OnLostDevice();
-    if (g_deviceDeathWindow && *(DWORD*)(g_deviceDeathWindow + 0x13f))
-        (*(ID3DXFont**)(g_deviceDeathWindow + 0x13f))->OnLostDevice();
-    if (g_deviceDeathWindow && *(DWORD*)(g_deviceDeathWindow + 0x14f))
-        (*(ID3DXFont**)(g_deviceDeathWindow + 0x14f))->OnLostDevice();
-    if (g_deviceDeathWindow && *(DWORD*)(g_deviceDeathWindow + 0x153))
-        (*(ID3DXFont**)(g_deviceDeathWindow + 0x153))->OnLostDevice();
-    if (g_deviceDeathWindow && *(DWORD*)(g_deviceDeathWindow + 0x143))
-        (*(ID3DXSprite**)(g_deviceDeathWindow + 0x143))->OnLostDevice();
-    if (g_deviceObjectEdit && *(DWORD*)(g_deviceObjectEdit + 0x10b))
-        (*(ID3DXFont**)(g_deviceObjectEdit + 0x10b))->OnLostDevice();
-    if (g_deviceObjectEdit && *(DWORD*)(g_deviceObjectEdit + 0x10f))
-        (*(ID3DXFont**)(g_deviceObjectEdit + 0x10f))->OnLostDevice();
-    if (g_deviceObjectEdit && *(DWORD*)(g_deviceObjectEdit + 0x107))
-        (*(ID3DXLine**)(g_deviceObjectEdit + 0x107))->OnLostDevice();
-    if (g_pChat)
-        g_pChat->OnLostDevice();
-    if (g_pChat && *(DWORD*)((BYTE*)g_pChat + 0x63a6))
-        (*(ID3DXSprite**)((BYTE*)g_pChat + 0x63a6))->OnLostDevice();
-    if (g_pChat && *(DWORD*)((BYTE*)g_pChat + 0x63aa))
-        (*(ID3DXSprite**)((BYTE*)g_pChat + 0x63aa))->OnLostDevice();
-    if (g_pInput && g_pInput->m_bEnabled)
-        g_pInput->Close();
-    if (g_deviceScoreboard && *(DWORD*)g_deviceScoreboard)
-        g_deviceScoreboard->Close(true);
-    if (g_deviceDialogResources)
-        g_deviceDialogResources->OnLostDevice();
-    if (g_deviceCursorSurface)
-    {
-        g_deviceCursorSurface->Release();
-        g_deviceCursorSurface = 0;
-    }
-    g_deviceResetMarker = 0;
-    g_hookKeepBuffer = 0;
-    if (g_pNetGame)
-    {
-        BYTE* pool = *(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x0);
-        if (pool)
-        {
-            *(DWORD*)(pool + 0x17894) = 0;
-            (*(CVehiclePool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x0))->ShutdownLicensePlates();
-        }
-        if (g_pNetGame && *(DWORD*)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x1c))
-            (*(CTextDrawPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x1c))->OnLostDevice();
-    }
-}
-
-// 0x000c41b0
-void ClientDeviceObjectsReset()
-{
-    SetCursor(0);
-    if (g_deviceDialogResources)
-        g_deviceDialogResources->OnResetDevice();
-    if (g_devicePlayerTags)
-        g_devicePlayerTags->OnResetDevice();
-    if (g_deviceFonts)
-        g_deviceFonts->OnResetDevice();
-    if (g_deviceSpawnScreen)
-        g_deviceSpawnScreen->OnResetDevice();
-    if (g_deviceLabel)
-        g_deviceLabel->OnResetDevice();
-    if (g_devicePlateManager)
-        ((CLicensePlate*)g_devicePlateManager)->OnResetDevice();
-    if (g_deviceMaterialText)
-        g_deviceMaterialText->OnResetDevice();
-    if (g_deviceDeathWindow && *(DWORD*)(g_deviceDeathWindow + 0x137))
-        (*(ID3DXFont**)(g_deviceDeathWindow + 0x137))->OnResetDevice();
-    if (g_deviceDeathWindow && *(DWORD*)(g_deviceDeathWindow + 0x13b))
-        (*(ID3DXFont**)(g_deviceDeathWindow + 0x13b))->OnResetDevice();
-    if (g_deviceDeathWindow && *(DWORD*)(g_deviceDeathWindow + 0x13f))
-        (*(ID3DXFont**)(g_deviceDeathWindow + 0x13f))->OnResetDevice();
-    if (g_deviceDeathWindow && *(DWORD*)(g_deviceDeathWindow + 0x14f))
-        (*(ID3DXFont**)(g_deviceDeathWindow + 0x14f))->OnResetDevice();
-    if (g_deviceDeathWindow && *(DWORD*)(g_deviceDeathWindow + 0x153))
-        (*(ID3DXFont**)(g_deviceDeathWindow + 0x153))->OnResetDevice();
-    if (g_deviceDeathWindow && *(DWORD*)(g_deviceDeathWindow + 0x143))
-        (*(ID3DXSprite**)(g_deviceDeathWindow + 0x143))->OnResetDevice();
-    if (g_deviceObjectEdit && *(DWORD*)(g_deviceObjectEdit + 0x10b))
-        (*(ID3DXFont**)(g_deviceObjectEdit + 0x10b))->OnResetDevice();
-    if (g_deviceObjectEdit && *(DWORD*)(g_deviceObjectEdit + 0x10f))
-        (*(ID3DXFont**)(g_deviceObjectEdit + 0x10f))->OnResetDevice();
-    if (g_deviceObjectEdit && *(DWORD*)(g_deviceObjectEdit + 0x107))
-        (*(ID3DXLine**)(g_deviceObjectEdit + 0x107))->OnResetDevice();
-    if (g_pChat)
-        g_pChat->OnResetDevice();
-    if (g_pChat && *(DWORD*)((BYTE*)g_pChat + 0x63a6))
-        (*(ID3DXSprite**)((BYTE*)g_pChat + 0x63a6))->OnResetDevice();
-    if (g_pChat && *(DWORD*)((BYTE*)g_pChat + 0x63aa))
-        (*(ID3DXSprite**)((BYTE*)g_pChat + 0x63aa))->OnResetDevice();
-    g_gameD3DDevice->CreateOffscreenPlainSurface(32, 32, D3DFMT_A8R8G8B8, D3DPOOL_SYSTEMMEM, &g_deviceCursorSurface, 0);
-    D3DXLoadSurfaceFromFileA(g_deviceCursorSurface, 0, 0, "mouse.png", 0, D3DX_FILTER_NONE, 0, 0);
-    if (g_deviceCursorSurface)
-        g_gameD3DDevice->SetCursorProperties(0, 0, g_deviceCursorSurface);
-    if (g_deviceScoreboard)
-        g_deviceScoreboard->Recalc();
-    if (!g_pGame->IsMenuVisible())
-    {
-        g_pGame->SetCursorMode(2, FALSE);
-        g_pGame->SetCursorMode(0, TRUE);
-        g_pGame->ProcessInputEnabling();
-    }
-    g_hookKeepBuffer = 1;
-    if (g_pNetGame)
-    {
-        BYTE* pool = *(BYTE**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x0);
-        if (pool)
-            *(DWORD*)(pool + 0x17894) = 1;
-    }
-}
-
-// 0x000a0440
-void GameReleaseRenderResource()
-{
-    IUnknown* resource = *(IUnknown**)0xc8cfa4;
-    g_gameLastReleasedResource = resource;
-    if (resource)
-    {
-        resource->Release();
-        *(IUnknown**)0xc8cfa4 = 0;
-    }
-}
-
-// 0x0009e490
-void GameDebugDraw()
-{
-    DWORD stage = g_gameDebugStage;
-    if (stage && stage == 10)
-        GameDrawDebugEntities();
-}
-
-// R5 address to verify
-void GameReacquireInputDevice()
-{
-    // GTA SA virtual addresses: DirectInput device slot and main HWND.
-    g_gameLastReleasedResource = *(IUnknown**)0xc8cfa4;
-    g_gameInputCooperativeWindow = *(HWND*)0xc97c1c;
-    if (g_gameLastReleasedResource && g_gameInputCooperativeWindow)
-    {
-        // Native COM slots20/34/1C: Unacquire, SetCooperativeLevel, Acquire.
-        IUnknown* device = g_gameLastReleasedResource;
-        ((HRESULT(WINAPI*)(IUnknown*))(*(DWORD**)device)[8])(device);
-        device = g_gameLastReleasedResource;
-        ((HRESULT(WINAPI*)(IUnknown*, HWND, DWORD))(*(DWORD**)device)[13])(device, g_gameInputCooperativeWindow, 6);
-        device = g_gameLastReleasedResource;
-        ((HRESULT(WINAPI*)(IUnknown*))(*(DWORD**)device)[7])(device);
-    }
-}

@@ -1589,6 +1589,17 @@ __declspec(naked) void GameHookOverrideFogDuringRender()
     // clang-format on
 }
 
+// 0x000a4160
+__declspec(naked) void GameHookGetPreviewPedBuffer()
+{
+    // clang-format off
+    __asm {
+        mov eax,offset g_gamePreviewPed
+        ret
+    }
+    // clang-format on
+}
+
 // R5 address to verify
 __declspec(naked) void GameHookAddPedAnimation()
 {

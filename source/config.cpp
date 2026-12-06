@@ -336,8 +336,3 @@ BOOL CConfig::Load()
 }
 
 // Native parsers have no destination bound; missing opening quotes also have
-// R5 address to verify
-const char* ClientGetDataDirectory()
-{
-    return g_clientDataDirectory;
-}
