@@ -529,23 +529,25 @@ q_vectors_normalize:
 void GameQuaternionComponentsToMatrix(float w, float x, float y, float z, float* m00, float* m01, float* m02, float* m10, float* m11, float* m12, float* m20, float* m21,
                                       float* m22)
 {
-    float ww = w * w, xx = x * x, yy = y * y, zz = z * z;
-    *m00 = ((xx - yy) - zz) + ww;
-    float diagonal11 = ((yy - xx) - zz) + ww;
-    *m11 = diagonal11;
-    float diagonal22 = (zz - (xx + yy)) + ww;
-    *m22 = diagonal22;
-    float xy = x * y, wz = w * z;
-    *m10 = 2.0f * (wz + xy);
-    float offDiagonal01 = 2.0f * (xy - wz);
-    *m01 = offDiagonal01;
-    float xz = x * z, wy = w * y;
-    *m20 = 2.0f * (xz - wy);
-    *m02 = 2.0f * (wy + xz);
-    float yz = y * z, wx = w * x;
-    *m21 = 2.0f * (wx + yz);
-    float offDiagonal12 = 2.0f * (yz - wx);
-    *m12 = offDiagonal12;
+    float sqw = w * w;
+    float sqx = x * x;
+    float sqy = y * y;
+    float sqz = z * z;
+    *m00 = (float)(sqx - sqy - sqz + sqw);
+    *m11 = (float)(-sqx + sqy - sqz + sqw);
+    *m22 = (float)(-sqx - sqy + sqz + sqw);
+    float tmp1 = x * y;
+    float tmp2 = z * w;
+    *m10 = (float)(2.0f * (tmp1 + tmp2));
+    *m01 = (float)(2.0f * (tmp1 - tmp2));
+    tmp1 = x * z;
+    tmp2 = y * w;
+    *m20 = 2.0f * (tmp1 - tmp2);
+    *m02 = 2.0f * (tmp1 + tmp2);
+    tmp1 = y * z;
+    tmp2 = x * w;
+    *m21 = 2.0f * (tmp1 + tmp2);
+    *m12 = 2.0f * (tmp1 - tmp2);
 }
 
 // Half cross-product and half(1+dot), then normalization; no opposite fallback.
