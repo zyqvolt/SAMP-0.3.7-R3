@@ -78,6 +78,8 @@ public:
     void SetLandingGearState(int state);
     // 0x000b7630
     BOOL GetLandingGearState();
+    // 0x000b7690
+    BOOL GetUnusedGearFlag();
     // 0x000b7940
     void SetTires(BYTE tires);
     // 0x000b7a30

@@ -3062,6 +3062,12 @@ BOOL CPed::HasAimTarget()
     return FALSE;
 }
 
+// 0x000ace30
+BOOL CPed::HasUnusedAimFlag()
+{
+    return FALSE;
+}
+
 // 0x000ace50
 void CPed::SetSecondaryPoseState(DWORD state)
 {

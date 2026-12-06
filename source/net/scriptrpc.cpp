@@ -2178,6 +2178,12 @@ void ScrDisableVehicleCollisions(RPCParameters* parameters)
         ((CNetGame*)g_pNetGame)->disableVehicleCollisions = (BYTE)disabled;
 }
 
+// 0x00017e40
+void ScrUnusedRpc17e40(RPCParameters* parameters)
+{
+    (void)parameters;
+}
+
 // 0x0001acd0
 void ScrSetGravity(RPCParameters* parameters)
 {

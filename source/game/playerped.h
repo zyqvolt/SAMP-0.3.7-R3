@@ -121,6 +121,8 @@ public:
     // Raw backend +500 or wrapper +2e6 gate; existing field names retained.
     // R5 address to verify
     BOOL HasAimTarget();
+    // 0x000ace30
+    BOOL HasUnusedAimFlag();
     // 0x000ace50
     void SetSecondaryPoseState(DWORD state);
     // 0x000ace90

@@ -1981,6 +1981,11 @@ void __stdcall GameWorldRemove(void* entity)
     // clang-format on
 }
 
+// 0x000b3b60
+void GameUnusedUtilStub()
+{
+}
+
 // 0x000b3c30
 void* __stdcall GamePoolObjectGetAt(int handle)
 {
@@ -2550,6 +2555,12 @@ void* GameRwGetGeometrySkin(void* geometry)
     }
     // clang-format on
     return result;
+}
+
+// 0x000b2190
+int GameRwUnusedReturnZero()
+{
+    return 0;
 }
 
 // GTA SA virtual addresses: backend74BDD0/+50; initialization flag C97B20.

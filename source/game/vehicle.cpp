@@ -761,6 +761,12 @@ BOOL CVehicle::GetLandingGearState()
     return TRUE;
 }
 
+// 0x000b7690
+BOOL CVehicle::GetUnusedGearFlag()
+{
+    return FALSE;
+}
+
 // 0x000b7940
 void CVehicle::SetTires(BYTE tires)
 {
