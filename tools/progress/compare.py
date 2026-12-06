@@ -318,13 +318,47 @@ for obj, ks in by_obj.items():
         if k in used_k or c in used_c or sim < (0.2 if hits else 0.5): continue
         used_k.add(k); used_c.add(c); guess[k] = (O + c, ends[c] - c, sim)
 
+# ---- deferred 5-byte E9 jmp stubs, by jmp target first: a stub whose target is already matched goes to a
+# free original E9 stub (at a function start, any alignment) that jumps to that target's original address. Masked bytes are
+# identical by construction (E9 + masked rel32); the target check makes the pairing semantic instead of
+# first-free-slot, so identical stubs no longer swap slots when code moves. Stubs sharing one target are
+# paired in address order. Repeated so that stub -> stub chains (e.g. ??_V -> ??3 -> free) resolve.
+def _stub_start(p):  # a stub begins a function: aligned, or right after int3 / ret / ret n / another jmp stub
+    return p % 16 == 0 or ocode[p - 1] in (0xCC, 0xC3) or ocode[p - 3] == 0xC2 or ocode[p - 5] == 0xE9
+o_e9 = collections.defaultdict(list)
+for p in range(5, len(ocode) - 4):
+    if ocode[p] == 0xE9 and not any(orig["mask"][p:p + 5]) and _stub_start(p) and masked(orig, p, 5) == b"\xe9\0\0\0\0":
+        o_e9[O + p + 5 + struct.unpack_from("<i", ocode, p + 1)[0]].append(p)
+def place_stubs_by_target():
+    for _ in range(4):
+        b2o = {r[4]: r[5] for r in results if r[5] is not None}
+        want = collections.defaultdict(list)
+        for k, r in enumerate(results):
+            if r[5] is not None or r[3] != 5 or r[0].startswith(("$L", "__ehhandler$")): continue
+            boff = r[4] - B
+            if masked(built, boff, 5) != b"\xe9\0\0\0\0" or any(built["mask"][boff:boff + 5]): continue
+            ot = b2o.get(r[4] + 5 + struct.unpack_from("<i", built["code"], boff + 1)[0])
+            if ot is not None: want[ot].append(k)
+        placed = 0
+        for ot, ks in want.items():
+            free = [p for p in o_e9.get(ot, ()) if not any(taken[p:p + 5])]
+            for k, p in zip(sorted(ks, key=lambda k: results[k][4]), sorted(free)):
+                r = results[k]
+                taken[p:p + 5] = b"\1" * 5
+                results[k] = (r[0], r[1], r[2], r[3], r[4], O + p)
+                guess.pop(k, None); placed += 1
+        if not placed: break
+place_stubs_by_target()
+
 # ---- a guessed counterpart whose masked bytes are identical is a match (short functions that are not
 # 16-byte aligned in the original, e.g. after unwind funclets, are skipped by the first scan)
 for k, (va_o, osize, sim) in list(guess.items()):
     r = results[k]
     c = va_o - O
+    mb = masked(built, r[4] - B, r[3])
+    if r[3] == 5 and mb == b"\xe9\0\0\0\0": continue  # jmp stubs: paired by target (below), not by guess
     if r[5] is None and r[3] >= 4 and c + r[3] <= len(ocode) and not any(taken[c:c + r[3]]) \
-            and masked(orig, c, r[3]) == masked(built, r[4] - B, r[3]):
+            and masked(orig, c, r[3]) == mb:
         taken[c:c + r[3]] = b"\1" * r[3]
         results[k] = (r[0], r[1], r[2], r[3], r[4], va_o)
         del guess[k]
@@ -357,7 +391,9 @@ for k in sorted(range(len(results)), key=lambda k: -results[k][3]):
     obj_hits[r[1]].append(c)
     guess.pop(k, None)
 
-# ---- deferred 5-byte E9 jmp stubs: place at free 16-byte-aligned original starts after >= 8 B exact copies
+place_stubs_by_target()  # again, for stubs whose targets the exact-copy passes above matched
+
+# ---- remaining deferred 5-byte E9 jmp stubs: place at free 16-byte-aligned original starts after >= 8 B exact copies
 for k, r in enumerate(results):
     if r[5] is not None or r[3] != 5 or r[0].startswith(("$L", "__ehhandler$")): continue
     mb = masked(built, r[4] - B, 5)
