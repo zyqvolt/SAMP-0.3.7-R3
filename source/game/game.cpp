@@ -23,6 +23,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#define CALL_GTA_CLEAR_MOUSE_DELTA() __asm { mov edx, 0x541bd0 } __asm { call edx }
+#define CALL_GTA_UPDATE_MOUSE() __asm { mov edx, 0x541dd0 } __asm { call edx }
 // 0x00150340
 
 // 0x0026eb40
@@ -799,54 +801,6 @@ void CGame::SetRequiredVehicleModels(BYTE* priorities)
     }
     while (++i != 80);
 }
-
-// 0x000a18a0
-void CGame::LoadAnimationsAndModels()
-{
-    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, "PARACHUTE"))
-        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, "PARACHUTE");
-    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, "BAR"))
-        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, "BAR");
-    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, "GANGS"))
-        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, "GANGS");
-    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, "PAULNMAC"))
-        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, "PAULNMAC");
-    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, "VENDING"))
-        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, "VENDING");
-    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, "FIGHT_B"))
-        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, "FIGHT_B");
-    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, "FIGHT_C"))
-        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, "FIGHT_C");
-    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, "FIGHT_D"))
-        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, "FIGHT_D");
-    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, "FIGHT_E"))
-        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, "FIGHT_E");
-    if (!Scripting::ProcessCommand(&g_gameModelAvailableCommand, 3131))
-        Scripting::ProcessCommand(&g_gameRequestModelCommand, 3131);
-    if (!Scripting::ProcessCommand(&g_gameModelAvailableCommand, 1485))
-        Scripting::ProcessCommand(&g_gameRequestModelCommand, 1485);
-    if (!Scripting::ProcessCommand(&g_gameModelAvailableCommand, 1486))
-        Scripting::ProcessCommand(&g_gameRequestModelCommand, 1486);
-    if (!Scripting::ProcessCommand(&g_gameModelAvailableCommand, 1543))
-        Scripting::ProcessCommand(&g_gameRequestModelCommand, 1543);
-    if (!Scripting::ProcessCommand(&g_gameModelAvailableCommand, 1546))
-        Scripting::ProcessCommand(&g_gameRequestModelCommand, 1546);
-    if (!Scripting::ProcessCommand(&g_gameModelAvailableCommand, 343))
-        Scripting::ProcessCommand(&g_gameRequestModelCommand, 343);
-    if (!Scripting::ProcessCommand(&g_gameModelAvailableCommand, 342))
-        Scripting::ProcessCommand(&g_gameRequestModelCommand, 342);
-    if (!Scripting::ProcessCommand(&g_gameModelAvailableCommand, 344))
-        Scripting::ProcessCommand(&g_gameRequestModelCommand, 344);
-    if (!Scripting::ProcessCommand(&g_gameModelAvailableCommand, 330))
-        Scripting::ProcessCommand(&g_gameRequestModelCommand, 330);
-}
-
-
-// GTA's mouse routines are also called directly from the cursor handlers.
-// clang-format off
-#define CALL_GTA_CLEAR_MOUSE_DELTA() __asm { mov edx, 0x541bd0 } __asm { call edx }
-#define CALL_GTA_UPDATE_MOUSE() __asm { mov edx, 0x541dd0 } __asm { call edx }
-// clang-format on
 
 // 0x000a04b0
 void GameClearMouseDelta()
@@ -1878,6 +1832,52 @@ const char* CGame::GetWeaponName(int weapon)
             return "";
     }
 }
+
+// 0x000a18a0
+void CGame::LoadAnimationsAndModels()
+{
+    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, "PARACHUTE"))
+        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, "PARACHUTE");
+    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, "BAR"))
+        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, "BAR");
+    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, "GANGS"))
+        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, "GANGS");
+    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, "PAULNMAC"))
+        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, "PAULNMAC");
+    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, "VENDING"))
+        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, "VENDING");
+    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, "FIGHT_B"))
+        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, "FIGHT_B");
+    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, "FIGHT_C"))
+        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, "FIGHT_C");
+    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, "FIGHT_D"))
+        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, "FIGHT_D");
+    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, "FIGHT_E"))
+        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, "FIGHT_E");
+    if (!Scripting::ProcessCommand(&g_gameModelAvailableCommand, 3131))
+        Scripting::ProcessCommand(&g_gameRequestModelCommand, 3131);
+    if (!Scripting::ProcessCommand(&g_gameModelAvailableCommand, 1485))
+        Scripting::ProcessCommand(&g_gameRequestModelCommand, 1485);
+    if (!Scripting::ProcessCommand(&g_gameModelAvailableCommand, 1486))
+        Scripting::ProcessCommand(&g_gameRequestModelCommand, 1486);
+    if (!Scripting::ProcessCommand(&g_gameModelAvailableCommand, 1543))
+        Scripting::ProcessCommand(&g_gameRequestModelCommand, 1543);
+    if (!Scripting::ProcessCommand(&g_gameModelAvailableCommand, 1546))
+        Scripting::ProcessCommand(&g_gameRequestModelCommand, 1546);
+    if (!Scripting::ProcessCommand(&g_gameModelAvailableCommand, 343))
+        Scripting::ProcessCommand(&g_gameRequestModelCommand, 343);
+    if (!Scripting::ProcessCommand(&g_gameModelAvailableCommand, 342))
+        Scripting::ProcessCommand(&g_gameRequestModelCommand, 342);
+    if (!Scripting::ProcessCommand(&g_gameModelAvailableCommand, 344))
+        Scripting::ProcessCommand(&g_gameRequestModelCommand, 344);
+    if (!Scripting::ProcessCommand(&g_gameModelAvailableCommand, 330))
+        Scripting::ProcessCommand(&g_gameRequestModelCommand, 330);
+}
+
+
+// GTA's mouse routines are also called directly from the cursor handlers.
+// clang-format off
+// clang-format on
 
 // 0x000a13b0
 void CGame::Restart()
