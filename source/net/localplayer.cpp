@@ -1641,59 +1641,60 @@ void CLocalPlayer::UpdateWeapons()
 }
 
 // 0x00006540
+#pragma pack(push, 1)
+struct SpectatorSyncData
+{
+    WORD leftRight;
+    WORD upDown;
+    WORD keys;
+    CVector position;
+};
+#pragma pack(pop)
+
 void CLocalPlayer::ProcessSpectating()
 {
     RakNet::BitStream stream;
     WORD leftRight, upDown;
     WORD keys = m_state.ped->GetKeys(&leftRight, &upDown);
     CMatrix matrix;
-    g_pGame->m_pCamera->GetMatrix(&matrix);
-    CNetGamePools* pools = ((CNetGame*)g_pNetGame)->pools;
-    CPlayerPool* players = pools->players;
-    CVehiclePool* vehicles = pools->vehicles;
+    CCamera* camera = g_pGame->m_pCamera;
+    camera->GetMatrix(&matrix);
+    CPlayerPool* players = ((CNetGame*)g_pNetGame)->pools->players;
+    CVehiclePool* vehicles = ((CNetGame*)g_pNetGame)->pools->vehicles;
     if (!players || !vehicles)
         return;
-    BYTE data[18];
-    *(WORD*)data = leftRight;
-    *(WORD*)(data + 2) = upDown;
-    *(WORD*)(data + 4) = keys;
-    memcpy(data + 6, &matrix.position, 12);
-    DWORD rate = GetOnFootSendRate();
-    DWORD(WINAPI * tick)() = GetTickCount;
-    if (tick() - m_state.lastSpectatorSendTick > rate)
+    SpectatorSyncData data;
+    data.position = matrix.position;
+    data.leftRight = leftRight;
+    data.upDown = upDown;
+    data.keys = keys;
+    if (GetTickCount() - m_state.lastSpectatorSendTick > GetOnFootSendRate())
     {
-        m_state.lastSpectatorSendTick = tick();
+        m_state.lastSpectatorSendTick = GetTickCount();
         BYTE packet = 212;
         stream.Write(packet);
-        stream.Write((const char*)data, 18);
+        stream.Write((const char*)&data, sizeof(data));
         ((CNetGame*)g_pNetGame)->rakClient->Send(&stream, HIGH_PRIORITY, UNRELIABLE, 1);
-        rate = GetOnFootSendRate() * 2;
-        if (tick() - m_state.lastAimSendTick > rate)
+        if (GetTickCount() - m_state.lastAimSendTick > GetOnFootSendRate() * 2)
         {
-            m_state.lastAimSendTick = tick();
+            m_state.lastAimSendTick = GetTickCount();
             SendAimData();
         }
     }
     g_pGame->EnableHUD(FALSE);
-    m_state.ped->SetHealth(100.0f);
-    CVector position = *(CVector*)(data + 6);
-    m_state.ped->Teleport(position.x, position.y, position.z + 20.0f);
-    if (m_state.spectateType == 1)
+    GetPed()->SetHealth(100.0f);
+    GetPed()->Teleport(data.position.x, data.position.y, data.position.z + 20.0f);
+    if (m_state.spectateType == 1 && !((*(WORD*)&m_state.spectateId >= 1004) ? 0 : players->connected[*(WORD*)&m_state.spectateId]))
     {
-        WORD id = *(WORD*)&m_state.spectateId;
-        if (id >= 1004 || !players->connected[id])
-        {
-            m_state.spectateType = 0;
-            m_state.spectateProcessed = 0;
-        }
+        m_state.spectateType = 0;
+        m_state.spectateProcessed = 0;
     }
     if (m_state.spectateType == 1)
     {
         WORD id = *(WORD*)&m_state.spectateId;
-        if (id < 1004 && players->connected[id])
+        if ((id >= 1004) ? 0 : players->connected[id])
         {
-            CRemotePlayer* remote = players->GetPlayer(id);
-            if (!remote->m_state.ped || !remote->m_state.playerState || players->GetPlayer(id)->m_state.playerState == 32)
+            if (!players->GetPlayer(id)->IsActive() || players->GetPlayer(id)->m_state.playerState == 32)
             {
                 m_state.spectateType = 0;
                 m_state.spectateProcessed = 0;
@@ -1704,7 +1705,7 @@ void CLocalPlayer::ProcessSpectating()
         return;
     if (!m_state.spectateType)
     {
-        m_state.ped->WarpFromVehicle(0.0f, 0.0f, 10.0f);
+        GetPed()->WarpFromVehicle(0.0f, 0.0f, 10.0f);
         g_pGame->m_pCamera->Set(50.0f, 50.0f, 50.0f, 0.0f, 0.0f, 0.0f);
         g_pGame->m_pCamera->PointAt(60.0f, 60.0f, 50.0f, 2);
         m_state.spectateProcessed = 1;
@@ -1728,7 +1729,8 @@ void CLocalPlayer::ProcessSpectating()
         CVehicle* vehicle = vehicles->Get(id);
         if (!vehicle)
             return;
-        Scripting::ProcessCommand(&g_localTrainCameraCommand, vehicle->m_nHandle, (DWORD)m_state.spectateCameraMode, 2);
+        const DWORD handle = vehicle->m_nHandle;
+        Scripting::ProcessCommand(&g_localTrainCameraCommand, handle, (DWORD)m_state.spectateCameraMode, 2);
         m_state.spectateProcessed = 1;
     }
 }

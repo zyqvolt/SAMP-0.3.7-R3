@@ -408,7 +408,7 @@ void ScrAttachObjectToPlayer(RPCParameters* parameters)
     unsigned char* rpcData = parameters->input;
     int rpcBits = parameters->numberOfBitsOfData;
     RakNet::BitStream stream((char*)rpcData, rpcBits / 8 + 1, false);
-    WORD id, player;
+    WORD player, id;
     float offsetX, offsetY, offsetZ, rotationX, rotationY, rotationZ;
     stream.Read(id);
     stream.Read(player);
@@ -427,7 +427,8 @@ void ScrAttachObjectToPlayer(RPCParameters* parameters)
         return;
     CPlayerPool* players = pools->players;
     CPed* ped;
-    if (player == players->localId)
+    const WORD localId = players->localId;
+    if (player == localId)
         ped = players->local->m_state.ped;
     else
     {
