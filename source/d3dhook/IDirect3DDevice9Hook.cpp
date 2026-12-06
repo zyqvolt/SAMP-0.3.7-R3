@@ -966,18 +966,6 @@ void* GameGetVehiclePlateTexture()
     return 0;
 }
 
-// 0x000c3e20
-void ClientSetRenderState(DWORD state, DWORD value)
-{
-    // Call the RenderWare engine's render-state callback in GTA.
-    _asm push value
-    _asm push state
-    _asm mov ebx, 0xc97b24
-    _asm mov eax, [ebx]
-    _asm call dword ptr [eax+0x20]
-    _asm add esp, 8
-}
-
 // R5 keeps the name tag/label drawing loops in this object (0x10074210, 0x10075330), apart from
 // the CPlayerTags methods, so EndHealthBar/EndLabel stay calls.
 // 0x00075330

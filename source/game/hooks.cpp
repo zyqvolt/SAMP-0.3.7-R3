@@ -575,18 +575,6 @@ void GameInstallShotHooks()
     GameWriteProtectedRelativeBranch(0x73ac4b, (DWORD)GameHookAdjustShotRayPoint, 0xe8);
 }
 
-// Raw installed callback: EAX returns the preview-ped backing storage.
-// R5 address to verify
-__declspec(naked) void GameHookGetPreviewPedBuffer()
-{
-    // clang-format off
-    __asm {
-        mov eax,offset g_gamePreviewPed
-        ret
-    }
-    // clang-format on
-}
-
 // 0x000a6040
 void GameInstallHook(DWORD address, DWORD function, DWORD storage, const BYTE* jumpCode, int size)
 {
@@ -1145,19 +1133,6 @@ void GamePrepareHudDraw()
     {
         *g_hookHudWidthSetting = 0x42980000;
         *g_hookHudHeightSetting = 0x42bc0000;
-    }
-}
-
-// 0x000c3d30
-void GameSetupD3DFog(DWORD enabled)
-{
-    if (g_hookDisableFog)
-        enabled = 0;
-    if (g_gameD3DDevice)
-    {
-        g_gameD3DDevice->SetRenderState(D3DRS_FOGENABLE, enabled);
-        g_gameD3DDevice->SetRenderState(D3DRS_FOGTABLEMODE, D3DFOG_NONE);
-        g_gameD3DDevice->SetRenderState(D3DRS_FOGVERTEXMODE, D3DFOG_LINEAR);
     }
 }
 
@@ -4994,57 +4969,6 @@ __declspec(naked) void GameHookPatchCustomObjectRenderPath()
         popad
         mov eax, dword ptr [g_hookVisibilityResult]
         ret
-    }
-    // clang-format on
-}
-
-// 0x000c3df0
-void ClientInstallRenderStateHook()
-{
-    // GTA SA VA: 0x00c97b24; native uses an inline asm hook install.
-    DWORD hook = (DWORD)ClientRenderStateHook;
-    // clang-format off
-    __asm {
-        mov ebx, 0xc97b24
-        mov eax, [ebx]
-        mov edx, [eax+0x20]
-        mov g_clientPreviousRenderState, edx
-        mov edx, hook
-        mov [eax+0x20], edx
-    }
-    // clang-format on
-}
-
-// R5 address to verify
-__declspec(naked) void ClientRenderStateHook()
-{
-    // clang-format off
-    __asm {
-        mov eax,[esp]
-        mov g_clientRenderCaller,eax
-        mov eax,[esp+4]
-        mov g_clientRenderState,eax
-        mov eax,[esp+8]
-        mov g_clientRenderValue,eax
-        cmp g_clientRenderState,14
-        jne forward
-        cmp g_clientRenderValue,0
-        je fog_off
-        push 1
-        call GameSetupD3DFog
-        add esp,4
-        mov g_hookFogEnabled,1
-        jmp clear_fog
-    fog_off:
-        push 0
-        call GameSetupD3DFog
-        add esp,4
-        mov g_hookFogEnabled,0
-    clear_fog:
-        mov byte ptr [esp+8],0
-    forward:
-        mov eax,g_clientPreviousRenderState
-        jmp eax
     }
     // clang-format on
 }

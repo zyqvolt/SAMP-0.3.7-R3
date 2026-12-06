@@ -153,6 +153,8 @@ def project(path):
             groups.setdefault(key, []).append(rel)
         elif ext == ".rc":
             res.append(rel)
+        elif ext == ".obj":
+            objs.append(os.path.normpath(os.path.join(pdir, rel.replace("\\", "/"))))
 
     # Incremental: only sources newer than their .obj (R5_FULL=1 forces everything; header edits need it).
     full = os.environ.get("R5_FULL") == "1"

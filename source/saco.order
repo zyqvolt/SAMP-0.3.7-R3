@@ -174,8 +174,8 @@ sqrtf
 ?InitializePools@CNetGame@@QAEXXZ
 ?InitialNotification@CNetGame@@QAEXXZ
 ??_GArchiveNameSha1@@UAEPAXI@Z
-??_GCNetGame@@QAEPAXI@Z
-??_GCDXUTDialog@@QAEPAXI@Z
+??_G?$AVLBalancedBinarySearchTree@UNetworkIDNode@@@DataStructures@@UAEPAXI@Z
+??_GNetworkIDGenerator@@UAEPAXI@Z
 ??_GCFonts@@QAEPAXI@Z
 ??_GCActor@@UAEPAXI@Z
 ??_GCModelFileChunk@@QAEPAXI@Z
@@ -478,7 +478,7 @@ sqrtf
 ?ForceCollision@CPlayerPool@@QAEXXZ
 ?RestoreCollision@CPlayerPool@@QAEXXZ
 ?FindInRay@CPlayerPool@@QAEGMPBUCVector@@0M@Z
-??0IDirect3DDevice9@@QAE@XZ
+??0?$RangeNode@G@DataStructures@@QAE@XZ
 ??0?$allocator@D@std@@QAE@ABV01@@Z
 ??0?$_String_val@DV?$allocator@D@std@@@std@@IAE@V?$allocator@D@1@@Z
 ??0?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QAE@XZ
@@ -775,7 +775,7 @@ atan2f
 ??9PlayerIdAndGroupId@ConnectionGraph@@QBE_NABU01@@Z
 ??OPlayerIdAndGroupId@ConnectionGraph@@QBE_NABU01@@Z
 ??MPlayerIdAndGroupId@ConnectionGraph@@QBE_NABU01@@Z
-??0IDirect3DDevice9Hook@@QAE@XZ
+??0RouterInterface@@QAE@XZ
 ?SetPassword@ConnectionGraph@@QAEXPBD@Z
 ?GetGraph@ConnectionGraph@@QAEPAV?$WeightedGraph@UPlayerIdAndGroupId@ConnectionGraph@@G$0A@@DataStructures@@XZ
 ?SetAutoAddNewConnections@ConnectionGraph@@QAEX_N@Z
@@ -1484,8 +1484,8 @@ atan2f
 ?OnReceive@PluginInterface@@UAE?AW4PluginReceiveResult@@PAVRakPeerInterface@@PAUPacket@@@Z
 ?OnDisconnect@PluginInterface@@UAEXPAVRakPeerInterface@@@Z
 ?OnNewIncomingConnection@LogCommandParser@@UAEXUPlayerID@@PAVTransportInterface@@@Z
-?ClientGuiPanelEvent@@YGXIHPAVCDXUTControl@@PAX@Z
-?ClientGuiDownloadEvent@@YGXIHPAVCDXUTControl@@PAX@Z
+?OnDirectSocketSend@PluginInterface@@UAEXPBDIUPlayerID@@@Z
+?OnDirectSocketReceive@PluginInterface@@UAEXPBDIUPlayerID@@@Z
 ?OnInternalPacket@PluginInterface@@UAEXPAUInternalPacket@@IUPlayerID@@I_N@Z
 ?GetName@RakNetCommandParser@@UBEPADXZ
 ?GetNumberOfBytesUsed@BitStream@RakNet@@QBEHXZ

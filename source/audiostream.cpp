@@ -168,7 +168,7 @@ void CAudioStream::ReadMetadata()
         const char* title = strstr(tags, g_audioStreamIcyTitleMarker);
         if (title)
         {
-            char* copy = _strdup(title + 13);
+            char* copy = strdup(title + 13);
             // Original assumes allocation and a trailing quote/semicolon are present.
             char* separator = strchr(copy, ';');
             separator[-1] = 0;

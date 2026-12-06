@@ -2,6 +2,7 @@
 
 #include "archive/ArchiveFS.h"
 #include "filechecks.h"
+#include "game/custommodels.h"
 #include "md5.h"
 #include "main.h"
 
@@ -426,6 +427,35 @@ void ArchivePublishNameDigest(const DWORD* digest)
         g_pGame->IncrementTrackedNameDigestMatches();
     if (ArchiveMatchesNameDigest(digest, g_archiveTrackedNameDigests[2]) && g_pGame)
         g_pGame->IncrementTrackedNameDigestMatches();
+}
+
+// 0x00062e20
+DWORD __cdecl CustomModelCrc(DWORD seed, const void* data, DWORD length)
+{
+    DWORD crc = ~seed;
+    const BYTE* bytes = (const BYTE*)data;
+    while (length--)
+    {
+        crc = (crc >> 8) ^ g_customCrcTable[(crc ^ *bytes++) & 0xff];
+    }
+    return ~crc;
+}
+
+// 0x00062e50
+DWORD __cdecl CustomModelFileCrc(const char* filename)
+{
+    DWORD crc = 0;
+    FILE* file = fopen(filename, g_customDownloadReadMode);
+    if (!file)
+        return crc;
+    BYTE data[1024];
+    while (!(file->_flag & _IOEOF))
+    {
+        DWORD length = (DWORD)fread(data, 1, 1024, file);
+        crc = CustomModelCrc(crc, data, length);
+    }
+    fclose(file);
+    return crc;
 }
 
 // 0x00062ed0
