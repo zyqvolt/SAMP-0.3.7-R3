@@ -22,6 +22,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+// R5 keeps this unused flag in cmdprocs.obj (.data, before the NetworkTypes.h constants).
+static DWORD g_chatReservedFlag = 1;
 // R5 0x100e9d98..0x100e9dd3
 const Scripting::OpcodeInfo g_commandGetVehicleAngle = {0x174, "iv"};
 const Scripting::OpcodeInfo g_commandGetInterior = {0x77e, "v"};

@@ -23,7 +23,6 @@ extern CGame* g_pGame;
 // 0x0026eb84
 extern CInput* g_pInput;
 // 0x00102808
-static DWORD g_chatReservedFlag = 1;
 
 // R5 address to verify
 LONG CChat::GetChatWindowBottom()
