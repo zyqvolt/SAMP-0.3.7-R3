@@ -35,32 +35,6 @@ void Scripting::Initialize()
     memset(g_scriptThread, 0, 224);
 }
 
-// 0x000609b0
-int __stdcall GameExceptionFilter(DWORD code, EXCEPTION_POINTERS* pointers, const char* warning)
-{
-    if (g_pChat)
-    {
-        if (!strcmp(warning, "opcode"))
-        {
-            if (g_scriptLastOpcode == 0x6e7) // add_car_component
-            {
-                g_pChat->AddDebugMessage("Warning(add_car_component %u): Exception 0x%X at 0x%X",
-                                         (unsigned)g_scriptVehicleComponent, code, pointers->ContextRecord->Eip);
-                return EXCEPTION_EXECUTE_HANDLER;
-            }
-            g_pChat->AddDebugMessage("Warning(opcode 0x%X): Exception 0x%X at 0x%X", g_scriptLastOpcode, code, pointers->ContextRecord->Eip);
-        }
-        else
-            g_pChat->AddDebugMessage("Warning(%s): Exception 0x%X at 0x%X", warning, code, pointers->ContextRecord->Eip);
-    }
-    if (g_gameExceptionCount < 10)
-    {
-        ++g_gameExceptionCount;
-        return EXCEPTION_EXECUTE_HANDLER;
-    }
-    return EXCEPTION_CONTINUE_SEARCH;
-}
-
 // 0x000b22d0
 __declspec(naked) DWORD Scripting::ExecBuffer()
 {

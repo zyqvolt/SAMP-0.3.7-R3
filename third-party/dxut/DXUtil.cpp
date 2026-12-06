@@ -17,6 +17,8 @@
 #include <commctrl.h>
 #include "DXUtil.h"
 
+extern const float g_entityEulerSign;
+
 #ifdef UNICODE
     typedef HINSTANCE (WINAPI* LPShellExecute)(HWND hwnd, LPCWSTR lpOperation, LPCWSTR lpFile, LPCWSTR lpParameters, LPCWSTR lpDirectory, INT nShowCmd);
 #else
@@ -628,7 +630,7 @@ FLOAT __stdcall DXUtil_Timer( TIMER_COMMAND command )
             return (FLOAT) fTime;
         }
 
-        return -1.0f; // Invalid command specified
+        return g_entityEulerSign; // Invalid command specified
     }
     else
     {
@@ -705,7 +707,7 @@ FLOAT __stdcall DXUtil_Timer( TIMER_COMMAND command )
             return (FLOAT) fTime;
         }
 
-        return -1.0f; // Invalid command specified
+        return g_entityEulerSign; // Invalid command specified
     }
 }
 

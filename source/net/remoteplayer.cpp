@@ -18,6 +18,10 @@
 
 #include <math.h>
 #include <string.h>
+// R5 0x100e6118..0x100e6170
+extern const float g_anglePeriod = 360.0f;
+extern const float g_entityRadiansToDegrees = 57.2957763671875f;
+extern const float g_objectStreamingNearDistance = 300.0f;
 // R5 address to verify
 // 0x000e6140
 // R5 address to verify
@@ -198,9 +202,9 @@ void CRemotePlayer::UpdateBullet(const void* data)
     if (type)
     {
         // The native comparisons accept unordered offsets and both endpoints.
-        if (bullet.offset.x > 300.0f || bullet.offset.x < (-300.0f) ||
-            bullet.offset.y > 300.0f || bullet.offset.y < (-300.0f) ||
-            bullet.offset.z > 300.0f || bullet.offset.z < (-300.0f))
+        if (bullet.offset.x > g_objectStreamingNearDistance || bullet.offset.x < (-300.0f) ||
+            bullet.offset.y > g_objectStreamingNearDistance || bullet.offset.y < (-300.0f) ||
+            bullet.offset.z > g_objectStreamingNearDistance || bullet.offset.z < (-300.0f))
             return;
         if (type == 1)
         {
@@ -805,9 +809,9 @@ void CRemotePlayer::UpdateOnfootRotation()
     m_state.ped->SetMatrix(matrix);
     float angle = (float)(atan2(-matrix.up.x, matrix.up.y) * g_entityRadiansToDegrees);
     if (angle < g_objectScaleLowerBound)
-        angle += 360.0f;
-    else if (angle >= 360.0f)
-        angle -= 360.0f;
+        angle += g_anglePeriod;
+    else if (angle >= g_anglePeriod)
+        angle -= g_anglePeriod;
     m_state.ped->ForceRotation(angle);
 }
 

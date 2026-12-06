@@ -7,15 +7,7 @@
 
 #include <math.h>
 #include <string.h>
-// 0x000e6118
-const float g_quaternionMatrixTwo = 2.0f;
-// 0x000e5b2c
-const float g_quaternionMatrixOne = 1.0f;
-// 0x000ed478
-const float g_quaternionOppositeThreshold = 0.0001f;
-
-// 0x000eb7a0
-const float g_quaternionEulerNegativeTwo = -2.0f;
+// g_quaternionOppositeThreshold moved to util.cpp (R5 0x100ed478); asm-pinned floats moved to gui.cpp
 
 // R5 address to verify
 void GameQuaternionToMatrixComponents(const GameQuaternion* quaternion, CMatrix* matrix)

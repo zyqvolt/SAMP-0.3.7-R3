@@ -1,5 +1,8 @@
 #include "game/custommodels.h"
 
+// R5 0x100e5b30 (8-byte aligned double placed at netgame/custommodels boundary to eliminate netgame.obj 4B align pad)
+extern const double g_netQuatScale = 1.0 / 65535.0;
+
 #include "config.h"
 #include "game/game.h"
 #include "game/hooks.h"
@@ -106,6 +109,483 @@ DWORD CCustomModels::SanitizeCacheHost(char* output, DWORD capacity, const char*
     output[written] = 0;
     return written;
 }
+
+// 0x000a7970
+BOOL GamePatchModelInfoReferences()
+{
+    int offset = 0;
+    do
+    {
+        BYTE* address;
+        BYTE expected;
+        if (g_gameVersion == 1)
+        {
+            const BYTE* site = (const BYTE*)g_gameModelReferencePatchesUS + offset;
+            address = *(BYTE* const*)site;
+            expected = site[4];
+        }
+        else
+        {
+            const BYTE* site = (const BYTE*)g_gameModelReferencePatchesEU + offset;
+            address = *(BYTE* const*)site;
+            expected = site[4];
+        }
+        if (expected == *address)
+        {
+            if (expected == 0x8b || expected == 0x89 || expected == 0x39)
+            {
+                BYTE* operand = address + 3;
+                UnFuck(operand, 4);
+                *(void***)operand = g_gameModelInfoTable;
+            }
+            else if (expected == 0xbe || expected == 0xbf)
+            {
+                BYTE* operand = address + 1;
+                UnFuck(operand, 4);
+                *(void***)operand = g_gameModelInfoTable;
+            }
+        }
+        offset += sizeof(GameModelReferencePatch);
+    } while (offset != sizeof(g_gameModelReferencePatchesUS));
+    g_gameUseCustomModelInfo = 1;
+    return TRUE;
+}
+
+// 0x000a7a00
+BOOL GameInitializeCustomModelInfo()
+{
+    // Native clears65535 DWORDs starting at1A0448, ending before enable1E0444.
+    memset(&g_gameCustomModelStorage, 0, sizeof(g_gameCustomModelStorage));
+    // GTA SA virtual address: original model-info array0x00a9b0c8, exactly20000 entries.
+    memcpy(g_gameModelInfoTable, (const void*)0xa9b0c8, 20000 * 4);
+    GamePatchModelInfoReferences();
+    GameInstallModelInfoHook();
+    return TRUE;
+}
+
+// 0x000a7a40
+void* __stdcall GameGetModelInfo(int model)
+{
+    if (g_gameUseCustomModelInfo)
+        return g_gameModelInfoTable[model];
+    if (model >= 0 && model <= 20000)
+        return ((void**)0xa9b0c8)[model];
+    return 0;
+}
+
+// 0x000a7a80
+void* GameClonePedModelInfo(int base, int model)
+{
+    void* copy = calloc(0x44, 1);
+    void* source = GameGetModelInfo(base);
+    if (source && GameIsPedModel(base))
+    {
+        memcpy(copy, source, 0x44);
+        g_gameModelInfoTable[model] = copy;
+        return copy;
+    }
+    // Native validation failure leaks the allocation.
+    return 0;
+}
+
+// 0x000a7ad0
+void* GameCloneObjectModelInfo(int base, int model)
+{
+    void* existing = g_gameModelInfoTable[model];
+    if (existing)
+        return existing;
+    void* copy = calloc(0x20, 1);
+    void* source = GameGetModelInfo(base);
+    if (source && GameIsObjectModelInfo(source))
+    {
+        memcpy(copy, source, 0x20);
+        g_gameModelInfoTable[model] = copy;
+        return copy;
+    }
+    return 0;
+}
+
+// 0x000a7b60
+bool GameAttachModelTxd(int model, const char* name, const char* path)
+{
+    int index = GameTxdFind(name);
+    if (index != -1)
+        GameSetModelTxd(model, index);
+    else
+    {
+        index = GameTxdAdd(name);
+        if (ClientPathExists(path))
+        {
+            GameTxdLoad(index, path);
+            GameSetModelTxd(model, index);
+        }
+        else
+            return false;
+    }
+    GameTxdPush();
+    GameTxdSetCurrent(index);
+    return true;
+}
+
+// 0x000a7bd0
+BOOL GameRegisterCustomPed(int base, int model, const char* name, const char* dff, const char* txd)
+{
+    if (GameClonePedModelInfo(base, model) && GameAttachModelTxd(model, name, txd))
+    {
+        void* clump = GameLoadPedDff(dff);
+        if (clump)
+        {
+            GamePublishPedClump(model, clump);
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+extern const char g_strModelLoadTextureFail[];
+extern const char g_strModelLoadModelFail[];
+extern const char g_strModelLoadColAllocFail[];
+extern const char g_strModelLoadColFail[];
+extern const char g_strModelLoadNotCol3[];
+
+// 0x000a7c30
+BOOL GameRegisterCustomObject(int base, int model, const char* name, const char* dff, const char* txd)
+{
+    g_gameLoadingCustomModel = model;
+    if (GameCloneObjectModelInfo(base, model))
+    {
+        if (GameAttachModelTxd(model, name, txd))
+        {
+            if (GameLoadObjectDff(dff, model))
+                return TRUE;
+            if (g_pChat)
+                g_pChat->AddDebugMessage(g_strModelLoadModelFail, model);
+        }
+        else
+        {
+            if (g_pChat)
+                g_pChat->AddDebugMessage(g_strModelLoadTextureFail, model);
+        }
+    }
+    return FALSE;
+}
+
+// 0x000a7cc0
+DWORD __cdecl GameReadCustomCollision(void* stream, DWORD length)
+{
+    if (length > 0x40000)
+        return 0;
+    BYTE* data = (BYTE*)calloc(1, length);
+    GameReadStream(stream, data, length);
+    if (*(DWORD*)data != 0x334c4f43)
+    {
+        if (g_pChat)
+            g_pChat->AddDebugMessage(g_strModelLoadNotCol3);
+        free(data);
+        return 0;
+    }
+    void* collision = GameCreateCollisionModel();
+    if (collision)
+    {
+        if (GameLoadCollisionData(data, length, collision))
+        {
+            GameSetModelCollision(g_gameLoadingCustomModel, collision);
+            free(data);
+            return 1;
+        }
+        if (g_pChat)
+            g_pChat->AddDebugMessage(g_strModelLoadColFail);
+    }
+    else if (g_pChat)
+        g_pChat->AddDebugMessage(g_strModelLoadColAllocFail);
+    free(data);
+    return 0;
+}
+
+// 0x000a7d90
+void GameRegisterCustomCollisionPlugin()
+{
+    GameRwRegisterClumpPlugin(0x253f2ff);
+    GameRwRegisterClumpPluginStream(0x253f2ff, (DWORD)GameReadCustomCollision);
+}
+
+// 0x000b1dc0
+void* GameRwStreamOpen(int streamType, int access, const void* data)
+{
+    DWORD target;
+    void* result = 0;
+    target = g_gameVersion == 1 ? 0x7ecef0 : 0x7ecf30;
+    // clang-format off
+    __asm {
+        push data
+        push access
+        push streamType
+        mov eax,target
+        call eax
+        mov result,eax
+        pop eax
+        pop eax
+        pop eax
+    }
+    // clang-format on
+    return result;
+}
+
+// 0x000b1e00
+BOOL GameRwStreamClose(void* stream, void* data)
+{
+    DWORD target;
+    BOOL result = 0;
+    target = g_gameVersion == 1 ? 0x7ece20 : 0x7ece60;
+    // clang-format off
+    __asm {
+        push data
+        push stream
+        mov eax,target
+        call eax
+        mov result,eax
+        pop eax
+        pop eax
+    }
+    // clang-format on
+    return result;
+}
+
+// 0x000b1e80
+BOOL GameRwFindChunk(void* stream, DWORD chunkType, DWORD* chunkLength, DWORD* version)
+{
+    DWORD target;
+    BOOL result = 0;
+    target = g_gameVersion == 1 ? 0x7ed2d0 : 0x7ed310;
+    // clang-format off
+    __asm {
+        push version
+        push chunkLength
+        push chunkType
+        push stream
+        mov eax,target
+        call eax
+        mov result,eax
+        pop eax
+        pop eax
+        pop eax
+        pop eax
+    }
+    // clang-format on
+    return result;
+}
+
+// 0x000b1ed0
+void* GameRwReadClump(void* stream)
+{
+    DWORD target;
+    void* result = 0;
+    target = g_gameVersion == 1 ? 0x74b420 : 0x74b470;
+    // clang-format off
+    __asm {
+        push stream
+        mov eax,target
+        call eax
+        mov result,eax
+        pop eax
+    }
+    // clang-format on
+    return result;
+}
+
+// 0x000b1f10
+void* GameLoadPedDff(const char* path)
+{
+    void* stream = GameRwStreamOpen(2, 1, path);
+    if (stream)
+    {
+        // GTA SA virtual address, restored to the native fixed byte.
+        UnFuck((void*)0x41b1d0, 1);
+        *(BYTE*)0x41b1d0 = 0xc3;
+        g_gameCustomStreamRead = true;
+        if (GameRwFindChunk(stream, 0x10, 0, 0))
+        {
+            void* clump = GameRwReadClump(stream);
+            GameRwStreamClose(stream, 0);
+            *(BYTE*)0x41b1d0 = 0x64;
+            g_gameCustomStreamRead = false;
+            return clump;
+        }
+        GameRwStreamClose(stream, 0);
+        *(BYTE*)0x41b1d0 = 0x64;
+        g_gameCustomStreamRead = false;
+    }
+    return 0;
+}
+
+// 0x000b1fa0
+DWORD GameLoadAtomicStream(void* stream, int model)
+{
+    DWORD result;
+    // clang-format off
+    __asm {
+        push model
+        push stream
+        mov edx,0x5371f0
+        call edx
+        movzx edx,al
+        mov result,edx
+        pop edx
+        pop edx
+    }
+    // clang-format on
+    return result;
+}
+
+// 0x000b1fc0
+BOOL GameLoadObjectDff(const char* path, int model)
+{
+    void* stream = GameRwStreamOpen(2, 1, path);
+    if (!stream)
+        return FALSE;
+    UnFuck((void*)0x41b1d0, 1);
+    *(BYTE*)0x41b1d0 = 0xc3;
+    g_gameCustomStreamRead = true;
+    DWORD loaded = GameLoadAtomicStream(stream, model);
+    if (!loaded)
+    {
+        // Native failure leaves the stream open.
+        *(BYTE*)0x41b1d0 = 0x64;
+        *(BYTE*)&g_gameCustomStreamRead = (BYTE)loaded;
+        return loaded;
+    }
+    GameRwStreamClose(stream, 0);
+    GameSetModelField8(model, 0);
+    *(BYTE*)0x41b1d0 = 0x64;
+    g_gameCustomStreamRead = false;
+    return TRUE;
+}
+
+// 0x000b38a0
+int GameTxdAdd(const char* name)
+{
+    int result;
+    // clang-format off
+    __asm {
+        push name
+        mov edx,0x731c80
+        call edx
+        pop edx
+        mov result,eax
+    }
+    // clang-format on
+    return result;
+}
+
+// 0x000b38c0
+DWORD GameTxdLoad(int index, const char* path)
+{
+    BYTE result = 0;
+    // Native supplies EAX=0 and takes only the backend AL result.
+    // clang-format off
+    __asm {
+        xor eax,eax
+        push path
+        push index
+        mov edx,0x7320b0
+        call edx
+        mov result,al
+        pop edx
+        pop edx
+    }
+    // clang-format on
+    return result;
+}
+
+// 0x000b45d0
+void __stdcall GamePublishPedClump(int model, void* clump)
+{
+    model = (int)GameGetModelInfo(model);
+    // clang-format off
+    __asm {
+        mov ecx,model
+        mov edx,clump
+        mov [ecx+0x1c],edx
+        push clump
+        mov edx,[ecx]
+        call dword ptr [edx+0x40]
+    }
+    // clang-format on
+}
+
+// 0x000b4660
+void __stdcall GameSetModelTxd(int model, int index)
+{
+    DWORD info = (DWORD)GameGetModelInfo(model);
+    // clang-format off
+    __asm {
+        mov edx, info
+        mov eax, index
+        mov [edx+0xa], ax
+    }
+    // clang-format on
+}
+
+// 0x000b4730
+void __stdcall GameSetModelField8(int model, WORD value)
+{
+    DWORD info = (DWORD)GameGetModelInfo(model);
+    if (info)
+    {
+        // clang-format off
+        __asm {
+            mov edx, info
+            mov bx, value
+            mov [edx+8], bx
+        }
+        // clang-format on
+    }
+}
+
+// 0x000b6850
+void* __cdecl GameCreateCollisionModel()
+{
+    void* collision = 0;
+    // clang-format off
+    __asm {
+        push 0x30
+        mov edx,0x40fc30
+        call edx
+        mov collision,eax
+        pop edx
+        mov ecx,eax
+        mov edx,0x40fb60
+        call edx
+    }
+    // clang-format on
+    return collision;
+}
+
+// 0x000b6880
+BOOL __cdecl GameLoadCollisionData(const void* data, DWORD byteCount, void* collision)
+{
+    DWORD encoded = *((const DWORD*)data + 1);
+    if (encoded > byteCount)
+        return FALSE;
+    encoded -= 0x18;
+    data = (const BYTE*)data + 0x20;
+    // clang-format off
+    __asm {
+        push 0
+        push collision
+        push encoded
+        push data
+        mov edx,0x537ce0
+        call edx
+        pop edx
+        pop edx
+        pop edx
+        pop edx
+    }
+    // clang-format on
+    return TRUE;
+}
+
 
 // 0x0000bd60
 void CCustomModels::Initialize()
@@ -1270,476 +1750,6 @@ bool CCustomModels::EraseRecord(DWORD index)
     (*(BYTE***)nativeState)[index] = 0;
     TrimRecords();
     return true;
-}
-
-// 0x000a7970
-BOOL GamePatchModelInfoReferences()
-{
-    int offset = 0;
-    do
-    {
-        BYTE* address;
-        BYTE expected;
-        if (g_gameVersion == 1)
-        {
-            const BYTE* site = (const BYTE*)g_gameModelReferencePatchesUS + offset;
-            address = *(BYTE* const*)site;
-            expected = site[4];
-        }
-        else
-        {
-            const BYTE* site = (const BYTE*)g_gameModelReferencePatchesEU + offset;
-            address = *(BYTE* const*)site;
-            expected = site[4];
-        }
-        if (expected == *address)
-        {
-            if (expected == 0x8b || expected == 0x89 || expected == 0x39)
-            {
-                BYTE* operand = address + 3;
-                UnFuck(operand, 4);
-                *(void***)operand = g_gameModelInfoTable;
-            }
-            else if (expected == 0xbe || expected == 0xbf)
-            {
-                BYTE* operand = address + 1;
-                UnFuck(operand, 4);
-                *(void***)operand = g_gameModelInfoTable;
-            }
-        }
-        offset += sizeof(GameModelReferencePatch);
-    } while (offset != sizeof(g_gameModelReferencePatchesUS));
-    g_gameUseCustomModelInfo = 1;
-    return TRUE;
-}
-
-// 0x000a7a00
-BOOL GameInitializeCustomModelInfo()
-{
-    // Native clears65535 DWORDs starting at1A0448, ending before enable1E0444.
-    memset(&g_gameCustomModelStorage, 0, sizeof(g_gameCustomModelStorage));
-    // GTA SA virtual address: original model-info array0x00a9b0c8, exactly20000 entries.
-    memcpy(g_gameModelInfoTable, (const void*)0xa9b0c8, 20000 * 4);
-    GamePatchModelInfoReferences();
-    GameInstallModelInfoHook();
-    return TRUE;
-}
-
-// 0x000a7a40
-void* __stdcall GameGetModelInfo(int model)
-{
-    if (g_gameUseCustomModelInfo)
-        return g_gameModelInfoTable[model];
-    if (model >= 0 && model <= 20000)
-        return ((void**)0xa9b0c8)[model];
-    return 0;
-}
-
-// 0x000a7a80
-void* GameClonePedModelInfo(int base, int model)
-{
-    void* copy = calloc(0x44, 1);
-    void* source = GameGetModelInfo(base);
-    if (source && GameIsPedModel(base))
-    {
-        memcpy(copy, source, 0x44);
-        g_gameModelInfoTable[model] = copy;
-        return copy;
-    }
-    // Native validation failure leaks the allocation.
-    return 0;
-}
-
-// 0x000a7ad0
-void* GameCloneObjectModelInfo(int base, int model)
-{
-    void* existing = g_gameModelInfoTable[model];
-    if (existing)
-        return existing;
-    void* copy = calloc(0x20, 1);
-    void* source = GameGetModelInfo(base);
-    if (source && GameIsObjectModelInfo(source))
-    {
-        memcpy(copy, source, 0x20);
-        g_gameModelInfoTable[model] = copy;
-        return copy;
-    }
-    return 0;
-}
-
-// 0x000a7b60
-bool GameAttachModelTxd(int model, const char* name, const char* path)
-{
-    int index = GameTxdFind(name);
-    if (index != -1)
-        GameSetModelTxd(model, index);
-    else
-    {
-        index = GameTxdAdd(name);
-        if (ClientPathExists(path))
-        {
-            GameTxdLoad(index, path);
-            GameSetModelTxd(model, index);
-        }
-        else
-            return false;
-    }
-    GameTxdPush();
-    GameTxdSetCurrent(index);
-    return true;
-}
-
-// 0x000a7bd0
-BOOL GameRegisterCustomPed(int base, int model, const char* name, const char* dff, const char* txd)
-{
-    if (GameClonePedModelInfo(base, model) && GameAttachModelTxd(model, name, txd))
-    {
-        void* clump = GameLoadPedDff(dff);
-        if (clump)
-        {
-            GamePublishPedClump(model, clump);
-            return TRUE;
-        }
-    }
-    return FALSE;
-}
-
-// 0x000a7c30
-BOOL GameRegisterCustomObject(int base, int model, const char* name, const char* dff, const char* txd)
-{
-    g_gameLoadingCustomModel = model;
-    if (GameCloneObjectModelInfo(base, model))
-    {
-        if (GameAttachModelTxd(model, name, txd))
-        {
-            if (GameLoadObjectDff(dff, model))
-                return TRUE;
-            if (g_pChat)
-                g_pChat->AddDebugMessage("[error] Failed to load model ID: %d", model);
-        }
-        else
-        {
-            if (g_pChat)
-                g_pChat->AddDebugMessage("[error] Failed to load texture for model ID: %d", model);
-        }
-    }
-    return FALSE;
-}
-
-// 0x000a7cc0
-DWORD __cdecl GameReadCustomCollision(void* stream, DWORD length)
-{
-    if (length > 0x40000)
-        return 0;
-    BYTE* data = (BYTE*)calloc(1, length);
-    GameReadStream(stream, data, length);
-    if (*(DWORD*)data != 0x334c4f43)
-    {
-        if (g_pChat)
-            g_pChat->AddDebugMessage("[Error] not a COL3 collision");
-        free(data);
-        return 0;
-    }
-    void* collision = GameCreateCollisionModel();
-    if (collision)
-    {
-        if (GameLoadCollisionData(data, length, collision))
-        {
-            GameSetModelCollision(g_gameLoadingCustomModel, collision);
-            free(data);
-            return 1;
-        }
-        if (g_pChat)
-            g_pChat->AddDebugMessage("[Error] model loader failed to load col.");
-    }
-    else if (g_pChat)
-        g_pChat->AddDebugMessage("[Error] model loader failed to allocated a new col.");
-    free(data);
-    return 0;
-}
-
-// 0x000a7d90
-void GameRegisterCustomCollisionPlugin()
-{
-    GameRwRegisterClumpPlugin(0x253f2ff);
-    GameRwRegisterClumpPluginStream(0x253f2ff, (DWORD)GameReadCustomCollision);
-}
-
-// 0x000b1dc0
-void* GameRwStreamOpen(int streamType, int access, const void* data)
-{
-    DWORD target;
-    void* result = 0;
-    target = g_gameVersion == 1 ? 0x7ecef0 : 0x7ecf30;
-    // clang-format off
-    __asm {
-        push data
-        push access
-        push streamType
-        mov eax,target
-        call eax
-        mov result,eax
-        pop eax
-        pop eax
-        pop eax
-    }
-    // clang-format on
-    return result;
-}
-
-// 0x000b1e00
-BOOL GameRwStreamClose(void* stream, void* data)
-{
-    DWORD target;
-    BOOL result = 0;
-    target = g_gameVersion == 1 ? 0x7ece20 : 0x7ece60;
-    // clang-format off
-    __asm {
-        push data
-        push stream
-        mov eax,target
-        call eax
-        mov result,eax
-        pop eax
-        pop eax
-    }
-    // clang-format on
-    return result;
-}
-
-// 0x000b1e80
-BOOL GameRwFindChunk(void* stream, DWORD chunkType, DWORD* chunkLength, DWORD* version)
-{
-    DWORD target;
-    BOOL result = 0;
-    target = g_gameVersion == 1 ? 0x7ed2d0 : 0x7ed310;
-    // clang-format off
-    __asm {
-        push version
-        push chunkLength
-        push chunkType
-        push stream
-        mov eax,target
-        call eax
-        mov result,eax
-        pop eax
-        pop eax
-        pop eax
-        pop eax
-    }
-    // clang-format on
-    return result;
-}
-
-// 0x000b1ed0
-void* GameRwReadClump(void* stream)
-{
-    DWORD target;
-    void* result = 0;
-    target = g_gameVersion == 1 ? 0x74b420 : 0x74b470;
-    // clang-format off
-    __asm {
-        push stream
-        mov eax,target
-        call eax
-        mov result,eax
-        pop eax
-    }
-    // clang-format on
-    return result;
-}
-
-// 0x000b1f10
-void* GameLoadPedDff(const char* path)
-{
-    void* stream = GameRwStreamOpen(2, 1, path);
-    if (stream)
-    {
-        // GTA SA virtual address, restored to the native fixed byte.
-        UnFuck((void*)0x41b1d0, 1);
-        *(BYTE*)0x41b1d0 = 0xc3;
-        g_gameCustomStreamRead = true;
-        if (GameRwFindChunk(stream, 0x10, 0, 0))
-        {
-            void* clump = GameRwReadClump(stream);
-            GameRwStreamClose(stream, 0);
-            *(BYTE*)0x41b1d0 = 0x64;
-            g_gameCustomStreamRead = false;
-            return clump;
-        }
-        GameRwStreamClose(stream, 0);
-        *(BYTE*)0x41b1d0 = 0x64;
-        g_gameCustomStreamRead = false;
-    }
-    return 0;
-}
-
-// 0x000b1fa0
-DWORD GameLoadAtomicStream(void* stream, int model)
-{
-    DWORD result;
-    // clang-format off
-    __asm {
-        push model
-        push stream
-        mov edx,0x5371f0
-        call edx
-        movzx edx,al
-        mov result,edx
-        pop edx
-        pop edx
-    }
-    // clang-format on
-    return result;
-}
-
-// 0x000b1fc0
-BOOL GameLoadObjectDff(const char* path, int model)
-{
-    void* stream = GameRwStreamOpen(2, 1, path);
-    if (!stream)
-        return FALSE;
-    UnFuck((void*)0x41b1d0, 1);
-    *(BYTE*)0x41b1d0 = 0xc3;
-    g_gameCustomStreamRead = true;
-    DWORD loaded = GameLoadAtomicStream(stream, model);
-    if (!loaded)
-    {
-        // Native failure leaves the stream open.
-        *(BYTE*)0x41b1d0 = 0x64;
-        *(BYTE*)&g_gameCustomStreamRead = (BYTE)loaded;
-        return loaded;
-    }
-    GameRwStreamClose(stream, 0);
-    GameSetModelField8(model, 0);
-    *(BYTE*)0x41b1d0 = 0x64;
-    g_gameCustomStreamRead = false;
-    return TRUE;
-}
-
-// 0x000b38a0
-int GameTxdAdd(const char* name)
-{
-    int result;
-    // clang-format off
-    __asm {
-        push name
-        mov edx,0x731c80
-        call edx
-        pop edx
-        mov result,eax
-    }
-    // clang-format on
-    return result;
-}
-
-// 0x000b38c0
-DWORD GameTxdLoad(int index, const char* path)
-{
-    BYTE result = 0;
-    // Native supplies EAX=0 and takes only the backend AL result.
-    // clang-format off
-    __asm {
-        xor eax,eax
-        push path
-        push index
-        mov edx,0x7320b0
-        call edx
-        mov result,al
-        pop edx
-        pop edx
-    }
-    // clang-format on
-    return result;
-}
-
-// 0x000b45d0
-void __stdcall GamePublishPedClump(int model, void* clump)
-{
-    model = (int)GameGetModelInfo(model);
-    // clang-format off
-    __asm {
-        mov ecx,model
-        mov edx,clump
-        mov [ecx+0x1c],edx
-        push clump
-        mov edx,[ecx]
-        call dword ptr [edx+0x40]
-    }
-    // clang-format on
-}
-
-// 0x000b4660
-void __stdcall GameSetModelTxd(int model, int index)
-{
-    DWORD info = (DWORD)GameGetModelInfo(model);
-    // clang-format off
-    __asm {
-        mov edx, info
-        mov eax, index
-        mov [edx+0xa], ax
-    }
-    // clang-format on
-}
-
-// 0x000b4730
-void __stdcall GameSetModelField8(int model, WORD value)
-{
-    DWORD info = (DWORD)GameGetModelInfo(model);
-    if (info)
-    {
-        // clang-format off
-        __asm {
-            mov edx, info
-            mov bx, value
-            mov [edx+8], bx
-        }
-        // clang-format on
-    }
-}
-
-// 0x000b6850
-void* __cdecl GameCreateCollisionModel()
-{
-    void* collision = 0;
-    // clang-format off
-    __asm {
-        push 0x30
-        mov edx,0x40fc30
-        call edx
-        mov collision,eax
-        pop edx
-        mov ecx,eax
-        mov edx,0x40fb60
-        call edx
-    }
-    // clang-format on
-    return collision;
-}
-
-// 0x000b6880
-BOOL __cdecl GameLoadCollisionData(const void* data, DWORD byteCount, void* collision)
-{
-    DWORD encoded = *((const DWORD*)data + 1);
-    if (encoded > byteCount)
-        return FALSE;
-    encoded -= 0x18;
-    data = (const BYTE*)data + 0x20;
-    // clang-format off
-    __asm {
-        push 0
-        push collision
-        push encoded
-        push data
-        mov edx,0x537ce0
-        call edx
-        pop edx
-        pop edx
-        pop edx
-        pop edx
-    }
-    // clang-format on
-    return TRUE;
 }
 
 // R5 address to verify

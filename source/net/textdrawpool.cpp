@@ -1,4 +1,5 @@
 #include "net/textdrawpool.h"
+#include <NetworkTypes.h>
 
 #include "game/textdraw.h"
 #include "gui/gui.h"

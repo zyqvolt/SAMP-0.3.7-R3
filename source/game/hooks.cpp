@@ -699,7 +699,7 @@ const float g_gameStreamingDistanceSquared = 40000.0f;
 // R5 address to verify
 // R5 address to verify
 // R5 address to verify
-const float g_hookCollisionBoundHigh = 3000.0f;
+// g_hookCollisionBoundHigh defined in debug.cpp
 // R5 address to verify
 const float g_hookCollisionBoundLow = -3000.0f;
 // R5 address to verify
@@ -792,7 +792,7 @@ const char g_hookGamepadAimFormat[] = "Joypad: %d LocalContext: %u UpdateCameraA
 // R5 address to verify
 // R5 address to verify
 // 0x000ea634
-const float g_hookTrainExitOffset = 2.5f;
+// g_hookTrainExitOffset defined in model_preview.cpp
 // R5 address to verify
 // R5 address to verify
 // R5 address to verify
@@ -5595,4 +5595,35 @@ __declspec(naked) void GameHookProcessPedControl()
     __asm popad
     __asm ret
     // clang-format on
+}
+
+// 0x000a5eb0
+DWORD __cdecl GameFrameNodeNameHook(void* arg0, DWORD nameLength, void* arg2)
+{
+    DWORD result = 0;
+    if (nameLength >= 24)
+    {
+        if (g_pGame)
+        {
+            _snprintf(g_gameFrameNodeError, 256, "SA-MP: FrameNode name was too long (%u). SA-MP must exit.", nameLength);
+            ShowWindow((*(HWND*)0x00c97c1c), SW_MINIMIZE);
+            MessageBoxA(0, g_gameFrameNodeError, "SA-MP", MB_ICONWARNING);
+        }
+        // clang-format off
+        __asm mov esp,0
+        __asm int 3
+        // clang-format on
+    }
+    // clang-format off
+    _asm push arg2
+    _asm push nameLength
+    _asm push arg0
+    _asm mov edx, 0x72fa50
+    _asm call edx
+    _asm mov result, eax
+    _asm pop edx
+    _asm pop edx
+    _asm pop edx
+    // clang-format on
+    return result;
 }

@@ -20,38 +20,25 @@ DWORD g_textDrawTextureUsed[200] = {0};
 
 // 0x0026b568
 // 0x0026b888
-// 0x000e5814
-const float g_textDrawHalf = 0.5f;
+// g_textDrawHalf moved to gui.cpp
 // 0x000ed454
 // 0x000ed458
 
 // 0x000ed43c
 // 0x000ed414
 
-// 0x000b3480
-void CTextDraw::Draw()
+// 0x000b3960
+void GameDestroyTextDrawTexture(void* texture)
 {
-    if (data.format.textureSlot != -1)
-        DrawTexture();
-    else
-        DrawText();
-}
-
-// 0x000b36b0
-void CTextDraw::OnLostDevice()
-{
-    if (data.format.style == 5 && data.format.textureSlot != -1)
-    {
-        GameReleaseTextDrawTexture(data.format.textureSlot);
-        data.format.textureSlot = -1;
+    void* spriteTexture = texture;
+    // GTA CSprite2d deletion receives the address of a one-pointer local.
+    // clang-format off
+    __asm {
+        lea ecx,spriteTexture
+        mov edx,0x7281e0
+        call edx
     }
-}
-
-extern "C"
-{
-    // Provided by the static MSVC runtime.
-    // 0x000c7444
-    __int64 __cdecl _ftol2();
+    // clang-format on
 }
 
 // 0x000b2b20
@@ -78,18 +65,155 @@ void GameReleaseTextDrawTexture(int slot)
     }
 }
 
-// 0x000b3960
-void GameDestroyTextDrawTexture(void* texture)
+// 0x000b2b90
+BOOL GameLoadTextureDictionary(const char* name, const char* filename, BYTE fromSamp)
 {
-    void* spriteTexture = texture;
-    // GTA CSprite2d deletion receives the address of a one-pointer local.
-    // clang-format off
-    __asm {
-        lea ecx,spriteTexture
-        mov edx,0x7281e0
-        call edx
+    char directory[65], path[129];
+    if (fromSamp)
+        strcpy(directory, "SAMP\\");
+    else
+        strcpy(directory, "models\\txd");
+    int index = GameTxdFind(name);
+    if (index != -1)
+        return TRUE;
+    index = GameTxdAdd(name);
+    sprintf(path, "%s\\%s.txd", directory, filename);
+    if (ClientPathExists(path))
+    {
+        GameTxdLoad(index, path);
+        GameTxdAddRef(index);
+        return TRUE;
     }
-    // clang-format on
+    return FALSE;
+}
+
+// 0x000b2cd0
+void CTextDraw::LoadTexture()
+{
+    char dictionary[65], texture[65], selected[65];
+    memset(dictionary, 0, sizeof(dictionary));
+    memset(texture, 0, sizeof(texture));
+    memset(selected, 0, sizeof(selected));
+    const char* text = data.text;
+    const char* colon = strchr(text, ':');
+    if (!colon || strlen(text) >= 64 || strchr(text, '\\') || strchr(text, '/'))
+        return;
+    strncpy(dictionary, text, colon - text);
+    strcpy(texture, colon + 1);
+    if (data.format.textureSlot == -1)
+        return;
+    if (!strcmp(dictionary, "hud"))
+        strcpy(selected, "hud");
+    else if (!strcmp(dictionary, "samaps"))
+    {
+        strcpy(selected, "samaps");
+        if (!GameLoadTextureDictionary(selected, "samaps", 1))
+            return;
+    }
+    else if (!strcmp(dictionary, "vehicleprev"))
+    {
+        strcpy(selected, "vehicleprev");
+        if (!GameLoadTextureDictionary(selected, "vehicles128", 1))
+            return;
+    }
+    else if (g_customModels && strlen(dictionary) < 10 && !_strnicmp(dictionary, "mdl", 3))
+    {
+        int model = atoi(dictionary + 3);
+        if (!g_customModels->IsObjectEntry(model))
+            return;
+        if (!g_customModels->GetLoadedFlag(model) && !g_customModels->LoadObjectEntry(model))
+            return;
+        DWORD hash = g_customModels->GetObjectTextureHash(model);
+        if (!hash)
+            return;
+        sprintf(selected, "%X", hash);
+    }
+    else
+    {
+        strncpy(selected, dictionary, 10);
+        if (!GameLoadTextureDictionary(selected, dictionary, 0))
+            return;
+    }
+    void* loaded = GameLoadDictionaryTexture(selected, texture);
+    g_textDrawTextures[data.format.textureSlot] = loaded;
+}
+
+// 0x000b2f60
+void CTextDraw::SetText(const char* text)
+{
+    BYTE* state = (BYTE*)this;
+    // Clear precedes input length lookup, including aliased input.
+    memset(state, 0, 800);
+    if (strlen(text) >= 800)
+        return;
+    strncpy((char*)state, text, 800);
+    state[800] = 0;
+    data.hasKeyCodes = 0;
+    char* p = (char*)state;
+    bool inside = false, valid = true;
+    int length = 0;
+    for (; *p; ++p)
+    {
+        if (*p == '~')
+        {
+            if (!inside)
+            {
+                inside = true;
+                if (p[1] == 'k' || p[1] == 'K')
+                    data.hasKeyCodes = 1;
+            }
+            else
+            {
+                length = 0;
+                inside = false;
+                continue;
+            }
+        }
+        if (inside && ++length > 24)
+            valid = false;
+    }
+    if (!valid || inside)
+    {
+        memcpy(state, "Error: unmatched tilde", 23);
+        data.hasKeyCodes = 0;
+    }
+    if (data.hasKeyCodes && strlen((char*)state) > 255)
+    {
+        memcpy(state, "Error: can't use k-codes in long string", 40);
+        data.hasKeyCodes = 0;
+    }
+    if (data.format.style == 4 && data.format.textureSlot != -1)
+    {
+        GameReleaseTextDrawTexture(data.format.textureSlot);
+        data.format.textureSlot = GameAllocateTextDrawTexture();
+        LoadTexture();
+    }
+}
+
+// 0x000b3480
+void CTextDraw::Draw()
+{
+    if (data.format.textureSlot != -1)
+        DrawTexture();
+    else
+        DrawText();
+}
+
+// 0x000b36b0
+void CTextDraw::OnLostDevice()
+{
+    if (data.format.style == 5 && data.format.textureSlot != -1)
+    {
+        GameReleaseTextDrawTexture(data.format.textureSlot);
+        data.format.textureSlot = -1;
+    }
+}
+
+extern "C"
+{
+    // Provided by the static MSVC runtime.
+    // 0x000c7444
+    __int64 __cdecl _ftol2();
 }
 
 // 0x000b2ca0
@@ -283,109 +407,6 @@ void CTextDraw::SetHover(BYTE active, DWORD color)
 CTextDraw::~CTextDraw()
 {
     GameReleaseTextDrawTexture(data.format.textureSlot);
-}
-
-// 0x000b2f60
-void CTextDraw::SetText(const char* text)
-{
-    BYTE* state = (BYTE*)this;
-    // Clear precedes input length lookup, including aliased input.
-    memset(state, 0, 800);
-    if (strlen(text) >= 800)
-        return;
-    strncpy((char*)state, text, 800);
-    state[800] = 0;
-    data.hasKeyCodes = 0;
-    char* p = (char*)state;
-    bool inside = false, valid = true;
-    int length = 0;
-    for (; *p; ++p)
-    {
-        if (*p == '~')
-        {
-            if (!inside)
-            {
-                inside = true;
-                if (p[1] == 'k' || p[1] == 'K')
-                    data.hasKeyCodes = 1;
-            }
-            else
-            {
-                length = 0;
-                inside = false;
-                continue;
-            }
-        }
-        if (inside && ++length > 24)
-            valid = false;
-    }
-    if (!valid || inside)
-    {
-        memcpy(state, "Error: unmatched tilde", 23);
-        data.hasKeyCodes = 0;
-    }
-    if (data.hasKeyCodes && strlen((char*)state) > 255)
-    {
-        memcpy(state, "Error: can't use k-codes in long string", 40);
-        data.hasKeyCodes = 0;
-    }
-    if (data.format.style == 4 && data.format.textureSlot != -1)
-    {
-        GameReleaseTextDrawTexture(data.format.textureSlot);
-        data.format.textureSlot = GameAllocateTextDrawTexture();
-        LoadTexture();
-    }
-}
-
-// 0x000b2cd0
-void CTextDraw::LoadTexture()
-{
-    char dictionary[65], texture[65], selected[65];
-    memset(dictionary, 0, sizeof(dictionary));
-    memset(texture, 0, sizeof(texture));
-    memset(selected, 0, sizeof(selected));
-    const char* text = data.text;
-    const char* colon = strchr(text, ':');
-    if (!colon || strlen(text) >= 64 || strchr(text, '\\') || strchr(text, '/'))
-        return;
-    strncpy(dictionary, text, colon - text);
-    strcpy(texture, colon + 1);
-    if (data.format.textureSlot == -1)
-        return;
-    if (!strcmp(dictionary, "hud"))
-        strcpy(selected, "hud");
-    else if (!strcmp(dictionary, "samaps"))
-    {
-        strcpy(selected, "samaps");
-        if (!GameLoadTextureDictionary(selected, "samaps", 1))
-            return;
-    }
-    else if (!strcmp(dictionary, "vehicleprev"))
-    {
-        strcpy(selected, "vehicleprev");
-        if (!GameLoadTextureDictionary(selected, "vehicles128", 1))
-            return;
-    }
-    else if (g_customModels && strlen(dictionary) < 10 && !_strnicmp(dictionary, "mdl", 3))
-    {
-        int model = atoi(dictionary + 3);
-        if (!g_customModels->IsObjectEntry(model))
-            return;
-        if (!g_customModels->GetLoadedFlag(model) && !g_customModels->LoadObjectEntry(model))
-            return;
-        DWORD hash = g_customModels->GetObjectTextureHash(model);
-        if (!hash)
-            return;
-        sprintf(selected, "%X", hash);
-    }
-    else
-    {
-        strncpy(selected, dictionary, 10);
-        if (!GameLoadTextureDictionary(selected, dictionary, 0))
-            return;
-    }
-    void* loaded = GameLoadDictionaryTexture(selected, texture);
-    g_textDrawTextures[data.format.textureSlot] = loaded;
 }
 
 // 0x000b36e0

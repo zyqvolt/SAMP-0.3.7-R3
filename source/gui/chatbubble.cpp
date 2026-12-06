@@ -12,8 +12,7 @@
 #include <string.h>
 // R5 address to verify
 // R5 address to verify
-// 0x000e9c90
-const float g_chatBubbleHeightLift = 0.2f;
+// 0x000e9c90: 0.2f emitted as COMDAT __real@3e4ccccd; asm-pinned g_chatBubbleHeightLift moved to entity.cpp
 
 // 0x00017690
 int FormatChatBubbleText(char* text, int width, int tolerance)
@@ -127,7 +126,7 @@ void CChatBubble::Draw()
         padding = 0.02f * adjustment;
         // R5 stores this product before GetDistanceToCamera and reloads it after the call.
         volatile float factor = adjustment * 0.0125f;
-        position.z = (ped->GetDistanceToCamera() * (factor + 0.065f) + padding) + position.z + g_chatBubbleHeightLift;
+        position.z = (ped->GetDistanceToCamera() * (factor + 0.065f) + padding) + position.z + 0.2f;
         // Original per-entry draw is unconditional even if Begin was skipped.
         g_deviceLabel->Draw(&position, entry->text, entry->color, TRUE, FALSE);
     }

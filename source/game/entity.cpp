@@ -10,14 +10,12 @@
 
 #include <math.h>
 #include <string.h>
-// 0x000e6128
-extern const float g_entityRadiansToDegrees = 57.2957763671875f;
-// 0x000ea638
-extern const float g_entityEulerSign = -1.0f;
-// 0x000e928c
-
-// 0x000ec54c
-const float g_entityUnavailableDistance = 100000.0f;
+// R5 0x100ec50c
+extern const Scripting::OpcodeInfo g_entityTeleportCommand = {0x7c7, {0x69, 0x66, 0x66, 0x66, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0}};
+// R5 0x100ec54c
+extern const float g_entityUnavailableDistance = 100000.0f;
+// g_chatBubbleHeightLift moved to gui.cpp
+// g_entityRadiansToDegrees -> remoteplayer.cpp, g_entityEulerSign -> model_preview.cpp
 
 // R5 0x1014ffb4..0x10150330
 GameEntityCollisionShape g_entityCollisionShapeB = {0};

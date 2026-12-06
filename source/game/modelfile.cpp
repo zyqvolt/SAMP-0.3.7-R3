@@ -20,6 +20,7 @@ BYTE g_modelLzmaProperties[5] = {0x5d, 0, 0, 1, 0};
 // R5 address to verify
 // 0x000e5814
 extern const float g_textDrawHalf;
+extern const char g_strParticle[];
 
 // R5 address to verify
 BYTE CModelFileStream::HasEnded()
@@ -2183,9 +2184,9 @@ void GameParseStreamData(const void* data, DWORD length, void* destination)
                 reader->ReadByte();
             }
             if (strlen(first))
-                *(void**)(effect + 48) = GameLoadDictionaryTexture("particle", first);
+                *(void**)(effect + 48) = GameLoadDictionaryTexture(g_strParticle, first);
             if (strlen(second))
-                *(void**)(effect + 52) = GameLoadDictionaryTexture("particle", second);
+                *(void**)(effect + 52) = GameLoadDictionaryTexture(g_strParticle, second);
             memcpy(records + written * 64, effect, 56);
             ++written;
         }

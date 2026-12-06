@@ -46,6 +46,16 @@ CDeathWindow::~CDeathWindow()
     // Auxiliary fonts are deliberately untouched by the native destructor.
 }
 
+// 0x00069bb0
+void CDeathWindow::CreateAuxiliaryFonts()
+{
+    IDirect3DDevice9* device = *(IDirect3DDevice9**)(nativeState + 0x147);
+    D3DXCreateFontA(device, 20, 0, 400, 1, FALSE, 2, 0, 0, 0, "SAMPAUX3", (ID3DXFont**)(nativeState + 0x14f));
+    device = *(IDirect3DDevice9**)(nativeState + 0x147);
+    D3DXCreateFontA(device, 22, 0, 400, 1, FALSE, 2, 0, 0, 0, "SAMPAUX3", (ID3DXFont**)(nativeState + 0x153));
+    *(DWORD*)(nativeState + 0x14b) = 1;
+}
+
 // 0x00069c20
 #pragma auto_inline(off)
 void CDeathWindow::PushBack()
@@ -94,148 +104,6 @@ SIZE CDeathWindow::GetWeaponSpriteRectSize()
     size.cx = rect.right - rect.left;
     size.cy = rect.bottom - rect.top;
     return size;
-}
-
-// 0x0006a150
-void CDeathWindow::ResetFonts()
-{
-    if (!device)
-        return;
-    RECT longest = {0, 0, 0, 0};
-    if (font)
-    {
-        font->Release();
-        font = 0;
-    }
-    if (weaponFont)
-    {
-        weaponFont->Release();
-        weaponFont = 0;
-    }
-    if (weaponBackgroundFont)
-    {
-        weaponBackgroundFont->Release();
-        weaponBackgroundFont = 0;
-    }
-    if (sprite)
-    {
-        sprite->Release();
-        sprite = 0;
-    }
-    int height = FontGetDeathWindowHeight();
-    D3DXCreateSprite(device, &sprite);
-    D3DXCreateFontA(device, height, 0, FontGetWeight(), 1, FALSE, 1, 0, 0, 0, FontGetFace(), &font);
-    if (font)
-        font->DrawTextA(0, "LONGESTNICKNICK_NICKNICK", -1, &longest, 0x400, 0xff000000);
-    longestNickWidth = longest.right - longest.left;
-    D3DXCreateFontA(device, height + 8, 0, 400, 1, FALSE, 2, 0, 0, 0, "GTAWEAPON3", &weaponFont);
-    D3DXCreateFontA(device, height + 12, 0, 400, 1, FALSE, 2, 0, 0, 0, "GTAWEAPON3", &weaponBackgroundFont);
-    weaponWidth = GetWeaponSpriteRectSize().cx;
-    weaponHeight = GetWeaponSpriteRectSize().cy;
-}
-
-// 0x0006a5d0
-void CDeathWindow::AddEntry(const char* killer, const char* victim, DWORD killerColor, DWORD victimColor, BYTE weapon)
-{
-    PushBack();
-    entries[4].weapon = weapon;
-    entries[4].victimColor = victimColor;
-    entries[4].killerColor = killerColor;
-    // Native copies are unbounded, and null names clear only their first byte.
-    if (killer)
-        strcpy(entries[4].killer, killer);
-    else
-        entries[4].killer[0] = 0;
-    if (victim)
-        strcpy(entries[4].victim, victim);
-    else
-        entries[4].victim[0] = 0;
-}
-
-// 0x0006a6b0
-void CDeathWindow::AddMessage(const char* killer, const char* victim, DWORD killerColor, DWORD victimColor, BYTE weapon)
-{
-    AddEntry(killer, victim, killerColor, victimColor, weapon);
-}
-
-// 0x0006a2e0
-void CDeathWindow::Draw()
-{
-    // GTA SA screen height 0x00c17048, width 0x00c17044.
-    RECT rect;
-    RECT measured;
-    int y = (int)(*(int*)0xc17048 * 0.3f);
-    int x = (int)(*(int*)0xc17044 * 0.75f);
-    int totalWidth = weaponWidth + longestNickWidth * 2;
-    if (x + totalWidth > *(int*)0xc17044)
-        x = *(int*)0xc17044 - totalWidth;
-    rect.top = y;
-    rect.left = x;
-    rect.bottom = rect.top + 30;
-    rect.right = rect.left + 60;
-    if (!font || !weaponFont || !enabled)
-        return;
-    sprite->Begin(0x10);
-    for (int i = 0; i < 5; i++)
-    {
-        if (strlen(entries[i].killer) && strlen(entries[i].victim))
-        {
-            font->DrawTextA(0, entries[i].killer, -1, &measured, 0x400, 0xffffffff);
-            rect.left += longestNickWidth - (measured.right - measured.left);
-            DrawText(entries[i].killer, rect, entries[i].killerColor, 0);
-            rect.left = x + longestNickWidth + 3;
-            rect.right = rect.left + 35;
-            DrawWeaponSprite(GetWeaponSpriteId(entries[i].weapon), rect, 0xffffffff);
-            rect.left += weaponWidth;
-            rect.right += weaponWidth;
-            DrawText(entries[i].victim, rect, entries[i].victimColor, 0);
-        }
-        else if (!strlen(entries[i].killer) && strlen(entries[i].victim))
-        {
-            DWORD color = 0xffffffff;
-            font->DrawTextA(0, entries[i].victim, -1, &measured, 0x400, 0xff000000);
-            rect.left += longestNickWidth - (measured.right - measured.left);
-            DrawText(entries[i].victim, rect, entries[i].victimColor, 0);
-            rect.left = x + longestNickWidth + 3;
-            rect.right = rect.left + 35;
-            if (entries[i].weapon == 200)
-                color = 0xff1111aa;
-            else if (entries[i].weapon == 201)
-                color = 0xffaa1111;
-            DrawWeaponSprite(GetWeaponSpriteId(entries[i].weapon), rect, color);
-        }
-        rect.top += weaponHeight + 5;
-        rect.bottom += weaponHeight + 5;
-        rect.right = x + 60;
-        rect.left = x;
-    }
-    sprite->End();
-}
-
-// 0x0006a650
-CDeathWindow::CDeathWindow(IDirect3DDevice9* device)
-{
-    *(DWORD*)(nativeState + 0x137) = 0;
-    *(DWORD*)(nativeState + 0x13b) = 0;
-    *(DWORD*)(nativeState + 0x13f) = 0;
-    *(DWORD*)(nativeState + 0x143) = 0;
-    *(DWORD*)(nativeState + 0x14b) = 0;
-    *(DWORD*)(nativeState + 0x14f) = 0;
-    *(DWORD*)(nativeState + 0x153) = 0;
-    *(DWORD*)nativeState = 1;
-    *(IDirect3DDevice9**)(nativeState + 0x147) = device;
-    ResetFonts();
-    memset(nativeState + 4, 0, 0x127);
-}
-
-// 0x00069bb0
-void CDeathWindow::CreateAuxiliaryFonts()
-{
-    IDirect3DDevice9* device = *(IDirect3DDevice9**)(nativeState + 0x147);
-    D3DXCreateFontA(device, 20, 0, 400, 1, FALSE, 2, 0, 0, 0, "SAMPAUX3", (ID3DXFont**)(nativeState + 0x14f));
-    device = *(IDirect3DDevice9**)(nativeState + 0x147);
-    D3DXCreateFontA(device, 22, 0, 400, 1, FALSE, 2, 0, 0, 0, "SAMPAUX3", (ID3DXFont**)(nativeState + 0x153));
-    *(DWORD*)(nativeState + 0x14b) = 1;
 }
 
 // 0x00069e50
@@ -379,4 +247,136 @@ const char* CDeathWindow::GetWeaponSpriteId(BYTE weapon)
         default:
             return "J";
     }
+}
+
+// 0x0006a150
+void CDeathWindow::ResetFonts()
+{
+    if (!device)
+        return;
+    RECT longest = {0, 0, 0, 0};
+    if (font)
+    {
+        font->Release();
+        font = 0;
+    }
+    if (weaponFont)
+    {
+        weaponFont->Release();
+        weaponFont = 0;
+    }
+    if (weaponBackgroundFont)
+    {
+        weaponBackgroundFont->Release();
+        weaponBackgroundFont = 0;
+    }
+    if (sprite)
+    {
+        sprite->Release();
+        sprite = 0;
+    }
+    int height = FontGetDeathWindowHeight();
+    D3DXCreateSprite(device, &sprite);
+    D3DXCreateFontA(device, height, 0, FontGetWeight(), 1, FALSE, 1, 0, 0, 0, FontGetFace(), &font);
+    if (font)
+        font->DrawTextA(0, "LONGESTNICKNICK_NICKNICK", -1, &longest, 0x400, 0xff000000);
+    longestNickWidth = longest.right - longest.left;
+    D3DXCreateFontA(device, height + 8, 0, 400, 1, FALSE, 2, 0, 0, 0, "GTAWEAPON3", &weaponFont);
+    D3DXCreateFontA(device, height + 12, 0, 400, 1, FALSE, 2, 0, 0, 0, "GTAWEAPON3", &weaponBackgroundFont);
+    weaponWidth = GetWeaponSpriteRectSize().cx;
+    weaponHeight = GetWeaponSpriteRectSize().cy;
+}
+
+// 0x0006a5d0
+void CDeathWindow::AddEntry(const char* killer, const char* victim, DWORD killerColor, DWORD victimColor, BYTE weapon)
+{
+    PushBack();
+    entries[4].weapon = weapon;
+    entries[4].victimColor = victimColor;
+    entries[4].killerColor = killerColor;
+    // Native copies are unbounded, and null names clear only their first byte.
+    if (killer)
+        strcpy(entries[4].killer, killer);
+    else
+        entries[4].killer[0] = 0;
+    if (victim)
+        strcpy(entries[4].victim, victim);
+    else
+        entries[4].victim[0] = 0;
+}
+
+// 0x0006a6b0
+void CDeathWindow::AddMessage(const char* killer, const char* victim, DWORD killerColor, DWORD victimColor, BYTE weapon)
+{
+    AddEntry(killer, victim, killerColor, victimColor, weapon);
+}
+
+// 0x0006a2e0
+void CDeathWindow::Draw()
+{
+    // GTA SA screen height 0x00c17048, width 0x00c17044.
+    RECT rect;
+    RECT measured;
+    int y = (int)(*(int*)0xc17048 * 0.3f);
+    int x = (int)(*(int*)0xc17044 * 0.75f);
+    int totalWidth = weaponWidth + longestNickWidth * 2;
+    if (x + totalWidth > *(int*)0xc17044)
+        x = *(int*)0xc17044 - totalWidth;
+    rect.top = y;
+    rect.left = x;
+    rect.bottom = rect.top + 30;
+    rect.right = rect.left + 60;
+    if (!font || !weaponFont || !enabled)
+        return;
+    sprite->Begin(0x10);
+    for (int i = 0; i < 5; i++)
+    {
+        if (strlen(entries[i].killer) && strlen(entries[i].victim))
+        {
+            font->DrawTextA(0, entries[i].killer, -1, &measured, 0x400, 0xffffffff);
+            rect.left += longestNickWidth - (measured.right - measured.left);
+            DrawText(entries[i].killer, rect, entries[i].killerColor, 0);
+            rect.left = x + longestNickWidth + 3;
+            rect.right = rect.left + 35;
+            DrawWeaponSprite(GetWeaponSpriteId(entries[i].weapon), rect, 0xffffffff);
+            rect.left += weaponWidth;
+            rect.right += weaponWidth;
+            DrawText(entries[i].victim, rect, entries[i].victimColor, 0);
+        }
+        else if (!strlen(entries[i].killer) && strlen(entries[i].victim))
+        {
+            DWORD color = 0xffffffff;
+            font->DrawTextA(0, entries[i].victim, -1, &measured, 0x400, 0xff000000);
+            rect.left += longestNickWidth - (measured.right - measured.left);
+            DrawText(entries[i].victim, rect, entries[i].victimColor, 0);
+            rect.left = x + longestNickWidth + 3;
+            rect.right = rect.left + 35;
+            if (entries[i].weapon == 200)
+                color = 0xff1111aa;
+            else if (entries[i].weapon == 201)
+                color = 0xffaa1111;
+            DrawWeaponSprite(GetWeaponSpriteId(entries[i].weapon), rect, color);
+        }
+        rect.top += weaponHeight + 5;
+        rect.bottom += weaponHeight + 5;
+        rect.right = x + 60;
+        rect.left = x;
+    }
+    sprite->End();
+}
+
+// 0x0006a650
+CDeathWindow::CDeathWindow(IDirect3DDevice9* device)
+{
+    *(DWORD*)(nativeState + 0x137) = 0;
+    *(DWORD*)(nativeState + 0x13b) = 0;
+    *(DWORD*)(nativeState + 0x13f) = 0;
+    *(DWORD*)(nativeState + 0x143) = 0;
+    *(DWORD*)(nativeState + 0x14b) = 0;
+    *(DWORD*)(nativeState + 0x14f) = 0;
+    *(DWORD*)(nativeState + 0x153) = 0;
+    *(DWORD*)nativeState = 1;
+    *(IDirect3DDevice9**)(nativeState + 0x147) = device;
+    ResetFonts();
+    memset(nativeState + 4, 0, 0x127);
 }

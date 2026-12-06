@@ -3,6 +3,7 @@
 
 #include "game/game.h"
 #include "game/scripting.h"
+#include "gui/chatwindow.h"
 #include "main.h"
 
 #include <tlhelp32.h>
@@ -15,6 +16,8 @@
 
 #include <stdio.h>
 #include <string.h>
+// Compensate for 8B shorter ..\third-party\ttmath\ttmath\ttmathuint.h __FILE__ path in gpci.obj vs R5's c:\sampcvs037r4\sampcvs\main\ttmath\ttmathuint.h
+extern const DWORD g_gpciPathPad[2] = {0, 0};
 // 0x00121a50
 CONTEXT* g_clientExceptionContext = 0;
 // 0x00121a58
@@ -22,16 +25,26 @@ char g_clientCrashText[16384] = {0};
 int g_gameExceptionCount = 0;
 static DWORD g_exceptionsPad = 0;
 
-// 0x000607a0
-void ClientSendCrashReport()
+// R5 address to verify
+void ClientDumpNetworkState(char* text)
 {
-    CHttpClient http;
-    char url[256], encoded[16384];
-    ClientConstructCrashText(TRUE);
-    strcpy(encoded, "data=");
-    Util_Base64Encode(g_clientCrashText, encoded + 5);
-    sprintf(url, "team.sa-mp.com/report_037.php?addr=0x%X&gta=sa", g_clientExceptionContext->Eip);
-    http.ProcessURL(HTTP_POST, url, encoded, "www.sa-mp.com");
+    BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
+    BYTE* players = *(BYTE**)(pools + 4);
+    char line[16384];
+    text[0] = 0;
+    sprintf(text, "\r\nState Information: Ped Context: %u\r\n", (unsigned)*g_clientCrashPedContext);
+    for (WORD index = 0; index != 1004; ++index)
+    {
+        if (index < 1004 && *(BOOL*)(players + 0x2a + index * 4))
+        {
+            BYTE* remote = *(BYTE**)(players + 0x1f8a + index * 4);
+            BYTE* player = remote ? *(BYTE**)(remote + 0x10) : 0;
+            sprintf(line, "P%u (%u,%u) ", (unsigned)index, (unsigned)player[0x10a], (unsigned)*(WORD*)(player + 0x1e7));
+            strcat(text, line);
+            if (index > 0 && ((index + 1) % 4) == 0)
+                strcat(text, "\r\n");
+        }
+    }
 }
 
 // 0x00060290
@@ -55,28 +68,6 @@ void ClientDumpMemory(const BYTE* data, int count, char* text, BOOL asDwords)
             sprintf(line, "+%04X: %02X %02X %02X %02X   %02X %02X %02X %02X   %02X %02X %02X %02X   %02X %02X %02X %02X\r\n",
                     offset, p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9], p[10], p[11], p[12], p[13], p[14], p[15]);
             strcat(text, line);
-        }
-    }
-}
-
-// R5 address to verify
-void ClientDumpNetworkState(char* text)
-{
-    BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-    BYTE* players = *(BYTE**)(pools + 4);
-    char line[16384];
-    text[0] = 0;
-    sprintf(text, "\r\nState Information: Ped Context: %u\r\n", (unsigned)*g_clientCrashPedContext);
-    for (WORD index = 0; index != 1004; ++index)
-    {
-        if (index < 1004 && *(BOOL*)(players + 0x2a + index * 4))
-        {
-            BYTE* remote = *(BYTE**)(players + 0x1f8a + index * 4);
-            BYTE* player = remote ? *(BYTE**)(remote + 0x10) : 0;
-            sprintf(line, "P%u (%u,%u) ", (unsigned)index, (unsigned)player[0x10a], (unsigned)*(WORD*)(player + 0x1e7));
-            strcat(text, line);
-            if (index > 0 && ((index + 1) % 4) == 0)
-                strcat(text, "\r\n");
         }
     }
 }
@@ -141,6 +132,18 @@ void ClientConstructCrashText(BOOL includeModules)
     }
 }
 
+// 0x000607a0
+void ClientSendCrashReport()
+{
+    CHttpClient http;
+    char url[256], encoded[16384];
+    ClientConstructCrashText(TRUE);
+    strcpy(encoded, "data=");
+    Util_Base64Encode(g_clientCrashText, encoded + 5);
+    sprintf(url, "team.sa-mp.com/report_037.php?addr=0x%X&gta=sa", g_clientExceptionContext->Eip);
+    http.ProcessURL(HTTP_POST, url, encoded, "www.sa-mp.com");
+}
+
 // 0x00060870
 INT_PTR CALLBACK ClientExceptionDialog(HWND dialog, UINT message, WPARAM wParam, LPARAM lParam)
 {
@@ -183,4 +186,30 @@ LONG WINAPI ClientExceptionFilter(EXCEPTION_POINTERS* exception)
     ShowWindow((*(HWND*)0x00c97c1c), SW_MINIMIZE);
     DialogBoxParamA(g_clientModule, MAKEINTRESOURCEA(101), (*(HWND*)0x00c97c1c), ClientExceptionDialog, 0);
     return EXCEPTION_EXECUTE_HANDLER;
+}
+
+// 0x000609b0
+int __stdcall GameExceptionFilter(DWORD code, EXCEPTION_POINTERS* pointers, const char* warning)
+{
+    if (g_pChat)
+    {
+        if (!strcmp(warning, "opcode"))
+        {
+            if (g_scriptLastOpcode == 0x6e7) // add_car_component
+            {
+                g_pChat->AddDebugMessage("Warning(add_car_component %u): Exception 0x%X at 0x%X",
+                                         (unsigned)g_scriptVehicleComponent, code, pointers->ContextRecord->Eip);
+                return EXCEPTION_EXECUTE_HANDLER;
+            }
+            g_pChat->AddDebugMessage("Warning(opcode 0x%X): Exception 0x%X at 0x%X", g_scriptLastOpcode, code, pointers->ContextRecord->Eip);
+        }
+        else
+            g_pChat->AddDebugMessage("Warning(%s): Exception 0x%X at 0x%X", warning, code, pointers->ContextRecord->Eip);
+    }
+    if (g_gameExceptionCount < 10)
+    {
+        ++g_gameExceptionCount;
+        return EXCEPTION_EXECUTE_HANDLER;
+    }
+    return EXCEPTION_CONTINUE_SEARCH;
 }

@@ -12,6 +12,9 @@
 #include "main.h"
 
 #include <string.h>
+// R5 0x100ea634..0x100ea638
+extern const float g_hookTrainExitOffset = 2.5f;
+extern const float g_entityEulerSign = -1.0f;
 // R5 address to verify
 // 0x000ea62c
 // 0x000ea630
@@ -157,10 +160,10 @@ void* CModelPreview::RenderVehicle(int model, DWORD background, const CVector* r
         return 0;
     vehicle->SetCollisionProcessed(FALSE);
     vehicle->SetCollisionFlag(FALSE);
-    float distance = ((-1.0f) - 2.0f * GameGetModelCollisionRadius(model)) * zoom;
+    float distance = (g_entityEulerSign - 2.0f * GameGetModelCollisionRadius(model)) * zoom;
     if (vehicle->GetSubtype() == 4)
     {
-        distance = (-5.5f) - 2.5f * GameGetModelCollisionRadius(model);
+        distance = (-5.5f) - g_hookTrainExitOffset * GameGetModelCollisionRadius(model);
     }
     vehicle->Teleport(0, distance, 50.0f);
     if (primary != -1 && secondary != -1)

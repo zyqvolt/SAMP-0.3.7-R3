@@ -33,10 +33,7 @@ static BYTE g_anticheatPad[0x100] = {0};
 // R5 address to verify
 // R5 address to verify
 // R5 address to verify
-// 0x000e8890
-const double g_clientTimerUnsignedBias = 4294967296.0;
-// 0x000e88a0
-const double g_clientTimerMillisecondScale = 0.001;
+// Asm-pinned timer doubles moved to gui.cpp so anticheat.obj contributes 0B to .rdata like R5
 
 // R5 address to verify
 // R5 address to verify

@@ -32,7 +32,7 @@
 // 0x00117470
 BYTE g_hookHudAspectFix = 1;
 // 0x00117474
-BYTE g_mainUnusedFlag[4] = {0x00, 0xff, 0x00, 0xff};
+BYTE g_mainUnusedFlag[4] = {0xff, 0x00, 0xff, 0x00};
 // 0x00117478
 DWORD g_clientIntegrityFrameMarker = 69;
 

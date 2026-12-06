@@ -23,7 +23,7 @@ extern CGame* g_pGame;
 // 0x0026eb84
 extern CInput* g_pInput;
 // 0x00102808
-DWORD g_chatReservedFlag = 1;
+static DWORD g_chatReservedFlag = 1;
 
 // R5 address to verify
 LONG CChat::GetChatWindowBottom()
@@ -669,30 +669,4 @@ void ChatStripColorTags(char* text)
             ++text;
     }
     *text = 0;
-}
-
-// 0x000b6100
-int ChatPrepareMessage(char* text, int maximumLength)
-{
-    char buffer[2049];
-    memset(buffer, 0, sizeof(buffer));
-    if (text && strlen(text) < 400 && strstr(text, "~k~"))
-    {
-        strcpy(buffer, text);
-        // clang-format off
-        // GTA SA's key-token expansion routine, outside samp.dll.
-        // Native GTA bridge preserves the target's register/stack convention.
-        __asm lea edx, buffer
-        __asm push edx
-        __asm mov edx, 0x69e160
-        __asm call edx
-        __asm pop edx
-            // clang-format on
-            if ((int)strlen(buffer) <= maximumLength)
-        {
-            strcpy(text, buffer);
-            return (int)strlen(buffer);
-        }
-    }
-    return 0;
 }

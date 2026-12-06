@@ -8,22 +8,15 @@
 #include "main.h"
 
 #include <string.h>
-// R5 address to verify
-const Scripting::OpcodeInfo g_actorKillCommand = {0x321, "i"};
-// 0x000ec26c
-const Scripting::OpcodeInfo g_actorImmunityCommand = {0x2ab, "iiiiii"};
-// 0x000ec2bc
-const Scripting::OpcodeInfo g_actorAnimationCommand = {0x812, "issfiiiii"};
-// R5 address to verify
-void* g_actorTaskBackend;
-// 0x000ec258
+// R5 0x100ec258..0x100ec2e3
 const Scripting::OpcodeInfo g_actorCreateCommand = {0x9a, "iifffv"};
-// R5 address to verify
-const Scripting::OpcodeInfo g_actorHeadingCommand = {0x173, "if"};
-// R5 address to verify
+const Scripting::OpcodeInfo g_actorImmunityCommand = {0x2ab, "iiiiii"};
 const Scripting::OpcodeInfo g_actorConfigurationCommand = {0x446, "ii"};
-// R5 address to verify
+const Scripting::OpcodeInfo g_actorHeadingCommand = {0x173, "if"};
+const Scripting::OpcodeInfo g_actorKillCommand = {0x321, "i"};
+const Scripting::OpcodeInfo g_actorAnimationCommand = {0x812, "issfiiiii"};
 const Scripting::OpcodeInfo g_actorTaskFlagsCommand = {0x60b, "ii"};
+void* g_actorTaskBackend;
 
 // 0x0009c5b0
 float CActor::GetHealth()

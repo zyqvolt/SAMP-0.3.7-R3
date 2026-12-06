@@ -48,14 +48,14 @@ DWORD g_audioStreamHandle = 0;
 BYTE g_audioStreamRadioActive = 0;
 CVector g_audioStreamPosition = {0};
 BYTE g_audioStreamSpatial = 0;
+static DWORD g_audioStreamUnusedPad[2] = {0};
 // 0x000e9bb4
 // R5 address to verify
 // 0x000e9bf0
 // 0x000e9be4
 // 0x000e9c10
 // 0x000e9bfc
-// 0x000e9c60
-const char g_audioStreamOffsetFormat[45] = "BASS_ChannelSet3DAttributes offset: %f %f %f";
+// 0x000e9c60 (inlined in CAudioStream::Update3D)
 // 0x000e9c3c
 // 0x000e9c1c
 
@@ -198,36 +198,6 @@ void CALLBACK CAudioStream::MetadataSync(DWORD, DWORD, DWORD, void*)
     ReadMetadata();
 }
 
-// 0x00066960
-BOOL CAudioStream::Play(const char* url, float x, float y, float z, float radius, bool spatial)
-{
-    if (!initialized)
-        return FALSE;
-    Stop(true);
-    if (g_audioStreamHandle)
-    {
-        BASS_ChannelStop(g_audioStreamHandle);
-        g_audioStreamHandle = 0;
-    }
-    if (g_pGame->m_pAudio->GetRadioVolume() <= g_objectScaleLowerBound)
-        return FALSE;
-    memset(g_audioStreamUrl, 0, 257);
-    strncpy(g_audioStreamUrl, url, 256);
-    memset(g_audioStreamTitle, 0, 257);
-    memset(g_audioStreamStation, 0, 257);
-    memset(g_audioStreamStationUrl, 0, 257);
-    memcpy(&g_audioStreamPosition.x, &x, 4);
-    memcpy(&g_audioStreamPosition.y, &y, 4);
-    memcpy(&g_audioStreamPosition.z, &z, 4);
-    memcpy(&g_audioStreamRadius, &radius, 4);
-    g_audioStreamSpatial = spatial;
-    if (!g_pConfig->GetIntValue("audiomsgoff"))
-        g_pChat->AddInfoMessage("Audio stream: %s", g_audioStreamUrl);
-    g_audioStreamStopRequested = 0;
-    _beginthread(Worker, 0, 0);
-    return TRUE;
-}
-
 // 0x00066700
 void __cdecl CAudioStream::Worker(void*)
 {
@@ -294,6 +264,36 @@ void __cdecl CAudioStream::Worker(void*)
     g_audioStreamRadioActive = 0;
 }
 
+// 0x00066960
+BOOL CAudioStream::Play(const char* url, float x, float y, float z, float radius, bool spatial)
+{
+    if (!initialized)
+        return FALSE;
+    Stop(true);
+    if (g_audioStreamHandle)
+    {
+        BASS_ChannelStop(g_audioStreamHandle);
+        g_audioStreamHandle = 0;
+    }
+    if (g_pGame->m_pAudio->GetRadioVolume() <= g_objectScaleLowerBound)
+        return FALSE;
+    memset(g_audioStreamUrl, 0, 257);
+    strncpy(g_audioStreamUrl, url, 256);
+    memset(g_audioStreamTitle, 0, 257);
+    memset(g_audioStreamStation, 0, 257);
+    memset(g_audioStreamStationUrl, 0, 257);
+    memcpy(&g_audioStreamPosition.x, &x, 4);
+    memcpy(&g_audioStreamPosition.y, &y, 4);
+    memcpy(&g_audioStreamPosition.z, &z, 4);
+    memcpy(&g_audioStreamRadius, &radius, 4);
+    g_audioStreamSpatial = spatial;
+    if (!g_pConfig->GetIntValue("audiomsgoff"))
+        g_pChat->AddInfoMessage("Audio stream: %s", g_audioStreamUrl);
+    g_audioStreamStopRequested = 0;
+    _beginthread(Worker, 0, 0);
+    return TRUE;
+}
+
 // 0x00066bd0
 void CAudioStream::Update3D()
 {
@@ -344,7 +344,7 @@ void CAudioStream::Update3D()
             offset.x = listener.x - transformed.x;
             offset.y = listener.y - transformed.y;
             offset.z = listener.z - transformed.z;
-            chat->AddDebugMessage(g_audioStreamOffsetFormat, offset.x, offset.y, offset.z);
+            chat->AddDebugMessage("BASS_ChannelSet3DAttributes offset: %f %f %f", offset.x, offset.y, offset.z);
             if (!BASS_ChannelSet3DAttributes(g_audioStreamHandle, 1, 10.0f, 100.0f, 360, 360, 1.0f))
                 g_pChat->AddDebugMessage("BASS_ChannelSet3DAttributes Error");
             if (!BASS_ChannelSet3DPosition(g_audioStreamHandle, (const BASS_3DVECTOR*)&offset, 0, 0))

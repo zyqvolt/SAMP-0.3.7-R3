@@ -24,6 +24,20 @@
 // R5 address to verify
 // R5 address to verify
 STATIC_ASSERT(sizeof(CDXUTDialog) == 0x1ea);
+
+// Asm-pinned duplicate float/double globals collected at end of SA-MP .rdata (gui.obj)
+// so debug..dllmain (.rdata 0x100ec3e0..0x100edb4b) sit at exact R5 addresses.
+#pragma comment(linker, "/alternatename:?g_clientTimerUnsignedBias@@3NB=__real@41f0000000000000")
+#pragma comment(linker, "/alternatename:?g_clientTimerMillisecondScale@@3NB=__real@3f50624dd2f1a9fc")
+#pragma comment(linker, "/alternatename:?g_chatBubbleHeightLift@@3MB=__real@3e4ccccd")
+#pragma comment(linker, "/alternatename:?g_frameScaleNumerator@@3MB=__real@42480000")
+#pragma comment(linker, "/alternatename:?g_textDrawHalf@@3MB=__real@3f000000")
+#pragma comment(linker, "/alternatename:?g_objectScaleLowerBound@@3MB=__real@00000000")
+#pragma comment(linker, "/alternatename:?g_dialogLineScale@@3MB=__real@3fc00000")
+#pragma comment(linker, "/alternatename:?g_quaternionMatrixTwo@@3MB=__real@40000000")
+#pragma comment(linker, "/alternatename:?g_quaternionMatrixOne@@3MB=__real@3f800000")
+#pragma comment(linker, "/alternatename:?g_quaternionEulerNegativeTwo@@3MB=__real@c0000000")
+#pragma comment(linker, "/alternatename:?g_vehicleCreationLift@@3MB=__real@3e800000")
 // R5 address to verify
 // R5 address to verify
 // 0x0026eb5c

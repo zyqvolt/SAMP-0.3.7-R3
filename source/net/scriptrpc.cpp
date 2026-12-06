@@ -28,18 +28,13 @@
 #include <StringCompressor.h>
 
 #include <string.h>
-// R5 address to verify
-const Scripting::OpcodeInfo g_rpcAttachObjectToPlayerCommand = {0x69b, "iiffffff"};
-// R5 address to verify
-const Scripting::OpcodeInfo g_rpcPlayerOpcode052cCommand = {0x52c, "ii"};
-// R5 address to verify
-const Scripting::OpcodeInfo g_rpcPlayerOpcode03fdCommand = {0x3fd, "ii"};
-// R5 address to verify
+// R5 0x100e61e4..0x100e6247
 const Scripting::OpcodeInfo g_rpcWidescreenCommand = {0x2a3, "i"};
-// 0x000e63bc
-// 0x000e63cc
-// 0x000e620c
+const Scripting::OpcodeInfo g_rpcAttachObjectToPlayerCommand = {0x69b, "iiffffff"};
 const Scripting::OpcodeInfo g_rpcExplosionCommand = {0x948, "fffii"};
+const Scripting::OpcodeInfo g_rpcPlayerOpcode052cCommand = {0x52c, "ii"};
+const Scripting::OpcodeInfo g_rpcPlayerOpcode03fdCommand = {0x3fd, "ii"};
+// 0x000e6400: 1.5f emitted as COMDAT __real@3fc00000; asm-pinned g_dialogLineScale moved to util.cpp
 // 0x000e6404
 // 0x000e63b8
 // 0x000e63b4

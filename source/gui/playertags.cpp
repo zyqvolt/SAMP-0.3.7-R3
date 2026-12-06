@@ -1,3 +1,4 @@
+#include "gui/chatbubble.h"
 #include "gui/playertags.h"
 #include <NetworkTypes.h>
 
@@ -26,7 +27,7 @@
 // R5 address to verify
 // R5 address to verify
 // R5 address to verify
-const Scripting::OpcodeInfo g_nametagLineOfSightCommand = {0x6bd, "ffffffiiiii"};
+// g_nametagLineOfSightCommand defined in IDirect3DDevice9Hook.cpp (R5 0x100ea77c)
 // 0x000ea790
 // R5 address to verify
 PlayerTagVertex g_playerTagVertices[12] = {{0, 0, 0, 1, 0xff000000}, {0, 25, 0, 1, 0xff000000}, {100, 25, 0, 1, 0xff000000}, {100, 0, 0, 1, 0xff000000},
@@ -549,8 +550,8 @@ void CLegacyPlayerTags::RestoreDeviceObjects()
         {
             D3DSURFACE_DESC desc;
             m_pTexture->GetLevelDesc(0, &desc);
-            m_fCharWidth = desc.Width / 16.0f;
-            m_fCharHeight = desc.Height / 16.0f;
+            m_fCharWidth = desc.Width * g_legacyPlayerTagInv16;
+            m_fCharHeight = desc.Height * g_legacyPlayerTagInv16;
         }
     }
 

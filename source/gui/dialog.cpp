@@ -30,7 +30,7 @@ struct DialogControlAccess : CDXUTControl
 
 // 0x000ea2dc
 // 0x000e6400
-const float g_dialogLineScale = 1.5f;
+// g_dialogLineScale defined in scriptrpc.cpp (R5 0x100e6400)
 // 0x000ea6fc
 // 0x000ea320
 
@@ -168,7 +168,7 @@ void CDialog::Recalc()
     }
     int editHeight = 14 - (int)(dialog->GetFont(0)->nHeight * (-1.5f));
     input->SetSize(width - 10, editHeight);
-    int editFontOffset = (int)(dialog->GetFont(0)->nHeight * g_dialogLineScale);
+    int editFontOffset = (int)(dialog->GetFont(0)->nHeight * 1.5f);
     input->SetLocation(5, contentHeight - editFontOffset - buttonHeight - 24);
 }
 

@@ -37,10 +37,20 @@
 #include <SocketLayer.h>
 
 #include <math.h>
+#include <sstream>
 #include <stdlib.h>
 #include <string.h>
 
 #include <static_assert.h>
+
+namespace {
+struct NetGameStreamLocaleAnchor {
+    static void Anchor() {
+        std::ostringstream s;
+        s << 0;
+    }
+};
+}
 
 // R5 0x10118990..0x10118a24
 DWORD g_netStatsShotCompMode = 0;
@@ -53,7 +63,6 @@ DWORD g_netVehicleProcessCounter = 0;
 DWORD g_netPickupProcessCounter = 0;
 static DWORD g_netGamePad4 = 0;
 DWORD g_netPlayersInfoTick = 0;
-static DWORD g_netGamePad5[2] = {0};
 
 // 0x000e5bb8
 // 0x000e5afc
@@ -781,6 +790,8 @@ void CNetGame::ResetActorPool()
     pools->actors = created;
 }
 
+extern const double g_netQuatScale;
+
 // 0x00009680
 bool NativeSyncBitStream::ReadQuaternion(float& w, float& x, float& y, float& z)
 {
@@ -794,16 +805,16 @@ bool NativeSyncBitStream::ReadQuaternion(float& w, float& x, float& y, float& z)
     Read(cy);
     if (!Read(cz))
         return false;
-    x = (float)(cx * (1.0 / 65535.0));
-    y = (float)(cy * (1.0 / 65535.0));
-    z = (float)(cz * (1.0 / 65535.0));
+    x = (float)(cx * g_netQuatScale);
+    y = (float)(cy * g_netQuatScale);
+    z = (float)(cz * g_netQuatScale);
     if (xNegative)
         x = -x;
     if (yNegative)
         y = -y;
     if (zNegative)
         z = -z;
-    float difference = g_quaternionMatrixOne - x * x - y * y - z * z;
+    float difference = 1.0f - x * x - y * y - z * z;
     if (difference < 0.0f)
         difference = 0.0f;
     float root = (float)sqrt(difference);

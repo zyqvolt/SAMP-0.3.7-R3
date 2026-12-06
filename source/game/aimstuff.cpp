@@ -1,15 +1,14 @@
 #include "game/aimstuff.h"
 #include <NetworkTypes.h>
 
+#include "game/quaternion.h"
 #include "game/util.h"
 
 #include <d3dx9.h>
 
 #include <string.h>
 // 0x000ec304
-static const float g_aimCameraZoomRange = 35.0f;
-// 0x000e5b2c
-static const float g_aimCameraAspectBase = 1.0f;
+extern const float g_aimCameraZoomRange = 35.0f;
 // 0x001039c8
 CameraAim* g_aimInternal = (CameraAim*)0xb6f32c;
 // 0x001039cc
@@ -69,7 +68,7 @@ float __stdcall AimStuff::GetAspectRatio()
 // 0x0009c830
 float __stdcall AimStuff::GetCameraExtZoom()
 {
-    return (*g_aimInternalZoom - 35.0f) / 35.0f;
+    return (*g_aimInternalZoom - g_aimCameraZoomRange) / g_aimCameraZoomRange;
 }
 
 // 0x0009c850
@@ -88,7 +87,7 @@ void __stdcall AimStuff::ApplyPlayerCamera(BYTE player)
         fstp dword ptr [ecx]
         mov edx,g_aimInternalAspect
         fld dword ptr g_aimPlayerAspect[eax]
-        fadd g_aimCameraAspectBase
+        fadd g_quaternionMatrixOne
         fstp dword ptr [edx]
     }
     // clang-format on

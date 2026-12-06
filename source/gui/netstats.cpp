@@ -31,9 +31,7 @@ char g_netStatsDisplay[16384] = {0};
 // R5 address to verify
 // R5 address to verify
 // 0x000e98ac
-// 0x000e9820
-const char g_netStatsModelsFormat[140] =
-    "Vehicles: %u\nVehicle Models: %u\nVehicle Models Loaded: %u\nRWObjects: %u\nPedSlotsUsed: %u\nObjectSlotsUsed: %u\nShotCompMode: %u\nFreeIDEs: %u\n";
+// 0x000e9820 (inlined in CNetStats::Draw)
 // 0x000e9804
 // 0x000e97ec
 // 0x000e97bc
@@ -103,7 +101,8 @@ void CNetStats::Draw()
             if (modelCounts[model])
                 ++uniqueModels;
         char text[256];
-        sprintf(text, g_netStatsModelsFormat,
+        sprintf(text,
+            "Vehicles: %u\nVehicle Models: %u\nVehicle Models Loaded: %u\nRWObjects: %u\nPedSlotsUsed: %u\nObjectSlotsUsed: %u\nShotCompMode: %u\nFreeIDEs: %u\n",
             vehicleCount,
             uniqueModels,
             loadedModels,

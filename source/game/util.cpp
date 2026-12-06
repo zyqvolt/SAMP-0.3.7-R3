@@ -2,8 +2,10 @@
 #include <NetworkTypes.h>
 #include "config.h"
 
+#include "game/camera.h"
 #include "game/custommodels.h"
 #include "game/debug.h"
+#include "game/entity.h"
 #include "game/game.h"
 #include "game/modelfile.h"
 #include "game/playerped.h"
@@ -23,28 +25,20 @@ STATIC_ASSERT(sizeof(CVector) == sizeof(D3DXVECTOR3));
 STATIC_ASSERT(offsetof(CVector, x) == offsetof(D3DXVECTOR3, x));
 STATIC_ASSERT(offsetof(CVector, y) == offsetof(D3DXVECTOR3, y));
 STATIC_ASSERT(offsetof(CVector, z) == offsetof(D3DXVECTOR3, z));
-// R5 address to verify
-const double g_aimVectorHalfPi = 1.5707963705062866;
-
-// 0x000e6134
-// 0x000ed468
-extern const float g_angleUpperBound = 180.0f;
-// 0x000ed464
+// 0x000ed464, 0x000ed468, 0x000ed478, 0x000ed4d0, 0x000ed47c, 0x000ed480, 0x000ed4dc
 extern const float g_angleLowerBound = -180.0f;
-// 0x000e6124
-extern const float g_anglePeriod = 360.0f;
-// 0x000e5940
-extern const float g_objectScaleLowerBound = 0.0f;
+extern const float g_angleUpperBound = 180.0f;
+extern const float g_quaternionOppositeThreshold = 0.0001f;
+const double g_aimVectorHalfPi = 1.5707963705062866;
+const float g_headingInverseHalfTurn = 0.0055555556900799274f;
+const float g_headingPi = 3.1415927410125732f;
+extern const char g_strParticle[] = "particle";
 // 0x001173fc
 GameRwPointTransformBackend g_rwPointTransformBackend = (GameRwPointTransformBackend)0x7edd90;
 // 0x00117400
 CVector g_rwRotationAxes[3] = {{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}};
 // 0x00117424
 GameRwAxisRotateBackend g_rwAxisRotateBackend = (GameRwAxisRotateBackend)0x7f1fd0;
-// 0x000ed47c
-const float g_headingInverseHalfTurn = 0.0055555556900799274f;
-// 0x000ed480
-const float g_headingPi = 3.1415927410125732f;
 // R5 0x1026bba8..0x1026dfcc
 int g_rwImageHeight = 0;
 int g_gameVehicleModel = 0;
@@ -1398,37 +1392,7 @@ void __stdcall GameRwReplaceField34(void* object, void* replacement)
     }
 }
 
-// R5 address to verify
-void* GameRwDumpAtomicMaterials(void* object, void* data)
-{
-    BYTE* atomic = (BYTE*)object;
-    if (atomic[0] == 1)
-    {
-        if (*(void**)(atomic + 0x18))
-        {
-            int count = *(int*)(*(BYTE**)(atomic + 0x18) + 0x24);
-            if (g_pChat)
-                g_pChat->AddDebugMessage("NumMaterials = %d", count);
-            for (int i = 0; i < count; ++i)
-            {
-                BYTE* geometry = *(BYTE**)(atomic + 0x18);
-                BYTE* material = (*(BYTE***)(geometry + 0x20))[i];
-                if (material)
-                {
-                    BYTE* texture = *(BYTE**)material;
-                    if (texture)
-                    {
-                        if (g_pChat)
-                            g_pChat->AddDebugMessage("Material Index: %d TextureName: %s", i, (char*)texture + 0x10);
-                    }
-                    else if (g_pChat)
-                        g_pChat->AddDebugMessage("Material Index: %d Texture: NULL", i);
-                }
-            }
-        }
-    }
-    return object;
-}
+// GameRwDumpAtomicMaterials moved to playerped.cpp (R5 strings 0x100ed2bc..0x100ed317)
 
 // R5 address to verify
 void* __stdcall GameRwDumpObjectFrameMaterials(void* object)
@@ -1673,7 +1637,8 @@ float GameVectorLengthSquared(const CVector* vector)
 // 0x000b4a70
 bool GameIsVectorWithinUnitBounds(const CVector* vector)
 {
-    if (vector->x <= 1.0f && vector->x >= -1.0f && vector->y <= 1.0f && vector->y >= -1.0f && vector->z <= 1.0f && vector->z >= -1.0f)
+    extern const float g_entityEulerSign;
+    if (vector->x <= 1.0f && vector->x >= g_entityEulerSign && vector->y <= 1.0f && vector->y >= g_entityEulerSign && vector->z <= 1.0f && vector->z >= g_entityEulerSign)
         return true;
     return false;
 }
@@ -2312,27 +2277,7 @@ void* GameRwCreateTexture(void* raster)
     return result;
 }
 
-// 0x000b2b90
-BOOL GameLoadTextureDictionary(const char* name, const char* filename, BYTE fromSamp)
-{
-    char directory[65], path[129];
-    if (fromSamp)
-        strcpy(directory, "SAMP\\");
-    else
-        strcpy(directory, "models\\txd");
-    int index = GameTxdFind(name);
-    if (index != -1)
-        return TRUE;
-    index = GameTxdAdd(name);
-    sprintf(path, "%s\\%s.txd", directory, filename);
-    if (ClientPathExists(path))
-    {
-        GameTxdLoad(index, path);
-        GameTxdAddRef(index);
-        return TRUE;
-    }
-    return FALSE;
-}
+// GameLoadTextureDictionary moved to textdraw.cpp (R5 0x000b2b90, strings 0x100ed3cc..0x100ed3eb)
 
 // 0x000b2c60
 void* GameLoadDictionaryTexture(const char* dictionary, const char* name)
@@ -2691,5 +2636,164 @@ BYTE __stdcall GameFindPlayerPedIndex(void* ped)
     for (BYTE player = 0; player != 210; ++player)
         if (g_gamePlayerPeds[player] == ped)
             return player;
+    return 0;
+}
+
+// Native returns this constant even for a null task; no task dereference.
+// R5 address to verify
+const char* GameGetTaskName(void* task)
+{
+    (void)task;
+    return "None";
+}
+
+// Strict bounds, ordered comparisons. Native returns AL, not a WORD or BOOL.
+// 0x000b4b50
+extern const float g_entityUnavailableDistance;
+BYTE __cdecl GameIsCameraPointValid(const CVector* point)
+{
+    return point->x < 20000.0f && point->x > -20000.0f && point->y < 20000.0f && point->y > -20000.0f && point->z < g_entityUnavailableDistance && point->z > -10000.0f;
+}
+
+// R5 address to verify
+#define g_debugRasterSource (*(void**)(g_entityCollisionScratch + 0x1028))
+// R5 address to verify
+#define g_debugRasterResult (*(void**)(g_entityCollisionScratch + 0x102c))
+// 0x0026dfb0
+#define g_debugRasterAlternate (*(void**)(g_entityCollisionScratch + 0x1030))
+// R5 address to verify
+void GameDebugBindRasterResult()
+{
+    void* volatile& result = g_debugRasterResult;
+    // clang-format off
+    __asm {
+        mov eax,0xc402d8
+        mov ebx,[eax]
+        mov dword ptr [g_entityCollisionScratch+0x1028],ebx
+        push dword ptr [g_entityCollisionScratch+0x1028]
+        mov edx,0x7f37c0
+        call edx
+        pop edx
+        mov dword ptr [g_entityCollisionScratch+0x102c],eax
+    }
+    // clang-format on
+    if (!result)
+        g_pChat->AddDebugMessage("No texture!");
+    // Native live result reloads: raw GTA globals, including publication of NULL.
+    *(void**)0xb4e690 = result;
+    *(void**)0xb4e68c = result;
+    *(void**)0xb4e47c = result;
+    *(void**)0xb4e3ec = result;
+    *(DWORD*)0x8a7780 = 0x40000000;
+}
+
+// 0x000b5b50
+void GameDebugWriteRasterImage(void* raster, const char* filename)
+{
+    // RenderWare cdecl calls reload the shared image pointer at each stage.
+    // clang-format off
+    _asm push g_sceneRasterDepthAndWidth
+    _asm push g_rwImageHeight
+    _asm push g_sceneRasterDepthAndWidth[4]
+    _asm mov edx, 0x8026e0
+    _asm call edx
+    _asm mov g_rwImageScratch, eax
+    _asm pop edx
+    _asm pop edx
+    _asm pop edx
+
+    _asm push g_rwImageScratch
+    _asm mov edx, 0x8027a0
+    _asm call edx
+    _asm pop edx
+
+    _asm push raster
+    _asm push g_rwImageScratch
+    _asm mov edx, 0x804250
+    _asm call edx
+    _asm pop edx
+    _asm pop edx
+
+    _asm push filename
+    _asm push g_rwImageScratch
+    _asm mov edx, 0x7ce990
+    _asm call edx
+    _asm pop edx
+    _asm pop edx
+
+    _asm push g_rwImageScratch
+    _asm mov edx, 0x802740
+    _asm call edx
+    _asm pop edx
+    // clang-format on
+}
+
+// R5 address to verify
+void GameDebugDumpRasterImages()
+{
+    // GTA publishes the active raster in its RenderWare state.
+    // clang-format off
+    __asm {
+        mov eax,0xc402d8
+        mov ebx,[eax]
+        mov dword ptr [g_entityCollisionScratch+0x1028],ebx
+        mov esi,dword ptr [g_entityCollisionScratch+0x1028]
+        mov eax,[esi+0x14]
+        mov g_sceneRasterDepthAndWidth,eax
+        mov eax,[esi+0x10]
+        mov g_rwImageHeight,eax
+        mov eax,[esi+0xc]
+        mov g_sceneRasterDepthAndWidth+4,eax
+    }
+    // clang-format on
+    if (g_debugRasterSource)
+    {
+        GameDebugWriteRasterImage(g_debugRasterSource, "Raster1.bmp");
+        g_pChat->AddDebugMessage("Width %u Height: %u Depth: %u", g_sceneRasterDepthAndWidth[1], g_rwImageHeight, g_sceneRasterDepthAndWidth[0]);
+    }
+    if (g_debugRasterAlternate)
+    {
+        // clang-format off
+        __asm {
+            mov esi,dword ptr [g_entityCollisionScratch+0x1030]
+            mov eax,[esi+0x14]
+            mov g_sceneRasterDepthAndWidth,eax
+            mov eax,[esi+0x10]
+            mov g_rwImageHeight,eax
+            mov eax,[esi+0xc]
+            mov g_sceneRasterDepthAndWidth+4,eax
+        }
+        // clang-format on
+        if (g_debugRasterAlternate)
+        {
+            GameDebugWriteRasterImage(g_debugRasterAlternate, "Raster2.bmp");
+            g_pChat->AddDebugMessage("Width %u Height: %u Depth: %u", g_sceneRasterDepthAndWidth[1], g_rwImageHeight, g_sceneRasterDepthAndWidth[0]);
+        }
+    }
+}
+
+// 0x000b6100
+int ChatPrepareMessage(char* text, int maximumLength)
+{
+    char buffer[2049];
+    memset(buffer, 0, sizeof(buffer));
+    if (text && strlen(text) < 400 && strstr(text, "~k~"))
+    {
+        strcpy(buffer, text);
+        // clang-format off
+        // GTA SA's key-token expansion routine, outside samp.dll.
+        // Native GTA bridge preserves the target's register/stack convention.
+        __asm lea edx, buffer
+        __asm push edx
+        __asm mov edx, 0x69e160
+        __asm call edx
+        __asm pop edx
+            // clang-format on
+            if ((int)strlen(buffer) <= maximumLength)
+        {
+            strcpy(text, buffer);
+            return (int)strlen(buffer);
+        }
+    }
     return 0;
 }

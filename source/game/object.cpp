@@ -28,6 +28,13 @@
 
 #include <static_assert.h>
 
+// R5 0x100ecc1c..0x100ecced (custom model loader strings placed in object/hooks region)
+extern const char g_strModelLoadTextureFail[] = "[error] Failed to load texture for model ID: %d";
+extern const char g_strModelLoadModelFail[] = "[error] Failed to load model ID: %d";
+extern const char g_strModelLoadColAllocFail[] = "[Error] model loader failed to allocated a new col.";
+extern const char g_strModelLoadColFail[] = "[Error] model loader failed to load col.";
+extern const char g_strModelLoadNotCol3[] = "[Error] not a COL3 collision";
+
 // 0x001166c0
 DWORD g_commandObjectLighting = 1;
 
@@ -106,27 +113,15 @@ STATIC_ASSERT(offsetof(ObjectRwGeometryPrefix, flags) == 8 && offsetof(ObjectRwG
               offsetof(ObjectRwGeometryPrefix, materialList.count) == 0x24);
 STATIC_ASSERT(offsetof(ObjectRwAtomicPrefix, geometry) == 0x18);
 
-// 0x000ecd04
-const Scripting::OpcodeInfo g_objectSetRotationCommand = {0x453, "ifff"};
-// R5 address to verify
-// 0x000ec550
-extern const float g_objectDegreesToRadians = 0.01745329238474369f;
-// R5 address to verify
-extern const Scripting::OpcodeInfo g_objectIsAttachedCommand = {0x685, "i"};
-// R5 address to verify
-extern const Scripting::OpcodeInfo g_objectAttachVehicleCommand = {0x681, "iiffffff"};
-// R5 address to verify
-extern const Scripting::OpcodeInfo g_objectAttachObjectCommand = {0x69a, "iiffffff"};
-// 0x000e6170
-extern const float g_objectStreamingNearDistance = 300.0f;
-// R5 address to verify
-// 0x000e6120
-// R5 address to verify
-// 0x001a2600
-// R5 address to verify
-extern const Scripting::OpcodeInfo g_objectDestroyCommand = {0x108, "i"};
-// 0x000eccf0
+// R5 0x100eccf0..0x100ecd67 (6 object opcodes in exact R5 order)
 extern const Scripting::OpcodeInfo g_objectCreateCommand = {0x107, "ifffv"};
+const Scripting::OpcodeInfo g_objectSetRotationCommand = {0x453, "ifff"};
+extern const Scripting::OpcodeInfo g_objectAttachVehicleCommand = {0x681, "iiffffff"};
+extern const Scripting::OpcodeInfo g_objectIsAttachedCommand = {0x685, "i"};
+extern const Scripting::OpcodeInfo g_objectAttachObjectCommand = {0x69a, "iiffffff"};
+extern const Scripting::OpcodeInfo g_objectDestroyCommand = {0x108, "i"};
+// 0x000ec550 (kept in object.cpp to preserve x87 fmul operand order in CObject::Rotate / AttachToBackend)
+extern const float g_objectDegreesToRadians = 0.01745329238474369f;
 // R5 address to verify
 // R5 address to verify
 // 0x000ecd88

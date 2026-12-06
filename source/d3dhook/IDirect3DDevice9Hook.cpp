@@ -6,6 +6,7 @@
 #include "game/game.h"
 #include "game/hooks.h"
 #include "game/playerped.h"
+#include "game/scripting.h"
 #include "game/vehicle.h"
 #include "gui/chatwindow.h"
 #include "gui/cmdwindow.h"
@@ -30,6 +31,9 @@
 #include <stdio.h>
 #include <string>
 #include <string.h>
+
+// R5 0x100ea77c
+extern const Scripting::OpcodeInfo g_nametagLineOfSightCommand = {0x6bd, "ffffffiiiii"};
 
 // R5 0x10140af8..0x10140e30
 CMatrix g_nametagVehicleMatrix = {0};
