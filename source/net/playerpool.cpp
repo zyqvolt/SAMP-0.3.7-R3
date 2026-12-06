@@ -153,6 +153,16 @@ void CPlayerPool::Deactivate()
         }
 }
 
+// 0x00013f60
+CPlayerInfo::~CPlayerInfo()
+{
+    if (remote)
+    {
+        delete remote;
+        remote = 0;
+    }
+}
+
 // 0x00013fd0
 CPlayerPool::CPlayerPool()
 {
@@ -167,31 +177,6 @@ CPlayerPool::CPlayerPool()
     localPing = 0;
     localId = 0;
     largestId = 0;
-}
-
-// 0x00014250
-BOOL CPlayerPool::Create(WORD id, const char* name, DWORD npc)
-{
-    CPlayerInfo* info = new CPlayerInfo(name, npc);
-    if (id <= 1004)
-    {
-        BYTE* state = (BYTE*)this;
-        CPlayerInfo** slot = (CPlayerInfo**)(state + 0x1f8a + id * 4);
-        *slot = info;
-        if (info)
-        {
-            info->remote->m_state.id = id;
-            if (npc)
-            {
-                CRemotePlayer* remote = *slot ? (*slot)->remote : 0;
-                remote->m_state.isNpc = 1;
-            }
-            *(DWORD*)(state + 0x2a + id * 4) = 1;
-            UpdateLargestId();
-            return TRUE;
-        }
-    }
-    return FALSE;
 }
 
 // 0x00014090
@@ -217,6 +202,41 @@ CPlayerPool::~CPlayerPool()
     local = 0;
     for (WORD id = 0; id < 1004; id++)
         Delete(id, 0);
+}
+
+// 0x000141b0
+CPlayerInfo::CPlayerInfo(const char* text, DWORD isNpc)
+{
+    npc = isNpc;
+    ping = 0;
+    score = 0;
+    name.assign(text, strlen(text));
+    remote = new CRemotePlayer;
+}
+
+// 0x00014250
+BOOL CPlayerPool::Create(WORD id, const char* name, DWORD npc)
+{
+    CPlayerInfo* info = new CPlayerInfo(name, npc);
+    if (id <= 1004)
+    {
+        BYTE* state = (BYTE*)this;
+        CPlayerInfo** slot = (CPlayerInfo**)(state + 0x1f8a + id * 4);
+        *slot = info;
+        if (info)
+        {
+            info->remote->m_state.id = id;
+            if (npc)
+            {
+                CRemotePlayer* remote = *slot ? (*slot)->remote : 0;
+                remote->m_state.isNpc = 1;
+            }
+            *(DWORD*)(state + 0x2a + id * 4) = 1;
+            UpdateLargestId();
+            return TRUE;
+        }
+    }
+    return FALSE;
 }
 
 // 0x00013750

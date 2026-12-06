@@ -615,49 +615,6 @@ void CObject::Remove()
         GameWorldRemove(m_pGameEntity);
 }
 
-// 0x000a9430
-CObject::~CObject()
-{
-    BYTE* state = (BYTE*)this;
-    m_pGameEntity = GamePoolObjectGetAt(m_nHandle);
-    // Native deliberately skips resource cleanup with no valid backend or on quit.
-    if (!m_pGameEntity || *(DWORD*)m_pGameEntity == 0x863c40 || g_clientQuitRequested)
-        return;
-    if (GetRwObject())
-        DeleteRwObject();
-    Scripting::ProcessCommand(&g_objectDestroyCommand, m_nHandle);
-    int model = modelIndex;
-    if (model < 0 || !GameGetModelReferenceCount(model))
-        g_pGame->ReleaseModel(modelIndex, 0);
-    if (hasMaterials)
-    {
-        ShutdownMaterialText();
-        for (int i = 0; i < 16; ++i)
-        {
-            void** texture = &materials.textures[i];
-            if (*texture && *texture != g_objectSharedMaterialTexture)
-            {
-                GameDestroyTextDrawTexture(*texture);
-                IDirect3DTexture9* raster = materials.rasterField34[i];
-                *texture = 0;
-                if (raster)
-                    materials.rasterField34[i] = 0;
-            }
-            char** text = &materials.text[i];
-            if (*text)
-            {
-                free(*text);
-                *text = 0;
-            }
-        }
-        if (g_deviceMaterialOverrides == state)
-        {
-            g_deviceMaterialOverrides = 0;
-            g_deviceMaterialOverrideEnabled = 0;
-        }
-    }
-}
-
 // 0x000a8fd0
 void CObject::UpdateCachedCentre()
 {
@@ -776,6 +733,49 @@ CObject::CObject(int model, float x, float y, float z, CVector rotation, float d
         materials.text[i] = 0;
         materials.rasterField34[i] = 0;
         materials.renderedText[i] = 0;
+    }
+}
+
+// 0x000a9430
+CObject::~CObject()
+{
+    BYTE* state = (BYTE*)this;
+    m_pGameEntity = GamePoolObjectGetAt(m_nHandle);
+    // Native deliberately skips resource cleanup with no valid backend or on quit.
+    if (!m_pGameEntity || *(DWORD*)m_pGameEntity == 0x863c40 || g_clientQuitRequested)
+        return;
+    if (GetRwObject())
+        DeleteRwObject();
+    Scripting::ProcessCommand(&g_objectDestroyCommand, m_nHandle);
+    int model = modelIndex;
+    if (model < 0 || !GameGetModelReferenceCount(model))
+        g_pGame->ReleaseModel(modelIndex, 0);
+    if (hasMaterials)
+    {
+        ShutdownMaterialText();
+        for (int i = 0; i < 16; ++i)
+        {
+            void** texture = &materials.textures[i];
+            if (*texture && *texture != g_objectSharedMaterialTexture)
+            {
+                GameDestroyTextDrawTexture(*texture);
+                IDirect3DTexture9* raster = materials.rasterField34[i];
+                *texture = 0;
+                if (raster)
+                    materials.rasterField34[i] = 0;
+            }
+            char** text = &materials.text[i];
+            if (*text)
+            {
+                free(*text);
+                *text = 0;
+            }
+        }
+        if (g_deviceMaterialOverrides == state)
+        {
+            g_deviceMaterialOverrides = 0;
+            g_deviceMaterialOverrideEnabled = 0;
+        }
     }
 }
 

@@ -52,6 +52,26 @@ void GameQuaternionFromMatrix(const CMatrix* matrix, GameQuaternion* out)
     memcpy(&out->z, &callArgs.quaternion.z, sizeof(float));
 }
 
+// Snapshot both inputs in D3DX x,y,z,w order before publishing the result.
+// 0x000b5480
+void GameQuaternionSlerp(GameQuaternion* out, const GameQuaternion* from, const GameQuaternion* to, float amount)
+{
+    D3DXQUATERNION first, second, result;
+    first.w = from->w;
+    first.x = from->x;
+    first.y = from->y;
+    first.z = from->z;
+    second.w = to->w;
+    second.x = to->x;
+    second.y = to->y;
+    second.z = to->z;
+    D3DXQuaternionSlerp(&result, &first, &second, amount);
+    *(volatile float*)&out->w = result.w;
+    out->x = result.x;
+    out->y = result.y;
+    out->z = result.z;
+}
+
 // 0x000b5500
 void GameQuaternionNormalize(GameQuaternion* quaternion)
 {
@@ -189,26 +209,6 @@ __declspec(naked) void GameQuaternionToMatrix(const GameQuaternion* quaternion, 
 // CRT helper uses x87 ST0 for its argument/result, rather than a C stack argument.
 // 0x000cb570
 extern "C" void __cdecl _CIasin();
-
-// Snapshot both inputs in D3DX x,y,z,w order before publishing the result.
-// 0x000b5480
-void GameQuaternionSlerp(GameQuaternion* out, const GameQuaternion* from, const GameQuaternion* to, float amount)
-{
-    D3DXQUATERNION first, second, result;
-    first.w = from->w;
-    first.x = from->x;
-    first.y = from->y;
-    first.z = from->z;
-    second.w = to->w;
-    second.x = to->x;
-    second.y = to->y;
-    second.z = to->z;
-    D3DXQuaternionSlerp(&result, &first, &second, amount);
-    *(volatile float*)&out->w = result.w;
-    out->x = result.x;
-    out->y = result.y;
-    out->z = result.z;
-}
 
 // Euler inputs are radians. Native FSIN/FCOS and mixed float/x87 intermediates
 // implement the half-angle rotation; all inputs are consumed before output stores.

@@ -142,6 +142,35 @@ void CActor::SetRotation(float heading)
     actorBackend->heading = radians;
 }
 
+// 0x0009c2b0
+CActor::CActor(int model, float x, float y, float z, float heading)
+{
+    actorBackend = 0;
+    m_nHandle = 0;
+    invulnerable = 0;
+    DWORD handle = 0;
+    if (!g_pGame->IsModelAvailable(model))
+    {
+        g_pGame->RequestModel(model, 2);
+        g_pGame->LoadRequestedModels();
+        if (!g_pGame->IsModelAvailable(model))
+        {
+            do
+            {
+                ::Sleep(1);
+            }
+            while (!g_pGame->IsModelAvailable(model));
+        }
+    }
+    Scripting::ProcessCommand(&g_actorCreateCommand, 5, model, (double)x, (double)y, (double)(z - 1.0f), &handle);
+    Scripting::ProcessCommand(&g_actorHeadingCommand, handle, (double)heading);
+    m_nHandle = handle;
+    actorBackend = (ActorBackendPrefix*)GamePoolPedGetAt(handle);
+    m_pGameEntity = actorBackend;
+    Scripting::ProcessCommand(&g_actorConfigurationCommand, m_nHandle, 0);
+    Scripting::ProcessCommand(&g_actorTaskFlagsCommand, m_nHandle, 0x10006);
+}
+
 // R5 address to verify
 CActor::~CActor()
 {
@@ -194,33 +223,4 @@ void CActor::ClearTasks()
     g_actorTaskBackend = actorBackend;
     if (g_actorTaskBackend)
         GameClearActorTasks();
-}
-
-// 0x0009c2b0
-CActor::CActor(int model, float x, float y, float z, float heading)
-{
-    actorBackend = 0;
-    m_nHandle = 0;
-    invulnerable = 0;
-    DWORD handle = 0;
-    if (!g_pGame->IsModelAvailable(model))
-    {
-        g_pGame->RequestModel(model, 2);
-        g_pGame->LoadRequestedModels();
-        if (!g_pGame->IsModelAvailable(model))
-        {
-            do
-            {
-                ::Sleep(1);
-            }
-            while (!g_pGame->IsModelAvailable(model));
-        }
-    }
-    Scripting::ProcessCommand(&g_actorCreateCommand, 5, model, (double)x, (double)y, (double)(z - 1.0f), &handle);
-    Scripting::ProcessCommand(&g_actorHeadingCommand, handle, (double)heading);
-    m_nHandle = handle;
-    actorBackend = (ActorBackendPrefix*)GamePoolPedGetAt(handle);
-    m_pGameEntity = actorBackend;
-    Scripting::ProcessCommand(&g_actorConfigurationCommand, m_nHandle, 0);
-    Scripting::ProcessCommand(&g_actorTaskFlagsCommand, m_nHandle, 0x10006);
 }

@@ -58,76 +58,6 @@ void CVehicle::SetColor(int primary, int secondary)
     m_bColorChanged = TRUE;
 }
 
-// 0x000b88f0
-CVehicle::~CVehicle()
-{
-    m_pGameVehicle = GamePoolVehicleGetAt(m_nHandle);
-    if (m_pGameVehicle)
-    {
-        if (m_dwMarker)
-        {
-            Scripting::ProcessCommand(&g_vehicleDestroyMarkerCommand, m_dwMarker);
-            m_dwMarker = 0;
-        }
-        RemovePassengers();
-        if (m_pTrailer)
-        {
-            DetachTrailer();
-            m_pTrailer = 0;
-        }
-        if (m_pLicensePlateTexture)
-        {
-            m_pLicensePlateTexture->Release();
-            m_pLicensePlateTexture = 0;
-        }
-        WORD model = ((EntityBackendPrefix*)m_pGameVehicle)->model;
-        if (model != 0x21a && model != 0x219)
-        {
-            int modelSnapshot = model;
-            Scripting::ProcessCommand(&g_vehicleDestroyCommand, m_nHandle);
-            if (GameGetModelReferenceCount(modelSnapshot) == 0 && !m_dwKeepLoaded && g_pGame->CountBackendVehicleModelRecords() > 80 && g_pGame->IsModelAvailable(modelSnapshot))
-            {
-                // clang-format off
-                __asm {
-                    push modelSnapshot
-                    mov edx,0x4089a0
-                    call edx
-                    pop edx
-                }
-                // clang-format on
-            }
-        }
-        else
-            Scripting::ProcessCommand(&g_vehicleDestroyTrainCommand, m_nHandle);
-    }
-}
-
-// Preserve base qualification and virtual dispatch to an existing trailer.
-// 0x000b8a10
-void CVehicle::Add()
-{
-    if (!CEntity::DoesExist())
-    {
-        CEntity::Add();
-        CVehicle* trailer = GetTrailer();
-        if (trailer)
-            trailer->Add();
-    }
-}
-
-// Trailer is removed before the qualified base vehicle removal.
-// 0x000b8a40
-void CVehicle::Remove()
-{
-    if (CEntity::DoesExist())
-    {
-        CVehicle* trailer = GetTrailer();
-        if (trailer)
-            trailer->Remove();
-        CEntity::Remove();
-    }
-}
-
 // Preserve base construction, untouched early-return bytes and native global reloads.
 // 0x000b83d0
 CVehicle::CVehicle(int model, float x, float y, float z, float rotation, DWORD keepLoaded, BOOL siren)
@@ -251,6 +181,76 @@ CVehicle::CVehicle(int model, float x, float y, float z, float rotation, DWORD k
     m_dwEngineOverride75 = 0;
     m_pLicensePlateTexture = 0;
     memset(m_szLicensePlateText, 0, 33);
+}
+
+// 0x000b88f0
+CVehicle::~CVehicle()
+{
+    m_pGameVehicle = GamePoolVehicleGetAt(m_nHandle);
+    if (m_pGameVehicle)
+    {
+        if (m_dwMarker)
+        {
+            Scripting::ProcessCommand(&g_vehicleDestroyMarkerCommand, m_dwMarker);
+            m_dwMarker = 0;
+        }
+        RemovePassengers();
+        if (m_pTrailer)
+        {
+            DetachTrailer();
+            m_pTrailer = 0;
+        }
+        if (m_pLicensePlateTexture)
+        {
+            m_pLicensePlateTexture->Release();
+            m_pLicensePlateTexture = 0;
+        }
+        WORD model = ((EntityBackendPrefix*)m_pGameVehicle)->model;
+        if (model != 0x21a && model != 0x219)
+        {
+            int modelSnapshot = model;
+            Scripting::ProcessCommand(&g_vehicleDestroyCommand, m_nHandle);
+            if (GameGetModelReferenceCount(modelSnapshot) == 0 && !m_dwKeepLoaded && g_pGame->CountBackendVehicleModelRecords() > 80 && g_pGame->IsModelAvailable(modelSnapshot))
+            {
+                // clang-format off
+                __asm {
+                    push modelSnapshot
+                    mov edx,0x4089a0
+                    call edx
+                    pop edx
+                }
+                // clang-format on
+            }
+        }
+        else
+            Scripting::ProcessCommand(&g_vehicleDestroyTrainCommand, m_nHandle);
+    }
+}
+
+// Preserve base qualification and virtual dispatch to an existing trailer.
+// 0x000b8a10
+void CVehicle::Add()
+{
+    if (!CEntity::DoesExist())
+    {
+        CEntity::Add();
+        CVehicle* trailer = GetTrailer();
+        if (trailer)
+            trailer->Add();
+    }
+}
+
+// Trailer is removed before the qualified base vehicle removal.
+// 0x000b8a40
+void CVehicle::Remove()
+{
+    if (CEntity::DoesExist())
+    {
+        CVehicle* trailer = GetTrailer();
+        if (trailer)
+            trailer->Remove();
+        CEntity::Remove();
+    }
 }
 
 // 0x000b7e00

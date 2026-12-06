@@ -278,12 +278,6 @@ CPed::CPed()
     m_aimMarker = 0;
 }
 
-// R5 address to verify
-CPed::~CPed()
-{
-    Destroy();
-}
-
 // 0x000abe70
 BOOL CPed::IsInVehicle()
 {
@@ -2019,46 +2013,6 @@ void CPed::WarpFromVehicle(float x, float y, float z)
         Scripting::ProcessCommand(&g_pedWarpFromVehicle, m_nHandle, (double)x, (double)y, (double)z);
 }
 
-// 0x000b0fa0
-void CPed::Destroy()
-{
-    DWORD original = (DWORD)m_pGamePed;
-    KeyStuff::ResetKeys(m_nPlayerNumber);
-    GameAssignPlayerPed(m_nPlayerNumber, 0);
-    if (m_pGamePed && GamePoolPedGetAt(m_nHandle) && *(DWORD*)m_pGamePed != 0x863c40)
-    {
-        if (m_parachuteObject)
-        {
-            Scripting::ProcessCommand(&g_pedDetachParachute, m_parachuteObject, 0.0, 0.0, 0.0, 0);
-            Scripting::ProcessCommand(&g_pedDestroyParachute, m_parachuteObject);
-            m_parachuteObject = 0;
-        }
-        if (HasAccessory())
-            DeleteAllAccessories();
-        if (m_stuffType)
-            DropStuff();
-        if (*(DWORD*)((BYTE*)m_pGamePed + 0x46c) & 0x100)
-            WarpFromVehicle(100.0f, 100.0f, 10.0f);
-        // The native frame contains this short GTA virtual destructor call.
-        // clang-format off
-        _asm mov esi, original
-        _asm mov eax, [esi + 0x480]
-        _asm mov dword ptr [eax + 0x4c], 0
-        _asm mov ecx, original
-        _asm mov ebx, [ecx]
-        _asm push 1
-        _asm call dword ptr [ebx]
-        // clang-format on
-        m_pGamePed = 0;
-        m_pGameEntity = 0;
-        // Native successful deletion deliberately retains m_nHandle.
-        return;
-    }
-    m_pGamePed = 0;
-    m_pGameEntity = 0;
-    m_nHandle = 0;
-}
-
 // 0x000acef0
 BOOL CPed::HasDanceState()
 {
@@ -2267,6 +2221,150 @@ void __stdcall GameSetPlayerFlag(BYTE player, DWORD value)
     g_gamePlayerFlags[player] = value;
 }
 
+// 0x000b3e20
+int __stdcall GameGetWeaponModel(int weapon)
+{
+    switch (weapon)
+    {
+        case 1:
+            return 331;
+        case 2:
+            return 333;
+        case 3:
+            return 334;
+        case 4:
+            return 335;
+        case 5:
+            return 336;
+        case 6:
+            return 337;
+        case 7:
+            return 338;
+        case 8:
+            return 339;
+        case 9:
+            return 341;
+        case 10:
+            return 321;
+        case 11:
+            return 322;
+        case 12:
+            return 323;
+        case 13:
+            return 324;
+        case 14:
+            return 325;
+        case 15:
+            return 326;
+        case 16:
+            return 342;
+        case 17:
+            return 343;
+        case 18:
+            return 344;
+        case 22:
+            return 346;
+        case 23:
+            return 347;
+        case 24:
+            return 348;
+        case 25:
+            return 349;
+        case 26:
+            return 350;
+        case 27:
+            return 351;
+        case 28:
+            return 352;
+        case 29:
+            return 353;
+        case 30:
+            return 355;
+        case 31:
+            return 356;
+        case 32:
+            return 372;
+        case 33:
+            return 357;
+        case 34:
+            return 358;
+        case 35:
+            return 359;
+        case 36:
+            return 360;
+        case 37:
+            return 361;
+        case 38:
+            return 362;
+        case 39:
+            return 363;
+        case 40:
+            return 364;
+        case 41:
+            return 365;
+        case 42:
+            return 366;
+        case 43:
+            return 367;
+        case 44:
+            return 368;
+        case 45:
+            return 369;
+        case 46:
+            return 371;
+        default:
+            return -1;
+    }
+}
+
+// 0x000af790
+void CPed::GiveWeapon(int weapon, int ammo)
+{
+    if (!m_pGamePed || !GamePoolPedGetAt(m_nHandle))
+        return;
+    int model = GameGetWeaponModel(weapon);
+    if (model == -1)
+        return;
+    if (!g_pGame->IsModelAvailable(model))
+    {
+        g_pGame->RequestModel(model, 2);
+        g_pGame->LoadRequestedModels();
+        while (!g_pGame->IsModelAvailable(model))
+            Sleep(1);
+    }
+    *g_clientCrashPedContext = m_nPlayerNumber;
+    AimStuff::UpdateLocalSkills();
+    AimStuff::ApplyPlayerSkills(m_nPlayerNumber);
+    void* ped = m_pGamePed;
+    // clang-format off
+    // GTA SA virtual address: backend GiveWeapon(weapon,ammo,1), thiscall.
+    __asm {
+        mov ecx,ped
+        push 1
+        push ammo
+        push weapon
+        mov edx,5e6080h
+        call edx
+    }
+    // clang-format on
+    AimStuff::ApplyLocalSkills();
+    SetArmedWeapon(weapon, 0);
+    *g_clientCrashPedContext = 0;
+}
+
+// 0x000afe60
+void CPed::EnableGoggles()
+{
+    if (m_pGamePed && (*(DWORD*)((BYTE*)m_pGamePed + 0x500) || m_lastDanceMove))
+        return;
+    if (!GetWeaponSlot(44) && !GetWeaponSlot(45))
+        GiveWeapon(44, 1);
+    CTaskUseGoggles* task = new CTaskUseGoggles;
+    // The native allocation/constructor path does not handle a null result here.
+    task->ApplyToPed(this);
+    m_lastDanceMove = 1;
+}
+
 // 0x000b0ce0
 CPed::CPed(BYTE player, int model, float x, float y, float z, float rotation)
 {
@@ -2329,6 +2427,52 @@ CPed::CPed(BYTE player, int model, float x, float y, float z, float rotation)
     m_aimMarker = 0;
     *(DWORD*)((BYTE*)this + 0x329) = 0;
     memset(m_bulletData, 0, 44);
+}
+
+// R5 address to verify
+CPed::~CPed()
+{
+    Destroy();
+}
+
+// 0x000b0fa0
+void CPed::Destroy()
+{
+    DWORD original = (DWORD)m_pGamePed;
+    KeyStuff::ResetKeys(m_nPlayerNumber);
+    GameAssignPlayerPed(m_nPlayerNumber, 0);
+    if (m_pGamePed && GamePoolPedGetAt(m_nHandle) && *(DWORD*)m_pGamePed != 0x863c40)
+    {
+        if (m_parachuteObject)
+        {
+            Scripting::ProcessCommand(&g_pedDetachParachute, m_parachuteObject, 0.0, 0.0, 0.0, 0);
+            Scripting::ProcessCommand(&g_pedDestroyParachute, m_parachuteObject);
+            m_parachuteObject = 0;
+        }
+        if (HasAccessory())
+            DeleteAllAccessories();
+        if (m_stuffType)
+            DropStuff();
+        if (*(DWORD*)((BYTE*)m_pGamePed + 0x46c) & 0x100)
+            WarpFromVehicle(100.0f, 100.0f, 10.0f);
+        // The native frame contains this short GTA virtual destructor call.
+        // clang-format off
+        _asm mov esi, original
+        _asm mov eax, [esi + 0x480]
+        _asm mov dword ptr [eax + 0x4c], 0
+        _asm mov ecx, original
+        _asm mov ebx, [ecx]
+        _asm push 1
+        _asm call dword ptr [ebx]
+        // clang-format on
+        m_pGamePed = 0;
+        m_pGameEntity = 0;
+        // Native successful deletion deliberately retains m_nHandle.
+        return;
+    }
+    m_pGamePed = 0;
+    m_pGameEntity = 0;
+    m_nHandle = 0;
 }
 
 // 0x000b0b10
@@ -4046,154 +4190,10 @@ void CPed::SetBulletData(PedBulletData* data)
         (*(CLocalPlayer**)((BYTE*)players + 0x26))->SendBullet(data);
 }
 
-// 0x000af790
-void CPed::GiveWeapon(int weapon, int ammo)
-{
-    if (!m_pGamePed || !GamePoolPedGetAt(m_nHandle))
-        return;
-    int model = GameGetWeaponModel(weapon);
-    if (model == -1)
-        return;
-    if (!g_pGame->IsModelAvailable(model))
-    {
-        g_pGame->RequestModel(model, 2);
-        g_pGame->LoadRequestedModels();
-        while (!g_pGame->IsModelAvailable(model))
-            Sleep(1);
-    }
-    *g_clientCrashPedContext = m_nPlayerNumber;
-    AimStuff::UpdateLocalSkills();
-    AimStuff::ApplyPlayerSkills(m_nPlayerNumber);
-    void* ped = m_pGamePed;
-    // clang-format off
-    // GTA SA virtual address: backend GiveWeapon(weapon,ammo,1), thiscall.
-    __asm {
-        mov ecx,ped
-        push 1
-        push ammo
-        push weapon
-        mov edx,5e6080h
-        call edx
-    }
-    // clang-format on
-    AimStuff::ApplyLocalSkills();
-    SetArmedWeapon(weapon, 0);
-    *g_clientCrashPedContext = 0;
-}
-
-// 0x000afe60
-void CPed::EnableGoggles()
-{
-    if (m_pGamePed && (*(DWORD*)((BYTE*)m_pGamePed + 0x500) || m_lastDanceMove))
-        return;
-    if (!GetWeaponSlot(44) && !GetWeaponSlot(45))
-        GiveWeapon(44, 1);
-    CTaskUseGoggles* task = new CTaskUseGoggles;
-    // The native allocation/constructor path does not handle a null result here.
-    task->ApplyToPed(this);
-    m_lastDanceMove = 1;
-}
-
 // R5 address to verify
 BYTE* __stdcall GameGetPlayerControlFlags(BYTE player)
 {
     return player < 210 ? g_gamePlayerControllerState[player] : 0;
-}
-
-// 0x000b3e20
-int __stdcall GameGetWeaponModel(int weapon)
-{
-    switch (weapon)
-    {
-        case 1:
-            return 331;
-        case 2:
-            return 333;
-        case 3:
-            return 334;
-        case 4:
-            return 335;
-        case 5:
-            return 336;
-        case 6:
-            return 337;
-        case 7:
-            return 338;
-        case 8:
-            return 339;
-        case 9:
-            return 341;
-        case 10:
-            return 321;
-        case 11:
-            return 322;
-        case 12:
-            return 323;
-        case 13:
-            return 324;
-        case 14:
-            return 325;
-        case 15:
-            return 326;
-        case 16:
-            return 342;
-        case 17:
-            return 343;
-        case 18:
-            return 344;
-        case 22:
-            return 346;
-        case 23:
-            return 347;
-        case 24:
-            return 348;
-        case 25:
-            return 349;
-        case 26:
-            return 350;
-        case 27:
-            return 351;
-        case 28:
-            return 352;
-        case 29:
-            return 353;
-        case 30:
-            return 355;
-        case 31:
-            return 356;
-        case 32:
-            return 372;
-        case 33:
-            return 357;
-        case 34:
-            return 358;
-        case 35:
-            return 359;
-        case 36:
-            return 360;
-        case 37:
-            return 361;
-        case 38:
-            return 362;
-        case 39:
-            return 363;
-        case 40:
-            return 364;
-        case 41:
-            return 365;
-        case 42:
-            return 366;
-        case 43:
-            return 367;
-        case 44:
-            return 368;
-        case 45:
-            return 369;
-        case 46:
-            return 371;
-        default:
-            return -1;
-    }
 }
 
 // 0x000ad150

@@ -405,6 +405,29 @@ char* GetSHA1Result(unsigned int* digest, char* buffer)
     return buffer;
 }
 
+// 0x00062ed0
+void ArchiveComputeFileDigest(const char* filename, DWORD* digest)
+{
+    ArchiveNameSha1 sha;
+    BYTE* buffer = (BYTE*)calloc(1, 0x8000);
+    memset(digest, 0, 20);
+    if (!buffer)
+        return;
+    FILE* file = fopen(filename, "rb");
+    if (file)
+    {
+        while (!feof(file))
+        {
+            int count = (int)fread(buffer, 1, 0x8000, file);
+            if (count > 0)
+                sha.Input(buffer, count);
+        }
+        fclose(file);
+        free(buffer);
+        sha.Result(digest);
+    }
+}
+
 // 0x00062fe0
 void ArchiveComputeNameDigest(const void* data, DWORD length, DWORD* digest)
 {
@@ -458,27 +481,4 @@ DWORD __cdecl CustomModelFileCrc(const char* filename)
     }
     fclose(file);
     return crc;
-}
-
-// 0x00062ed0
-void ArchiveComputeFileDigest(const char* filename, DWORD* digest)
-{
-    ArchiveNameSha1 sha;
-    BYTE* buffer = (BYTE*)calloc(1, 0x8000);
-    memset(digest, 0, 20);
-    if (!buffer)
-        return;
-    FILE* file = fopen(filename, "rb");
-    if (file)
-    {
-        while (!feof(file))
-        {
-            int count = (int)fread(buffer, 1, 0x8000, file);
-            if (count > 0)
-                sha.Input(buffer, count);
-        }
-        fclose(file);
-        free(buffer);
-        sha.Result(digest);
-    }
 }

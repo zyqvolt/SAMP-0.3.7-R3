@@ -33,26 +33,6 @@ void CPlayerInfo::SetName(const char* text)
     name.assign(text, strlen(text));
 }
 
-// 0x000141b0
-CPlayerInfo::CPlayerInfo(const char* text, DWORD isNpc)
-{
-    npc = isNpc;
-    ping = 0;
-    score = 0;
-    name.assign(text, strlen(text));
-    remote = new CRemotePlayer;
-}
-
-// 0x00013f60
-CPlayerInfo::~CPlayerInfo()
-{
-    if (remote)
-    {
-        delete remote;
-        remote = 0;
-    }
-}
-
 // R5 address to verify
 DWORD CPlayerInfo::GetNpcFlag()
 {

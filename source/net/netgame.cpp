@@ -227,6 +227,80 @@ CNetGame::CNetGame(const char* host, int port, const char* nickname, const char*
         g_pChat->AddDebugMessage("{FFFFFF}SA-MP {B9C9BF}0.3.7-R5 {FFFFFF}Started");
 }
 
+// 0x00009880
+CNetGame::~CNetGame()
+{
+    rakClient->Disconnect(0, 0);
+    UnRegisterRPCs(rakClient);
+    UnRegisterScriptRPCs(rakClient);
+    RakNetworkFactory::DestroyRakClientInterface(rakClient);
+    CPlayerPool* players = pools->players;
+    if (players)
+    {
+        delete players;
+        pools->players = 0;
+    }
+    CVehiclePool* vehicles = pools->vehicles;
+    if (vehicles)
+    {
+        delete vehicles;
+        pools->vehicles = 0;
+    }
+    CActorPool* actors = pools->actors;
+    if (actors)
+    {
+        delete actors;
+        pools->actors = 0;
+    }
+    CTextDrawPool* textDraws = pools->textDraws;
+    if (textDraws)
+    {
+        delete textDraws;
+        pools->textDraws = 0;
+    }
+    CGangZonePool* gangZones = pools->gangZones;
+    if (gangZones)
+    {
+        delete gangZones;
+        pools->gangZones = 0;
+    }
+    CLabelPool* labels = pools->labels;
+    if (labels)
+    {
+        delete labels;
+        pools->labels = 0;
+    }
+    CPickupPool* pickups = pools->pickups;
+    if (pickups)
+    {
+        delete pickups;
+        pools->pickups = 0;
+    }
+    CObjectPool* objects = pools->objects;
+    if (objects)
+    {
+        delete objects;
+        pools->objects = 0;
+    }
+    CMenuPool* menus = pools->menus;
+    if (menus)
+    {
+        delete menus;
+        pools->menus = 0;
+    }
+    if (pools)
+    {
+        operator delete(pools);
+        pools = 0;
+    }
+    void* savedSettings = settings;
+    if (savedSettings)
+    {
+        operator delete(savedSettings);
+        settings = 0;
+    }
+}
+
 // 0x0000b5b0
 void CNetGame::Process()
 {
@@ -312,6 +386,78 @@ inline BYTE __stdcall NetIsTimestampedPacket(Packet* packet)
     if (packet->data[0] == 40)
         return 1;
     return 0;
+}
+
+// 0x0000b260
+void CNetGame::UpdateNetwork()
+{
+    Packet* packet = rakClient->Receive();
+    while (packet)
+    {
+        BYTE id = NetGetPacketId(packet);
+        switch (id)
+        {
+            case 207:
+                Packet_OnfootSync(packet);
+                break;
+            case 200:
+                Packet_IncarSync(packet);
+                break;
+            case 211:
+                Packet_PassengerSync(packet);
+                break;
+            case 206:
+                Packet_BulletSync(packet);
+                break;
+            case 203:
+                Packet_AimSync(packet);
+                break;
+            case 210:
+                Packet_TrailerSync(packet);
+                break;
+            case 209:
+                Packet_UnoccupiedSync(packet);
+                break;
+            case 208:
+                Packet_MarkersSync(packet);
+                break;
+            case 12:
+                Packet_AuthKey(packet);
+                break;
+            case 36:
+                g_pChat->AddDebugMessage("You are banned from this server.");
+                break;
+            case 35:
+                g_pChat->AddDebugMessage("Failed to initialize encryption.");
+                break;
+            case 31:
+                g_pChat->AddDebugMessage("The server is full. Retrying...");
+                gameState = StateWaitingToConnect;
+                break;
+            case 32:
+                Packet_DisconnectionNotification(packet);
+                break;
+            case 33:
+                Packet_ConnectionLost(packet);
+                break;
+            case 37:
+                g_pChat->AddDebugMessage("Wrong server password.");
+                rakClient->Disconnect(0, 0);
+                break;
+            case 38:
+                Packet_ModifiedPacket(packet);
+                break;
+            case 29:
+                g_pChat->AddDebugMessage("The server didn't respond. Retrying..");
+                gameState = StateWaitingToConnect;
+                break;
+            case 34:
+                Packet_ConnectionSucceeded(packet);
+                break;
+        }
+        rakClient->DeallocatePacket(packet);
+        packet = rakClient->Receive();
+    }
 }
 
 // 0x000088e0
@@ -665,80 +811,6 @@ bool NativeSyncBitStream::ReadQuaternion(float& w, float& x, float& y, float& z)
     if (wNegative)
         w = -root;
     return true;
-}
-
-// 0x00009880
-CNetGame::~CNetGame()
-{
-    rakClient->Disconnect(0, 0);
-    UnRegisterRPCs(rakClient);
-    UnRegisterScriptRPCs(rakClient);
-    RakNetworkFactory::DestroyRakClientInterface(rakClient);
-    CPlayerPool* players = pools->players;
-    if (players)
-    {
-        delete players;
-        pools->players = 0;
-    }
-    CVehiclePool* vehicles = pools->vehicles;
-    if (vehicles)
-    {
-        delete vehicles;
-        pools->vehicles = 0;
-    }
-    CActorPool* actors = pools->actors;
-    if (actors)
-    {
-        delete actors;
-        pools->actors = 0;
-    }
-    CTextDrawPool* textDraws = pools->textDraws;
-    if (textDraws)
-    {
-        delete textDraws;
-        pools->textDraws = 0;
-    }
-    CGangZonePool* gangZones = pools->gangZones;
-    if (gangZones)
-    {
-        delete gangZones;
-        pools->gangZones = 0;
-    }
-    CLabelPool* labels = pools->labels;
-    if (labels)
-    {
-        delete labels;
-        pools->labels = 0;
-    }
-    CPickupPool* pickups = pools->pickups;
-    if (pickups)
-    {
-        delete pickups;
-        pools->pickups = 0;
-    }
-    CObjectPool* objects = pools->objects;
-    if (objects)
-    {
-        delete objects;
-        pools->objects = 0;
-    }
-    CMenuPool* menus = pools->menus;
-    if (menus)
-    {
-        delete menus;
-        pools->menus = 0;
-    }
-    if (pools)
-    {
-        operator delete(pools);
-        pools = 0;
-    }
-    void* savedSettings = settings;
-    if (savedSettings)
-    {
-        operator delete(savedSettings);
-        settings = 0;
-    }
 }
 
 // 0x00009a40
@@ -1250,79 +1322,6 @@ void CNetGame::Packet_ConnectionSucceeded(Packet* packet)
     output.Write(challenge);
     rakClient->RPC((int*)"\x19", &output, (PacketPriority)1, (PacketReliability)8, 0, false);
 }
-
-// 0x0000b260
-void CNetGame::UpdateNetwork()
-{
-    Packet* packet = rakClient->Receive();
-    while (packet)
-    {
-        BYTE id = NetGetPacketId(packet);
-        switch (id)
-        {
-            case 207:
-                Packet_OnfootSync(packet);
-                break;
-            case 200:
-                Packet_IncarSync(packet);
-                break;
-            case 211:
-                Packet_PassengerSync(packet);
-                break;
-            case 206:
-                Packet_BulletSync(packet);
-                break;
-            case 203:
-                Packet_AimSync(packet);
-                break;
-            case 210:
-                Packet_TrailerSync(packet);
-                break;
-            case 209:
-                Packet_UnoccupiedSync(packet);
-                break;
-            case 208:
-                Packet_MarkersSync(packet);
-                break;
-            case 12:
-                Packet_AuthKey(packet);
-                break;
-            case 36:
-                g_pChat->AddDebugMessage("You are banned from this server.");
-                break;
-            case 35:
-                g_pChat->AddDebugMessage("Failed to initialize encryption.");
-                break;
-            case 31:
-                g_pChat->AddDebugMessage("The server is full. Retrying...");
-                gameState = StateWaitingToConnect;
-                break;
-            case 32:
-                Packet_DisconnectionNotification(packet);
-                break;
-            case 33:
-                Packet_ConnectionLost(packet);
-                break;
-            case 37:
-                g_pChat->AddDebugMessage("Wrong server password.");
-                rakClient->Disconnect(0, 0);
-                break;
-            case 38:
-                Packet_ModifiedPacket(packet);
-                break;
-            case 29:
-                g_pChat->AddDebugMessage("The server didn't respond. Retrying..");
-                gameState = StateWaitingToConnect;
-                break;
-            case 34:
-                Packet_ConnectionSucceeded(packet);
-                break;
-        }
-        rakClient->DeallocatePacket(packet);
-        packet = rakClient->Receive();
-    }
-}
-
 
 // R5 address to verify
 CLabelPool* CNetGame::GetLabelPool()

@@ -1030,6 +1030,27 @@ HRESULT CDXUTDialog::AddEditBox( int ID, LPCSTR strText, int x, int y, int width
 }
 
 
+//--------------------------------------------------------------------------------------
+HRESULT CDXUTDialog::AddIMEEditBox(int id, const char* text, int x, int y, int width, int height, bool isDefault, CDXUTIMEEditBox** created)
+{
+    CDXUTIMEEditBox* edit = new CDXUTIMEEditBox(this);
+    if (created)
+        *created = edit;
+    if (!edit)
+        return E_OUTOFMEMORY;
+    HRESULT result = AddControl(edit);
+    if (FAILED(result))
+        return result;
+    edit->SetID(id);
+    edit->SetLocation(x, y);
+    edit->SetSize(width, height);
+    edit->m_bIsDefault = isDefault;
+    if (text)
+        edit->SetText(text);
+    return S_OK;
+}
+
+
 
 //--------------------------------------------------------------------------------------
 HRESULT CDXUTDialog::AddListBox( int ID, int x, int y, int width, int height, DWORD dwStyle, CDXUTListBoxDL** ppCreated )
@@ -3610,6 +3631,19 @@ void CDXUTEditBox::SetText(const char* text, bool selected)
     m_nSelStart = selected ? 0 : m_nCaret;
 }
 
+extern char g_inputAnsiText[2049];
+const char* InputWideToAnsi(const wchar_t* text)
+{
+    memset(g_inputAnsiText, 0, 2048);
+    int length = WideCharToMultiByte(CP_ACP, 0, text, (int)wcslen(text), 0, 0, 0, 0);
+    if (length <= 2048)
+    {
+        WideCharToMultiByte(CP_ACP, 0, text, (int)wcslen(text), g_inputAnsiText, length, 0, 0);
+        g_inputAnsiText[length] = 0;
+    }
+    return g_inputAnsiText;
+}
+
 const char* CDXUTEditBox::GetText()
 {
     return InputWideToAnsi(m_Buffer.GetBuffer());
@@ -3720,6 +3754,22 @@ void CDXUTEditBox::PasteFromClipboard()
         }
         CloseClipboard();
     }
+}
+
+
+extern wchar_t g_inputMaskedText[256];
+const wchar_t* InputMaskWideText(const wchar_t* text)
+{
+    memset(g_inputMaskedText, 0, 511); // Native clears exactly 511 bytes.
+    int length = (int)wcslen(text);
+    int i = 0;
+    if (length <= 255)
+    {
+        for (; i != length; ++i)
+            g_inputMaskedText[i] = 0x25cf;
+        g_inputMaskedText[i] = 0;
+    }
+    return g_inputMaskedText;
 }
 
 
@@ -6806,50 +6856,6 @@ void CDXUTDialog::InitDefaultElements()
 #include <wchar.h>
 
 
-HRESULT CDXUTDialog::AddIMEEditBox(int id, const char* text, int x, int y, int width, int height, bool isDefault, CDXUTIMEEditBox** created)
-{
-    CDXUTIMEEditBox* edit = new CDXUTIMEEditBox(this);
-    if (created)
-        *created = edit;
-    if (!edit)
-        return E_OUTOFMEMORY;
-    HRESULT result = AddControl(edit);
-    if (FAILED(result))
-        return result;
-    edit->SetID(id);
-    edit->SetLocation(x, y);
-    edit->SetSize(width, height);
-    edit->m_bIsDefault = isDefault;
-    if (text)
-        edit->SetText(text);
-    return S_OK;
-}
-
-const char* InputWideToAnsi(const wchar_t* text)
-{
-    memset(g_inputAnsiText, 0, 2048);
-    int length = WideCharToMultiByte(CP_ACP, 0, text, (int)wcslen(text), 0, 0, 0, 0);
-    if (length <= 2048)
-    {
-        WideCharToMultiByte(CP_ACP, 0, text, (int)wcslen(text), g_inputAnsiText, length, 0, 0);
-        g_inputAnsiText[length] = 0;
-    }
-    return g_inputAnsiText;
-}
-
-const wchar_t* InputMaskWideText(const wchar_t* text)
-{
-    memset(g_inputMaskedText, 0, 511); // Native clears exactly 511 bytes.
-    int length = (int)wcslen(text);
-    int i = 0;
-    if (length <= 255)
-    {
-        for (; i != length; ++i)
-            g_inputMaskedText[i] = 0x25cf;
-        g_inputMaskedText[i] = 0;
-    }
-    return g_inputMaskedText;
-}
 
 class InputImeActivityAccess : public CDXUTIMEEditBox
 {

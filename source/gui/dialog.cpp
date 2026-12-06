@@ -556,6 +556,38 @@ void CDialog::Show(int requestId, int style, const char* caption, const char* va
     active = TRUE;
 }
 
+// 0x0006fa20
+void CDialog::ResetDialogControls(CDXUTDialog* parent)
+{
+    dialog = parent;
+    if (!parent)
+        return;
+    list = new CDXUTListBoxDL(dialog);
+    dialog->AddControl((CDXUTControl*)list);
+    ((CDXUTControl*)list)->SetLocation(10, 10);
+    ((CDXUTControl*)list)->SetSize(width, height - 100);
+    ((CDXUTControl*)list)->OnInit();
+    ((CDXUTControl*)list)->GetElement(0)->TextureColor.Init(0xc8ffffff, 0xc8808080, 0);
+    list->columnCount = 0;
+    ((CDXUTControl*)list)->SetEnabled(false);
+    ((CDXUTControl*)list)->SetVisible(false);
+    dialog->AddButton(20, "BUTTON1", 10, 5, buttonWidth, buttonHeight, 0, false, 0);
+    dialog->AddButton(21, "BUTTON2", 110, 5, buttonWidth, buttonHeight, 0, false, 0);
+    dialog->AddIMEEditBox(19, "", 10, 175, 570, 40, true, &input);
+    if (g_pConfig->GetIntValue("ime"))
+    {
+        CDXUTIMEEditBox::EnableImeSystem(true);
+        CDXUTIMEEditBox::StaticOnCreateDevice();
+    }
+    input->GetElement(0)->TextureColor.Init(0xf0050505, 0xc8808080, 0);
+    input->SetTextColor(0xffffffff);
+    input->SetCaretColor(0xff969696);
+    input->SetSelectedBackColor(0xffb92228);
+    input->SetSelectedTextColor(0xff0a0a0f);
+    input->SetEnabled(false);
+    input->SetVisible(false);
+}
+
 // 0x00070630
 void CDialog::Close(char response)
 {
@@ -593,36 +625,4 @@ void CDialog::Close(char response)
         (*(RakClientInterface**)g_pNetGame)->RPC((int*)">", &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
     }
     Hide();
-}
-
-// 0x0006fa20
-void CDialog::ResetDialogControls(CDXUTDialog* parent)
-{
-    dialog = parent;
-    if (!parent)
-        return;
-    list = new CDXUTListBoxDL(dialog);
-    dialog->AddControl((CDXUTControl*)list);
-    ((CDXUTControl*)list)->SetLocation(10, 10);
-    ((CDXUTControl*)list)->SetSize(width, height - 100);
-    ((CDXUTControl*)list)->OnInit();
-    ((CDXUTControl*)list)->GetElement(0)->TextureColor.Init(0xc8ffffff, 0xc8808080, 0);
-    list->columnCount = 0;
-    ((CDXUTControl*)list)->SetEnabled(false);
-    ((CDXUTControl*)list)->SetVisible(false);
-    dialog->AddButton(20, "BUTTON1", 10, 5, buttonWidth, buttonHeight, 0, false, 0);
-    dialog->AddButton(21, "BUTTON2", 110, 5, buttonWidth, buttonHeight, 0, false, 0);
-    dialog->AddIMEEditBox(19, "", 10, 175, 570, 40, true, &input);
-    if (g_pConfig->GetIntValue("ime"))
-    {
-        CDXUTIMEEditBox::EnableImeSystem(true);
-        CDXUTIMEEditBox::StaticOnCreateDevice();
-    }
-    input->GetElement(0)->TextureColor.Init(0xf0050505, 0xc8808080, 0);
-    input->SetTextColor(0xffffffff);
-    input->SetCaretColor(0xff969696);
-    input->SetSelectedBackColor(0xffb92228);
-    input->SetSelectedTextColor(0xff0a0a0f);
-    input->SetEnabled(false);
-    input->SetVisible(false);
 }

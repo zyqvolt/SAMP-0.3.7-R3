@@ -611,6 +611,36 @@ void CGame::RefreshRenderer(float x, float y)
     Scripting::ProcessCommand(&g_gameRefreshRendererCommand, (double)x, (double)y);
 }
 
+// R5 address to verify
+inline BYTE CGame::FindFreePlayerSlot()
+{
+    for (BYTE player = 2; player != 210; player++)
+    {
+        if (g_gameUsedPlayerSlots[player] != 1)
+            return player;
+    }
+    return 0;
+}
+
+// 0x000a0110
+CPed* CGame::CreatePed(int model, float x, float y, float z, float rotation, DWORD, BOOL playerFlag)
+{
+    BYTE slot = FindFreePlayerSlot();
+    if (!slot)
+        return 0;
+    CPed* ped = new CPed(slot, model, x, y, z, rotation);
+    if (ped && ped->m_pGamePed)
+    {
+        g_gameUsedPlayerSlots[slot] = 1;
+        if (playerFlag)
+            GameSetPlayerFlag(slot, TRUE);
+        else
+            GameSetPlayerFlag(slot, FALSE);
+    }
+    // Native returns an allocated wrapper even when its GTA backend is null.
+    return ped;
+}
+
 // 0x000a0250
 CVehicle* CGame::CreateVehicle(int model, float x, float y, float z, float rotation, BOOL siren)
 {
@@ -2083,37 +2113,6 @@ BOOL CGame::UsingGamepad()
 {
     return *(BYTE*)0xba6818 != 0;
 }
-
-// R5 address to verify
-inline BYTE CGame::FindFreePlayerSlot()
-{
-    for (BYTE player = 2; player != 210; player++)
-    {
-        if (g_gameUsedPlayerSlots[player] != 1)
-            return player;
-    }
-    return 0;
-}
-
-// 0x000a0110
-CPed* CGame::CreatePed(int model, float x, float y, float z, float rotation, DWORD, BOOL playerFlag)
-{
-    BYTE slot = FindFreePlayerSlot();
-    if (!slot)
-        return 0;
-    CPed* ped = new CPed(slot, model, x, y, z, rotation);
-    if (ped && ped->m_pGamePed)
-    {
-        g_gameUsedPlayerSlots[slot] = 1;
-        if (playerFlag)
-            GameSetPlayerFlag(slot, TRUE);
-        else
-            GameSetPlayerFlag(slot, FALSE);
-    }
-    // Native returns an allocated wrapper even when its GTA backend is null.
-    return ped;
-}
-
 
 // 0x000a00f0
 BYTE CGame::CountUsedPlayerSlots()

@@ -774,9 +774,9 @@ void CObjectEdit::SendAttachedEditEndNotification(int status)
     // Inline native occupancy/bounds lookup; the 52-byte record remains live.
     PedAccessoryState* info = index >= 0 && index < 10 && ped->m_accessoryOccupied[index] ? &ped->m_accessoryInfo[index] : 0;
     DWORD value = status;
-    stream.WriteBits((const BYTE*)&value, 32, true);
+    stream.Write(value);
     value = (DWORD)attachedObjectSlot;
-    stream.WriteBits((const BYTE*)&value, 32, true);
+    stream.Write(value);
     stream.Write((const char*)info, 52);
     (*(RakClientInterface**)g_pNetGame)->RPC((int*)"t", &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
 }

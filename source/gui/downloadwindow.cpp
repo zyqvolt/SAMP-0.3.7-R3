@@ -37,31 +37,6 @@ int CDownloadWindow::GetFilesCount()
     return *(int*)(nativeState + 4);
 }
 
-// 0x0006afd0
-CDownloadWindow::CDownloadWindow(IDirect3DDevice9* device)
-{
-    DWORD* state = (DWORD*)nativeState;
-    state[2] = (DWORD)device;
-    state[10] = 0;
-    state[12] = 0;
-    state[5] = 640;
-    state[6] = 300;
-    state[7] = 210;
-    state[8] = 30;
-    state[13] = 3;
-    memcpy(nativeState + 0x38, "Type", 5);
-    memcpy(nativeState + 0xb9, "ID", 3);
-    memcpy(nativeState + 0x13a, "Progress", 9);
-    state[0x8f] = 180;
-    state[0x90] = 220;
-    state[0x93] = 0;
-    state[0x94] = 0xffffffff;
-    DWORD started = RakNet::GetTime();
-    state[0x97] = 0;
-    state[0x96] = 0;
-    state[0x95] = started;
-}
-
 // 0x0006a750
 BOOL CDownloadWindow::MsgProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
@@ -183,6 +158,31 @@ void CDownloadWindow::ResetDialogControls(CDXUTDialog* dialog)
     created->columnWidths[0] = state[0x8f];
     created = (CDXUTListBoxDL*)state[11];
     created->columnWidths[1] = state[0x90];
+}
+
+// 0x0006afd0
+CDownloadWindow::CDownloadWindow(IDirect3DDevice9* device)
+{
+    DWORD* state = (DWORD*)nativeState;
+    state[2] = (DWORD)device;
+    state[10] = 0;
+    state[12] = 0;
+    state[5] = 640;
+    state[6] = 300;
+    state[7] = 210;
+    state[8] = 30;
+    state[13] = 3;
+    memcpy(nativeState + 0x38, "Type", 5);
+    memcpy(nativeState + 0xb9, "ID", 3);
+    memcpy(nativeState + 0x13a, "Progress", 9);
+    state[0x8f] = 180;
+    state[0x90] = 220;
+    state[0x93] = 0;
+    state[0x94] = 0xffffffff;
+    DWORD started = RakNet::GetTime();
+    state[0x97] = 0;
+    state[0x96] = 0;
+    state[0x95] = started;
 }
 
 // R5 address to verify
