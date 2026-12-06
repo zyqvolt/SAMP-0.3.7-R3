@@ -2626,38 +2626,38 @@ BOOL GameNotifyEnterVehicle()
         g_hookEventVehiclePool = net->pools->vehicles;
         CPlayerPool* players = net->pools->players;
         g_hookEventLocalPlayer = players->local;
-        WORD id = g_hookEventVehiclePool->Find((void*)g_hookControlVehicle);
-        g_hookEventVehicleId = id;
-        if (id == 0xffff || id >= 2000 || !g_hookEventVehiclePool->m_bNotEmpty[id])
-            goto blocked;
-        g_hookEnterVehicle = g_hookEventVehiclePool->m_pObjects[id];
-        if (g_hookEnterVehicle->m_dwLocked || *(WORD*)((BYTE*)g_hookEnterVehicle->m_pGameVehicle + 0x22) == 0x23a)
-            goto blocked;
+        g_hookEventVehicleId = g_hookEventVehiclePool->Find((void*)g_hookControlVehicle);
+        if (g_hookEventVehicleId == 0xffff)
+            return FALSE;
+        if (!g_hookEventVehiclePool->DoesExist(g_hookEventVehicleId))
+            return FALSE;
+        CVehicle* vehicle = (g_hookEventVehicleId < 2000 && g_hookEventVehiclePool->m_bNotEmpty[g_hookEventVehicleId])
+                                ? g_hookEventVehiclePool->m_pObjects[g_hookEventVehicleId]
+                                : NULL;
+        g_hookEnterVehicle = vehicle;
+        if (vehicle->m_dwLocked || *(WORD*)((BYTE*)vehicle->m_pGameVehicle + 0x22) == 0x23a)
+            return FALSE;
         if (g_hookEventLocalPlayer)
         {
             CPed* ped = g_hookEventLocalPlayer->m_state.ped;
             if (ped && ped->HasDanceState())
-                goto blocked;
+                return FALSE;
             if (g_hookEventLocalPlayer)
             {
                 ped = g_hookEventLocalPlayer->m_state.ped;
                 if (ped && ped->HasDanceStyle())
-                    goto blocked;
+                    return FALSE;
             }
         }
         BYTE* driver = *(BYTE**)((BYTE*)g_hookEnterVehicle->m_pGameVehicle + 0x460);
         if (driver)
         {
             if (*(DWORD*)(driver + 0x598))
-                goto blocked;
+                return FALSE;
             WORD player = players->Find(driver);
             if (players->IsConnected(player) && players->GetPlayerInfoFlag(player))
-                goto blocked;
+                return FALSE;
         }
-        goto enter;
-    blocked:
-        return FALSE;
-    enter:
         // Native deliberately has no local-player null guard on this final path.
         CPed* ped = g_hookEventLocalPlayer->m_state.ped;
         if (ped && ped->GetCurrentWeapon() == 46)

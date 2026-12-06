@@ -1653,48 +1653,65 @@ void ScrDeathMessage(RPCParameters* parameters)
     int rpcBits = parameters->numberOfBitsOfData;
     RakNet::BitStream stream((char*)rpcData, rpcBits / 8 + 1, false);
     CPlayerPool* pool = ((CNetGame*)g_pNetGame)->pools->players;
-    BYTE weapon;
     WORD killer, victim;
+    BYTE weapon;
     stream.Read(killer);
     stream.Read(victim);
     stream.Read(weapon);
     if (victim == 0xffff)
         return;
+    WORD killerId = *(volatile WORD*)&killer;
     const char* killerName;
     DWORD killerColor;
-    const char* victimName = 0;
     DWORD victimColor;
-    if (killer != 0xffff && pool->localId == killer)
+    if (killerId != 0xffff && pool->localId == killerId)
     {
         killerName = pool->localName.c_str();
         killerColor = pool->local->GetColorAsARGB();
     }
-    else if (killer != 0xffff && killer < 1004 && pool->connected[killer])
+    else if (killerId != 0xffff && killerId < 1004 && pool->connected[killerId])
     {
-        killerName = pool->GetName(killer);
-        killerColor = pool->GetPlayer(killer)->GetColorAsARGB();
+        killerName = pool->GetName(killerId);
+        killerColor = pool->GetPlayer(killerId)->GetColorAsARGB();
     }
     else
     {
         killerName = 0;
         killerColor = 0;
     }
-    if (pool->localId == victim)
+    const char* victimName;
+    WORD victimId = victim;
+    if (pool->localId == victimId)
     {
         victimName = pool->localName.c_str();
         victimColor = pool->local->GetColorAsARGB();
     }
-    else if (victim < 1004 && pool->connected[victim])
-    {
-        victimName = pool->GetName(victim);
-        CPlayerInfo* info = pool->players[victim];
-        if (info)
-            victimColor = info->remote->GetColorAsARGB();
-        else
-            victimColor = ((CRemotePlayer*)0)->GetColorAsARGB();
-    }
     else
-        victimColor = 0;
+    {
+        DWORD isConn = 0;
+        BYTE* slot = 0;
+        if (victimId < 1004)
+        {
+            slot = (BYTE*)pool + victimId * 4;
+            isConn = *(DWORD*)(slot + 0x2a);
+        }
+        if (isConn)
+        {
+            victimName = pool->GetName(victimId);
+            CPlayerInfo* entry = 0;
+            if (victimId <= 1004)
+                entry = *(CPlayerInfo**)(slot + 0x1f8a);
+            if (entry)
+                victimColor = entry->GetRemotePlayer()->GetColorAsARGB();
+            else
+                victimColor = ((CRemotePlayer*)0)->GetColorAsARGB();
+        }
+        else
+        {
+            victimName = 0;
+            victimColor = 0;
+        }
+    }
     if (g_deviceDeathWindow)
         ((CDeathWindow*)g_deviceDeathWindow)->AddMessage(killerName, victimName, killerColor, victimColor, weapon);
 }
