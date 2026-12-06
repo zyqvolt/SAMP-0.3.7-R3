@@ -58,6 +58,7 @@ jobs:
         run: |
           python3 tools/progress/compare.py ~/r5-original/samp.dll build/binaries/Release/samp.dll \
             build/binaries/Release/samp.map --json report.json --list functions.tsv | tee compare.txt
+          python3 tools/progress/layout.py ~/r5-original/samp.dll build/binaries/Release/samp.dll functions.tsv --report report.json | tee layout.txt
           {
             echo '### Byte-matching progress'
             echo '```'
