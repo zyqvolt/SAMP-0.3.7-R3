@@ -468,6 +468,20 @@ while idx < len(order):
         r = results[k]
         results[k] = (r[0], r[1], r[2], r[3], r[4], O + c + (r[4] - r0[4]))
 
+# ---- trailing int3/nop of a matched function (e.g. the int3 MSVC emits after a call that does not return, such
+# as _CxxThrowException or ExitProcess): functions are sized without trailing int3/nop (see "drop alignment
+# padding"), so a short run that does not reach a 16-byte boundary belongs to the function before it. Count it
+# when our build has the same bytes right after the same function.
+for k, r in enumerate(results):
+    if r[5] is None: continue
+    o, b = r[5] - O + r[3], r[4] - B + r[3]
+    n = 0
+    while o + n < len(ocode) and n < 15 and ocode[o + n] in (0xCC, 0x90) and not taken[o + n]: n += 1
+    if n == 0 or (o + n) % 16 == 0 or (o + n < len(ocode) and ocode[o + n] in (0xCC, 0x90)): continue
+    if built["code"][b:b + n] != ocode[o:o + n] or any(built["mask"][b:b + n]): continue
+    taken[o:o + n] = b"\1" * n
+    results[k] = (r[0], r[1], r[2], r[3] + n, r[4], r[5])
+
 # ---- totals (bytes of original .text that our functions reproduce exactly)
 orig_code = len(ocode)
 # Alignment filler: int3 runs not inside a matched function that end on a 16-byte boundary. It is not
