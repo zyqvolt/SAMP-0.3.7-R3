@@ -6839,11 +6839,6 @@ const wchar_t* InputMaskWideText(const wchar_t* text)
     return g_inputMaskedText;
 }
 
-void InputEnableIme(bool enable)
-{
-    CDXUTIMEEditBox::EnableImeSystem(enable);
-}
-
 DWORD g_inputImeActivityTick;
 class InputImeActivityAccess : public CDXUTIMEEditBox
 {

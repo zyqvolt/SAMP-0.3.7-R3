@@ -100,6 +100,8 @@ public:
     void ScrollToBottom();
     // 0x000673c0
     void Scroll(int);
+    // 0x00067410
+    ~CChat();
     // 0x00067420
     void FilterOutInvalidChars(char*);
     // 0x00067450

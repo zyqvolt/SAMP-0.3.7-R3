@@ -179,6 +179,8 @@ for off, size, name, obj in sorted(funcs, key=lambda f: -f[1]):  # big first: av
             or (name.startswith("$L") and (B + off) in unwind_vas)
             or (size == 5 and mb == b"\xe9\0\0\0\0")):
         hit = None
+    elif size < 8:
+        hit = None  # placed after the >= 8 B exact copies (see "deferred short functions")
     elif size >= KEY:
         for cand in index.get(mb[:KEY], ()):
             # short functions: only at a 16-byte aligned original start (avoids chance hits)
@@ -391,6 +393,24 @@ for k in sorted(range(len(results)), key=lambda k: -results[k][3]):
     obj_hits[r[1]].append(c)
     guess.pop(k, None)
 
+# ---- deferred short functions (< 8 B): the aligned-start scan of the first pass, run only now so that a free
+# 16-byte aligned spot inside an unaligned >= 8 B function (CRT objects are not 16-aligned) is no longer free.
+# 5-byte E9 jmp stubs keep their own passes below.
+for k in sorted(range(len(results)), key=lambda k: -results[k][3]):
+    r = results[k]
+    if r[5] is not None or r[3] >= 8 or r[0].startswith(("$L", "__ehhandler$")): continue
+    mb = masked(built, r[4] - B, r[3])
+    if r[3] == 5 and mb == b"\xe9\0\0\0\0": continue
+    thunk = mb == b"\xff\x25\0\0\0\0"
+    pos = omasked.find(mb)
+    while pos != -1 and (any(taken[pos:pos + r[3]]) or (pos % 16 and not thunk) or (thunk and not orig["mask"][pos + 2])
+                         or masked(orig, pos, r[3]) != mb):
+        pos = omasked.find(mb, pos + 1)
+    if pos != -1:
+        taken[pos:pos + r[3]] = b"\1" * r[3]
+        results[k] = (r[0], r[1], r[2], r[3], r[4], O + pos)
+        guess.pop(k, None)
+
 place_stubs_by_target()  # again, for stubs whose targets the exact-copy passes above matched
 
 # ---- remaining deferred 5-byte E9 jmp stubs: place at free 16-byte-aligned original starts after >= 8 B exact copies
@@ -416,7 +436,7 @@ for _ in range(4):
     # that neighbour's original address
     for idx, k in enumerate(order):
         r = results[k]
-        if r[5] is not None or r[3] < 2 or r[0].startswith(("$L", "__ehhandler$")): continue
+        if r[5] is not None or r[3] < 1 or r[0].startswith(("$L", "__ehhandler$")): continue
         mb = masked(built, r[4] - B, r[3])
         for nb in (idx - 1, idx + 1):
             if not 0 <= nb < len(order): continue
@@ -467,6 +487,28 @@ while idx < len(order):
     for k in run:
         r = results[k]
         results[k] = (r[0], r[1], r[2], r[3], r[4], O + c + (r[4] - r0[4]))
+
+# ---- short functions (< 8 B) still without a slot, by their callers: every matched caller whose call (E8) at
+# offset d reaches the function in our image, and whose original has an E8 at the same offset, names its original
+# address. Only a unanimous answer that lands in free original code with identical masked bytes is used.
+_short = {r[4]: k for k, r in enumerate(results)
+          if r[5] is None and r[3] < 8 and not r[0].startswith(("$L", "__ehhandler$"))}
+_votes = collections.defaultdict(set)
+for r in (results if _short else ()):
+    if r[5] is None or r[3] < 5: continue
+    b0, o0 = r[4] - B, r[5] - O
+    for d in range(r[3] - 4):
+        if built["code"][b0 + d] != 0xE8 or ocode[o0 + d] != 0xE8: continue
+        t = r[4] + d + 5 + struct.unpack_from("<i", built["code"], b0 + d + 1)[0]
+        if t in _short:
+            _votes[t].add(o0 + d + 5 + struct.unpack_from("<i", ocode, o0 + d + 1)[0])
+for t, cs in _votes.items():
+    k = _short[t]; r = results[k]
+    if len(cs) != 1: continue
+    c = next(iter(cs))
+    if _free(c, r[3]) and masked(orig, c, r[3]) == masked(built, r[4] - B, r[3]):
+        taken[c:c + r[3]] = b"\1" * r[3]
+        results[k] = (r[0], r[1], r[2], r[3], r[4], O + c)
 
 # ---- trailing int3/nop of a matched function (e.g. the int3 MSVC emits after a call that does not return, such
 # as _CxxThrowException or ExitProcess): functions are sized without trailing int3/nop (see "drop alignment

@@ -280,8 +280,8 @@ bool CDXUTTimer::IsStopped()
 //--------------------------------------------------------------------------------------
 CHAR* DXUTMediaSearchPath()
 {
-    return InputDxutMediaSearchPath();
-
+    static CHAR s_strSearchPath[MAX_PATH] = {0};
+    return s_strSearchPath;
 }   
 
 //--------------------------------------------------------------------------------------

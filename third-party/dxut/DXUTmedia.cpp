@@ -1,9 +1,4 @@
 #include "dxstdafx.h"
-char g_dxutMediaSearchPath[MAX_PATH];
-__declspec(noinline) char* InputDxutMediaSearchPath()
-{
-    return g_dxutMediaSearchPath;
-}
 
 //--------------------------------------------------------------------------------------
 HRESULT DXUTFindDXSDKMediaFileCch(char* strDestPath, int cchDest, const char* strFilename)
@@ -147,7 +142,7 @@ bool DXUTFindMediaSearchTypicalDirs(char* strSearchPath, int cchSearch, const ch
         return true;
 
     // Search in media search dir
-    char* s_strSearchPath = InputDxutMediaSearchPath();
+    char* s_strSearchPath = DXUTMediaSearchPath();
     if (s_strSearchPath[0] != 0)
     {
         StringCchPrintfA(strSearchPath, cchSearch, "%s%s", s_strSearchPath, strLeaf);

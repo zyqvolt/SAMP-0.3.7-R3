@@ -1165,8 +1165,6 @@ inline bool InputImeRecent(DWORD now, DWORD start)
     return (LONG)(now - start) < 300;
 }
 
-void InputEnableIme(bool);
-
 #include <DXUT.h>
 #include <DXUTmisc.h>
 #include <d3dx9.h>
