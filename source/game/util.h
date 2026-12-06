@@ -194,7 +194,7 @@ void GameRenderWithSceneRasters();
 // Shared physical native BSS span. Collision and rotation adapters use views
 // inside it; this is not one established typed collision object.
 // R5 address to verify
-extern BYTE g_entityCollisionScratch[0x1044];
+extern BYTE g_entityCollisionScratch[0x1040];
 // R5 address to verify
 extern CVector g_rwPreviewAxes[3];
 // 0x000b1b00

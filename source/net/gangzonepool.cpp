@@ -1,15 +1,18 @@
 #include "net/gangzonepool.h"
+#include <NetworkTypes.h>
 
 #include "game/game.h"
 #include "main.h"
 
 #include <stdlib.h>
 #include <string.h>
+
+// R5 0x10118880..0x10118888
+BYTE g_gangZoneFlashPhase = 0;
+DWORD g_gangZoneFlashTick = 0;
 // Native record allocation is malloc; release calls operator delete.
 // R5 address to verify
-BYTE g_gangZoneFlashPhase = 0;
 // R5 address to verify
-DWORD g_gangZoneFlashTick = 0;
 // 0x00002120
 CGangZonePool::CGangZonePool()
 {

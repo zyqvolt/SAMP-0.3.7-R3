@@ -1,8 +1,13 @@
 #include "gui/svrnetstats.h"
+#include <NetworkTypes.h>
 
 #include <string.h>
 // 0x0012e968
-DWORD g_srvNetStatsHistory[74];
+DWORD g_srvNetStatsHistory[74] = {0};
+// R5 0x0012ea90..0x00136e90 (0x8400 bytes, same buffers as CNetStats)
+char g_srvNetStatsLine[1024] = {0};
+char g_srvNetStatsScratch[16384] = {0};
+char g_srvNetStatsDisplay[16384] = {0};
 // 0x00071220
 CSrvNetStats::CSrvNetStats(IDirect3DDevice9* device)
 {

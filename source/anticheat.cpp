@@ -7,46 +7,39 @@
 #include <stdlib.h>
 #include <tlhelp32.h> // CheckDuplicateD3D9Dlls (legacy)
 
-// R5 address to verify
-DWORD g_integrityVehicleChecksum;
-// R5 address to verify
-DWORD g_integrityPedChecksum;
-// 0x0014fd98
-DWORD g_integrityComparisons;
-// R5 address to verify
-DWORD g_integrityPending;
-// R5 address to verify
-BYTE g_integritySuppressCount;
-// 0x00117478
-DWORD g_clientIntegrityFrameMarker = 69;
-// R5 address to verify
-DWORD g_clientIntegrityFramePrevious;
-// R5 address to verify
-DWORD g_clientIntegrityFrameFirst;
-// R5 address to verify
-DWORD g_clientIntegrityFrameCounter;
-// R5 address to verify
-double g_clientTimerPreviousSeconds;
+// R5 0x1014fd8c..0x1014feb0
+DWORD g_integrityVehicleChecksum = 0;
+DWORD g_integrityPedChecksum = 0;
+DWORD g_integrityComparisons = 0;
+DWORD g_integrityPending = 0;
+BYTE g_integritySuppressCount = 0;
+DWORD g_clientStartupMarker = 0;
+unsigned long g_clientD3D9BaseEncoded = 0;
+unsigned long g_clientD3D9ImageSize = 0;
+static BYTE g_anticheatPad[0x100] = {0};
 
 // R5 address to verify
-__int64 g_clientTimerPreviousCounter;
 // R5 address to verify
-DWORD g_clientTimerFlags;
+// 0x0014fd98
 // R5 address to verify
-__int64 g_clientTimerFrequency;
 // R5 address to verify
-DWORD g_clientTimerUsePerformanceCounter;
 // R5 address to verify
-DWORD g_clientTimerFrequencyAttempted;
+// R5 address to verify
+// R5 address to verify
+// R5 address to verify
+
+// R5 address to verify
+// R5 address to verify
+// R5 address to verify
+// R5 address to verify
+// R5 address to verify
 // 0x000e8890
 const double g_clientTimerUnsignedBias = 4294967296.0;
 // 0x000e88a0
 const double g_clientTimerMillisecondScale = 0.001;
 
 // R5 address to verify
-unsigned long g_clientD3D9BaseEncoded; // CheckDuplicateD3D9Dlls (legacy)
 // R5 address to verify
-unsigned long g_clientD3D9ImageSize; // CheckDuplicateD3D9Dlls (legacy)
 
 // 0x0009d850
 __declspec(noinline) DWORD* GameIntegrityVehicleArray()

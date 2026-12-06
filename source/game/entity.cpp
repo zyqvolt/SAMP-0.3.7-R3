@@ -1,4 +1,5 @@
 #include "game/entity.h"
+#include <NetworkTypes.h>
 
 #include "game/camera.h"
 #include "game/game.h"
@@ -17,19 +18,16 @@ extern const float g_entityEulerSign = -1.0f;
 
 // 0x000ec54c
 const float g_entityUnavailableDistance = 100000.0f;
-GameEntityCollisionShape g_entityCollisionShapeA;
+
+// R5 0x1014ffb4..0x10150330
+GameEntityCollisionShape g_entityCollisionShapeB = {0};
+GameEntityCollisionShape g_entityCollisionShapeA = {0};
+static DWORD g_entityPad1[2] = {0};
+void* g_entityCollisionEntity = 0;
 // R5 address to verify
-GameEntityCollisionShape g_entityCollisionShapeB;
 // R5 address to verify
-void* g_entityCollisionEntity;
-// 0x0011742c
-GameEntityCollisionBackend g_entityCollisionBackend = (GameEntityCollisionBackend)0x419f00; // GTA SA virtual address.
-// 0x00117430
-void** g_entityCollisionContextSlot = (void**)0x9655cc; // GTA SA virtual address.
 // R5 address to verify
-void* g_entityCollisionSavedContext;
 // R5 address to verify
-BYTE g_entityCollisionResult;
 // 0x000ec554
 
 // 0x0009eb10

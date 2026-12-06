@@ -1,5 +1,6 @@
 // SA-MP font orchestration; COM/D3DX implementations remain external.
 #include "render/fontrender.h"
+#include <NetworkTypes.h>
 
 #include "d3dhook/ID3DXFontHook.h"
 #include "gui/chatwindow.h"
@@ -11,7 +12,6 @@
 #include <string.h>
 // 0x000e637c
 // 0x0026eb9c
-CFonts* g_deviceFonts;
 
 // R5 address to verify
 DWORD __stdcall FontLightenColor(DWORD color, BYTE amount)

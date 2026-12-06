@@ -1,4 +1,5 @@
 #include "game/debug.h"
+#include <NetworkTypes.h>
 
 #include "game/game.h"
 #include "game/hooks.h"
@@ -21,43 +22,48 @@ void GameMarkStartupStage()
 
 // R5 address to verify
 // 0x001138ec
+// 0x001138e8
+DWORD g_debugHeightmapTileEnd = 900;
+// 0x001138ec
 DWORD g_debugSelectedVehicleModel = 400;
+
+// R5 0x1014feb0..0x1014ffa0
+KeyPad* g_debugVehicleKeys = 0;
+CCamera* g_debugVehicleCamera = 0;
+float g_debugHeightmapStartX = 0.0f;
+static BYTE g_debugPad1[0x8c] = {0};
+float g_debugHeightmapStartY = 0.0f;
+DWORD g_gameDebugStage = 0;
+DWORD g_debugSelectionFlagA = 0;
+DWORD g_debugSelectionFlagB = 0;
+static BYTE g_debugPad2[0x24] = {0};
+DWORD g_debugHeightmapStage = 0;
+DWORD g_debugHeightmapFinished = 0;
+DWORD g_debugHeightmapTilePrepared = 0;
+DWORD g_debugHeightmapWaitFrames = 0;
+DWORD g_debugHeightmapFlagCopy = 0;
+FILE* g_debugHeightmapFile = 0;
+DWORD g_debugVehicleSelectionActive = 0;
+CVehicle* g_debugSelectedVehicle = 0;
 // R5 address to verify
-KeyPad* g_debugVehicleKeys;
 // R5 address to verify
-CCamera* g_debugVehicleCamera;
 // R5 address to verify
-DWORD g_debugVehicleSelectionActive;
 // 0x0014ff9c
-CVehicle* g_debugSelectedVehicle;
 // 0x0014ff54
-DWORD g_debugSelectionFlagA;
 // 0x0014ff58
-DWORD g_debugSelectionFlagB;
 // 0x000ec438
 // 0x000ea170
 // R5 address to verify
-BYTE g_nativeDebugFlag18DC20 = 0;
 // R5 address to verify
-float g_debugHeightmapStartX = 0;
 // R5 address to verify
-float g_debugHeightmapStartY = 0;
 // R5 address to verify
-DWORD g_debugHeightmapStage = 0;
 // R5 address to verify
-DWORD g_debugHeightmapFlagCopy = 0;
 // R5 address to verify
-FILE* g_debugHeightmapFile = 0;
 // 0x000ec414
 // 0x000eb798
 // R5 address to verify
-DWORD g_debugHeightmapTileEnd = 900;
 // R5 address to verify
-DWORD g_debugHeightmapFinished = 0;
 // R5 address to verify
-DWORD g_debugHeightmapTilePrepared = 0;
-// R5 address to verify
-DWORD g_debugHeightmapWaitFrames = 0;
 // 0x000ec3e0
 // 0x000ec42c
 
@@ -67,11 +73,6 @@ DWORD g_debugHeightmapWaitFrames = 0;
 // 0x000ed49c
 
 // Native returns this constant even for a null task; no task dereference.
-#pragma bss_seg(".pstate$g")
-// R5 address to verify
-void* g_rwImageScratch;
-#pragma bss_seg()
-
 // R5 address to verify
 const char* GameGetTaskName(void* task)
 {

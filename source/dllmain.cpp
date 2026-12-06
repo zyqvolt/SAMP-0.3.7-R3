@@ -13,13 +13,10 @@ extern "C" BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID reserved)
 }
 
 // 0x0026eb38
-HMODULE g_clientModule;
 
 // 0x0026eb44
-CArchiveFS* g_pArchive;
 
 // R5 address to verify
-DWORD g_clientStartupMarker;
 
 // 0x000c50c0
 BOOL WINAPI ClientDllMain(HINSTANCE module, DWORD reason, LPVOID reserved)

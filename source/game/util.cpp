@@ -1,4 +1,5 @@
 #include "game/util.h"
+#include <NetworkTypes.h>
 #include "config.h"
 
 #include "game/custommodels.h"
@@ -34,41 +35,44 @@ extern const float g_angleLowerBound = -180.0f;
 extern const float g_anglePeriod = 360.0f;
 // 0x000e5940
 extern const float g_objectScaleLowerBound = 0.0f;
+// 0x001173fc
+GameRwPointTransformBackend g_rwPointTransformBackend = (GameRwPointTransformBackend)0x7edd90;
 // 0x00117400
 CVector g_rwRotationAxes[3] = {{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}};
-
-// R5 address to verify
-GameRwPointTransformBackend g_rwPointTransformBackend = (GameRwPointTransformBackend)0x7edd90;
 // 0x00117424
 GameRwAxisRotateBackend g_rwAxisRotateBackend = (GameRwAxisRotateBackend)0x7f1fd0;
 // 0x000ed47c
 const float g_headingInverseHalfTurn = 0.0055555556900799274f;
 // 0x000ed480
 const float g_headingPi = 3.1415927410125732f;
-// 0x0026bba8
-int g_rwImageHeight;
+// R5 0x1026bba8..0x1026dfcc
+int g_rwImageHeight = 0;
+int g_gameVehicleModel = 0;
+DWORD g_gameLinkedVehicle = 0;
+float g_gameVehicleDistanceSquared = 0.0f;
+DWORD g_gamePlayerFlags[210] = {0};
+DWORD g_sceneRasterDepthAndWidth[2] = {0};
+DWORD g_gameLocalPedMatrix = 0;
+DWORD g_gameVehicleMatrix = 0;
+void* g_gamePlayerPeds[210] = {0};
+BYTE g_gamePlayerControllerState[210][16] = {0};
+void* g_rwImageScratch = 0;
+float g_rwQueryAngle = 0.0f;
+BYTE g_entityCollisionScratch[0x1040] = {0};
+BYTE g_gameLineSphereResult = 0;
+void* g_entityCollisionSavedContext = 0;
+BYTE g_entityCollisionResult = 0;
+
 // 0x00117428
 void** g_rwSceneCameraSlot = (void**)0xc1703c;
+// 0x0011742c
+GameEntityCollisionBackend g_entityCollisionBackend = (GameEntityCollisionBackend)0x419f00; // GTA SA virtual address.
+// 0x00117430
+void** g_entityCollisionContextSlot = (void**)0x9655cc; // GTA SA virtual address.
 // 0x000ed304
 // 0x000ed2e0
 // 0x000ed2bc
-// 0x00151828
-DWORD g_playerColors[1000];
-// R5 address to verify
-CVector g_rwPreviewAxes[3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
-
-#pragma bss_seg(".pstate$h")
-// R5 address to verify
-float g_rwQueryAngle;
-#pragma bss_seg()
-
 // 0x000e611c
-// R5 address to verify
-BYTE g_entityCollisionScratch[0x1044];
-// 0x00113b48
-DWORD g_playerDefaultColors[1000] = {
-#include "game/player_color_values.inc"
-};
 
 // 0x000b6900
 __declspec(naked) void __stdcall GameBuildAimUpVector(const CVector* direction, CVector* up)

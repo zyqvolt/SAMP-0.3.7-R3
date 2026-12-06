@@ -1,4 +1,6 @@
 #include "game/textdraw.h"
+#include <NetworkTypes.h>
+static BYTE g_textdrawTuBoundary[16] = {0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0, 0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff};
 
 #include "d3dhook/IDirect3DDevice9Hook.h"
 #include "game/custommodels.h"
@@ -12,10 +14,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+// R5 0x1026b568..0x1026bba8
+void* g_textDrawTextures[200] = {0};
+DWORD g_textDrawTextureUsed[200] = {0};
+
 // 0x0026b568
-void* g_textDrawTextures[200];
 // 0x0026b888
-DWORD g_textDrawTextureUsed[200];
 // 0x000e5814
 const float g_textDrawHalf = 0.5f;
 // 0x000ed454

@@ -6,6 +6,7 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 //-----------------------------------------------------------------------------
 #include "dxstdafx.h"
+#include <NetworkTypes.h>
 #include <dxfile.h>
 #include <rmxfguid.h>
 #include <rmxftmpl.h>

@@ -21,14 +21,15 @@
 
 #include <static_assert.h>
 
+// R5 0x10125a60..0x1012de60
+char g_netStatsLine[1024] = {0};
+char g_netStatsScratch[16384] = {0};
+char g_netStatsDisplay[16384] = {0};
+
 // R5 address to verify
-char g_netStatsLine[1024];
 // R5 address to verify
-char g_netStatsScratch[16384];
 // R5 address to verify
-char g_netStatsDisplay[16384];
 // R5 address to verify
-DWORD g_netStatsShotCompMode;
 // 0x000e98ac
 // 0x000e9820
 const char g_netStatsModelsFormat[140] =

@@ -1,4 +1,5 @@
 #include "cmdprocs.h"
+#include <NetworkTypes.h>
 #include "game/game.h"
 #include "gui/chatwindow.h"
 #include "gui/cmdwindow.h"
@@ -12,19 +13,24 @@
 
 #include <stdio.h>
 
+// R5 0x1012de60..0x1012de80
+WNDPROC g_clientPreviousWindowProcedure = 0;
+DWORD g_renderScreenshotRequested = 0;
+DWORD g_deviceResetMarker = 0;
+DWORD g_clientInputOutsideClick = 0;
+DWORD g_clientScoreboardOutsideClick = 0;
+static DWORD g_subclassPad[3] = {0};
+
 #ifdef GetSystemMetrics
 #undef GetSystemMetrics
 #endif
 // R5 address to verify
-DWORD g_clientInputOutsideClick;
 // R5 address to verify
-DWORD g_clientScoreboardOutsideClick;
 // 0x000e98f0
 // 0x000ea7b4
 // 0x000ea798
 
 // R5 address to verify
-WNDPROC g_clientPreviousWindowProcedure;
 
 // 0x00061650
 LRESULT CALLBACK ClientWindowProcedure(HWND window, UINT message, WPARAM wparam, LPARAM lparam)

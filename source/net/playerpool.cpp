@@ -1,4 +1,5 @@
 #include "net/playerpool.h"
+#include <NetworkTypes.h>
 
 #include "game/game.h"
 #include "game/playerped.h"
@@ -12,15 +13,19 @@
 #include "net/remoteplayer.h"
 
 #include <string.h>
+// 0x000fe440
+char g_quitReasons[3][32] = {"Timeout", "Leaving", "Kicked"};
+
+// R5 0x10118a64..0x10118a70 (followed by scriptrpc 257B buffer -> 0x10118b74)
+DWORD g_playerPoolProcessCount = 0;
+static DWORD g_playerPoolPad = 0;
+DWORD g_activePlayerCountCountdown = 0;
 // R5 address to verify
-DWORD g_playerPoolProcessCount;
 // 0x000e60f0
 // 0x000e60e8
 
 // R5 address to verify
-DWORD g_cachedActivePlayerCount = 0;
 // R5 address to verify
-DWORD g_activePlayerCountCountdown = 0;
 
 // 0x000010d0
 CPlayerInfo* CPlayerPool::GetPlayerInfo(WORD player)

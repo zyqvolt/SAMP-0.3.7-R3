@@ -1,26 +1,32 @@
 #include "game/scripting.h"
+#include <NetworkTypes.h>
 
 #include "gui/chatwindow.h"
 #include "main.h"
 
 #include <stdarg.h>
 #include <string.h>
-// 0x0026b558
-CRunningScript* g_scriptThread;
-// 0x0026b458
-BYTE g_scriptBuffer[256];
-// R5 address to verify
-DWORD* g_scriptVariables[18];
-// 0x0026b55c
-DWORD g_scriptLastOpcode;
-WORD g_scriptVehicleComponent;
-// 0x0026b560
-BOOL g_scriptLocalDebug;
 
+// R5 0x1026b410..0x1026b568
+DWORD* g_scriptVariables[18] = {0};
+BYTE g_scriptBuffer[256] = {0};
+CRunningScript* g_scriptThread = 0;
+DWORD g_scriptLastOpcode = 0;
+BOOL g_scriptLocalDebug = 0;
+static DWORD g_scriptPad1 = 0;
+// 0x0026b558
+// 0x0026b458
+// R5 address to verify
+// 0x0026b55c
+// 0x0026b560
+
+// 0x00117384
+CVector g_rwPreviewAxes[3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+// 0x001173a8 (R5 TU boundary UNASSIGNED_PLAYER_ID + UNASSIGNED_NETWORK_ID)
+static BYTE g_scriptingTuBoundary[16] = {0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0, 0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff};
 // 0x001173b8
 FARPROC g_scriptProcessOneCommand = (FARPROC)0x469eb0;
 // R5 address to verify
-int g_gameExceptionCount;
 
 // 0x000b2550
 void Scripting::Initialize()

@@ -1,4 +1,5 @@
 #include "game/object.h"
+#include <NetworkTypes.h>
 
 #include "d3dhook/IDirect3DDevice9Hook.h"
 #include "game/camera.h"
@@ -26,6 +27,18 @@
 #include <string.h>
 
 #include <static_assert.h>
+
+// 0x001166c0
+DWORD g_commandObjectLighting = 1;
+
+// R5 0x101a25b8..0x101a2618
+CMatrix g_objectAttachmentMatrix = {0};
+BOOL g_deviceMaterialOverrideEnabled = 0;
+BYTE* g_deviceMaterialOverrides = 0;
+void* g_objectSharedMaterialTexture = 0;
+CVector g_objectAttachmentZeroSpeed = {0, 0, 0};
+BYTE g_objectRenderFlag = 0;
+static DWORD g_objectPad1 = 0;
 
 // Only the observed RenderWare prefixes used by these callbacks are described.
 enum ObjectRwObservedFlags
@@ -110,18 +123,14 @@ extern const float g_objectStreamingNearDistance = 300.0f;
 // 0x000e6120
 // R5 address to verify
 // 0x001a2600
-void* g_objectSharedMaterialTexture = 0;
 // R5 address to verify
 extern const Scripting::OpcodeInfo g_objectDestroyCommand = {0x108, "i"};
 // 0x000eccf0
 extern const Scripting::OpcodeInfo g_objectCreateCommand = {0x107, "ifffv"};
 // R5 address to verify
-CMatrix g_objectAttachmentMatrix;
 // R5 address to verify
-CVector g_objectAttachmentZeroSpeed = {0, 0, 0};
 // 0x000ecd88
 // R5 address to verify
-BYTE g_objectRenderFlag;
 
 // R5 address to verify
 CVector* CObject::GetRotation()

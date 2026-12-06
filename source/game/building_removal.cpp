@@ -1,16 +1,20 @@
 #include "game/building_removal.h"
+#include <NetworkTypes.h>
 
 #include "game/hooks.h"
 #include "game/util.h"
 
 #include <math.h>
 #include <string.h>
+
+// R5 0x1014af68..0x1014fd8c
+BuildingRemovalRecord g_buildingRemovalRecords[1000] = {0};
+int g_buildingRemovalCount = 0;
+BYTE g_nativeDebugFlag18DC20 = 0;
 // 0x000ec310
 // 0x000ec314
 // 0x0014af68
-BuildingRemovalRecord g_buildingRemovalRecords[1000];
 // 0x0014fd88
-int g_buildingRemovalCount;
 
 #pragma auto_inline(off)
 // 0x0009cff0

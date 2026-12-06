@@ -1,4 +1,5 @@
 #include "net/actorpool.h"
+#include <NetworkTypes.h>
 
 #include "game/actor.h"
 #include "game/custommodels.h"

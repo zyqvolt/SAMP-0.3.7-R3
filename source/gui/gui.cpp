@@ -20,42 +20,24 @@
 #include <static_assert.h>
 
 // R5 address to verify
-CDXUTDialog* g_guiScoreboardDialog;
 // R5 address to verify
-CDXUTDialog* g_guiServerDialog;
 // R5 address to verify
-CDXUTDialog* g_guiPanelDialog;
 // R5 address to verify
-CDXUTDialog* g_guiDownloadDialog;
 STATIC_ASSERT(sizeof(CDXUTDialog) == 0x1ea);
 // R5 address to verify
-CPlayerTags* g_devicePlayerTags;
 // R5 address to verify
-CSpawnScreen* g_deviceSpawnScreen;
 // 0x0026eb5c
-CLabel* g_deviceLabel;
 // R5 address to verify
-CObjectMaterialText* g_deviceMaterialText;
 // 0x0026eb88
-BYTE* g_deviceDeathWindow;
 // 0x0026eb60
-BYTE* g_deviceObjectEdit;
 // 0x0026eb4c
-CScoreboard* g_deviceScoreboard;
 // 0x0026ec20
-CDXUTDialogResourceManager* g_deviceDialogResources;
 // R5 address to verify
-IDirect3DSurface9* g_deviceCursorSurface;
 // R5 address to verify
-DWORD g_deviceResetMarker;
 // R5 address to verify
-BYTE g_renderMenuWasVisible;
 // R5 address to verify
-IUnknown* g_gameLastReleasedResource;
 // 0x0014ff50
-DWORD g_gameDebugStage;
 // R5 address to verify
-HWND g_gameInputCooperativeWindow;
 
 // 0x000c5620
 void ClientInitializeGui()

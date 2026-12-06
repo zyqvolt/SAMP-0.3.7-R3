@@ -1,4 +1,5 @@
 #include "game/audio.h"
+#include <NetworkTypes.h>
 
 #include "game/scripting.h"
 // 0x000a2210

@@ -1,4 +1,5 @@
 #include "game/model_preview.h"
+#include <NetworkTypes.h>
 
 #include "d3dhook/IDirect3DDevice9Hook.h"
 #include "game/game.h"
@@ -12,7 +13,6 @@
 
 #include <string.h>
 // R5 address to verify
-CModelPreview* g_modelPreview;
 // 0x000ea62c
 // 0x000ea630
 // 0x000ea634

@@ -1,4 +1,13 @@
 #include "game/vehicle.h"
+#include <NetworkTypes.h>
+BYTE* g_vehicleLegacyPedContext = (BYTE*)0xb7cd74;
+
+// R5 0x1026dfcc..0x1026dfe0
+void* g_vehicleTrainCursor = 0;
+DWORD g_vehicleLastCreatedHandle = 0;
+static DWORD g_vehiclePad1 = 0;
+WORD g_scriptVehicleComponent = 0;
+static DWORD g_vehiclePad2 = 0;
 
 #include "d3dhook/IDirect3DDevice9Hook.h"
 #include "game/entity.h"
@@ -15,15 +24,12 @@
 
 #include <string.h>
 // R5 address to verify
-void* g_vehicleTrainCursor;
 // R5 address to verify
-DWORD g_vehicleLastCreatedHandle;
 // 0x000ec314
 const float g_vehicleCreationLift = 0.25f;
 // 0x000ed6dc
 // 0x000ed6fc
 // R5 address to verify
-DWORD g_vehicleDetachingTrailer;
 
 // 0x000e6114
 // 0x000e60a0

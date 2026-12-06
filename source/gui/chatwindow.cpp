@@ -1,4 +1,5 @@
 #include "config.h"
+#include <NetworkTypes.h>
 #include "gui/cmdwindow.h"
 #include "main.h"
 #include "runutil.h"
@@ -21,6 +22,8 @@
 extern CGame* g_pGame;
 // 0x0026eb84
 extern CInput* g_pInput;
+// 0x00102808
+DWORD g_chatReservedFlag = 1;
 
 // R5 address to verify
 LONG CChat::GetChatWindowBottom()

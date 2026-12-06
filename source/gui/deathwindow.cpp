@@ -1,4 +1,5 @@
 #include "gui/deathwindow.h"
+#include <NetworkTypes.h>
 
 #include "gui/playertags.h"
 #include "render/fontrender.h"

@@ -8,16 +8,19 @@
 #include <GetTime.h>
 
 #include <string.h>
+
+// R5 0x10118a28..0x10118a64
+GameEntityCollisionShape g_objectPoolRayEnd = {0};
+GameEntityCollisionShape g_objectPoolRayOrigin = {0};
+CObject* g_objectPoolRayDebugObject = 0;
+DWORD g_objectPoolLastTick = 0;
+static DWORD g_objectPoolPad[3] = {0};
 // R5 address to verify
-DWORD g_objectPoolLastTick;
 // 0x000e60a4
 
 // R5 address to verify
-GameEntityCollisionShape g_objectPoolRayOrigin;
 // R5 address to verify
-GameEntityCollisionShape g_objectPoolRayEnd;
 // R5 address to verify
-CObject* g_objectPoolRayDebugObject;
 // 0x000e60b0
 // 0x000e60a8
 

@@ -42,6 +42,19 @@
 
 #include <static_assert.h>
 
+// R5 0x10118990..0x10118a24
+DWORD g_netStatsShotCompMode = 0;
+static DWORD g_netGamePad1[3] = {0};
+DWORD g_cachedActivePlayerCount = 0;
+static DWORD g_netGamePad2 = 0;
+BYTE g_commandCameraTargetLabels = 0;
+static BYTE g_netGamePad3[0x5b] = {0};
+DWORD g_netVehicleProcessCounter = 0;
+DWORD g_netPickupProcessCounter = 0;
+static DWORD g_netGamePad4 = 0;
+DWORD g_netPlayersInfoTick = 0;
+static DWORD g_netGamePad5[2] = {0};
+
 // 0x000e5bb8
 // 0x000e5afc
 // 0x000e5b58
@@ -53,9 +66,7 @@
 
 // 0x000e5b3c
 // R5 address to verify
-DWORD g_netVehicleProcessCounter;
 // 0x00118a10
-DWORD g_netPickupProcessCounter;
 // R5 address to verify
 // 0x000e59bc
 // 0x000e59b4
@@ -72,7 +83,6 @@ DWORD g_netPickupProcessCounter;
 // 0x000e5958
 const Scripting::OpcodeInfo g_netRemoveMapIconCommand = {0x164, "i"};
 // 0x00118a18
-DWORD g_netPlayersInfoTick = 0;
 // 0x000e5b28
 
 STATIC_ASSERT(offsetof(Packet, length) == 8);

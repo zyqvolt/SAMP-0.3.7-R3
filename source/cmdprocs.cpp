@@ -27,9 +27,6 @@ const Scripting::OpcodeInfo g_commandGetVehicleAngle = {0x174, "iv"};
 // R5 address to verify
 const Scripting::OpcodeInfo g_commandGetActorAngle = {0x172, "iv"};
 // R5 address to verify
-BYTE g_commandCameraTargetLabels;
-// R5 address to verify
-DWORD g_commandObjectLighting = 1;
 // R5 address to verify
 const Scripting::OpcodeInfo g_commandGetInterior = {0x77e, "v"};
 

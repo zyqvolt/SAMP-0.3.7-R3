@@ -1,4 +1,5 @@
 #include "config.h"
+#include <NetworkTypes.h>
 
 #include <ctype.h>
 #include <stdio.h>
@@ -7,18 +8,12 @@
 #include <sys/stat.h>
 
 // 0x0026eb7c
-CConfig* g_pConfig;
 
 // 0x0026dfe8
-ClientSettings g_clientSettings;
 // 0x0026e918
-char g_clientDataDirectory[261];
 // R5 address to verify
-char g_clientCacheDirectory[261];
 // R5 address to verify
-char g_clientConfigFilename[520];
 // R5 address to verify
-char g_clientChatFilename[264];
 
 // 0x000663e0
 CConfig::CConfig(const char* file)

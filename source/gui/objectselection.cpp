@@ -1,4 +1,5 @@
 #include "gui/objectselection.h"
+#include <NetworkTypes.h>
 
 #include "game/playerped.h"
 #include "gui/cmdwindow.h"

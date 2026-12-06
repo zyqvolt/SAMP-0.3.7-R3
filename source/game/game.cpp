@@ -1,4 +1,5 @@
 #include "game/game.h"
+#include <NetworkTypes.h>
 
 #include "game/aimstuff.h"
 #include "game/animation.h"
@@ -23,14 +24,14 @@
 #include <stdlib.h>
 #include <string.h>
 // 0x00150340
-BOOL g_gameUsedPlayerSlots[210];
 
 // 0x0026eb40
-IDirect3DDevice9* g_gameD3DDevice;
 // 0x0026eb28
-int g_gameVersion;
 // R5 address to verify
-DWORD g_gameMouseDummy;
+// 0x00113920
+BYTE g_gameLegacyPatchA[5] = {0x90, 0x90, 0x90, 0x6a, 0x00};
+// 0x00113928
+BYTE g_gameLegacyPatchB[5] = {0x8d, 0x44, 0x24, 0x13, 0x50};
 // 0x00113930
 BYTE g_gameKeyCall[5] = {0xe8, 0x46, 0xf3, 0xfe, 0xff};
 // 0x00113938
@@ -38,25 +39,29 @@ BYTE g_gameMouseCallEU[5] = {0xe8, 0x04, 0x7b, 0x20, 0x00};
 // 0x00113940
 BYTE g_gameMouseCallUS[5] = {0xe8, 0xb4, 0x7a, 0x20, 0x00};
 
+// R5 0x10150330..0x101506a8
+static DWORD g_gamePrePad[210] = {0};
+DWORD g_gameMouseDummy = 0;
+char* g_gameTextBuffer = 0;
+HWND g_gameInputCooperativeWindow = 0;
+static DWORD g_gamePad1 = 0;
+BOOL g_gameUsedPlayerSlots[210] = {0};
+BYTE g_frameKeyCycle = 0;
+DWORD g_frameKeyCycleTick = 0;
+DWORD g_frameSampleCount = 0;
+DWORD g_frameSampleTick = 0;
+DWORD g_frameSleepTick = 0;
+float g_frameScale = 0.0f;
+IUnknown* g_gameLastReleasedResource = 0;
+BYTE g_gameTimerOverridden = 0;
+
 // 0x00150334
-char* g_gameTextBuffer;
-// R5 address to verify
-DWORD g_gamePhysicalMegabytes;
-// R5 address to verify
-DWORD g_gameStreamingBytes;
 // R5 address to verify
 // R5 address to verify
-char g_gameFrameNodeError[256];
+// R5 address to verify
+// R5 address to verify
 // 0x0015181c
-bool g_gameCustomStreamRead;
 // R5 address to verify
-void* g_gameStreamBuffer;
-// R5 address to verify (prefix at 0x001a0448, model bank right after it)
-GameCustomModelStorage g_gameCustomModelStorage;
-// 0x001a25ac
-DWORD g_gameUseCustomModelInfo;
-// 0x00114b08
-void** g_gameModelInfoTable = g_gameCustomModelStorage.info;
 // 0x000ec56c
 const Scripting::OpcodeInfo g_gameRequestModelCommand = {0x247, "i"};
 // 0x000ec580
@@ -191,30 +196,22 @@ const Scripting::OpcodeInfo g_gameReleaseModelCommand = {0x249, {0x69, 0x0, 0x0,
 // 0x000ec9bc
 // 0x000ec9b4
 // R5 address to verify
-BYTE g_frameKeyCycle;
 // R5 address to verify
-DWORD g_frameKeyCycleTick;
 // R5 address to verify
-DWORD g_frameSampleCount;
 // R5 address to verify
-DWORD g_frameSampleTick;
 // R5 address to verify
-DWORD g_frameSleepTick;
 // R5 address to verify
-float g_frameScale;
 // 0x000e6148
 // 0x000ea63c
 const float g_frameScaleNumerator = 50.0f;
 // R5 address to verify
 const Scripting::OpcodeInfo g_gameCreateWeaponPickupCommand = {0x32b, "iiifffv"};
 // R5 address to verify
-BYTE g_gameLineSphereResult;
 // R5 address to verify
 const Scripting::OpcodeInfo g_gameReleaseAnimationCommand = {0x4ef, "s"};
 // R5 address to verify
 // R5 address to verify
 // R5 address to verify
-float g_gameFarClipDistance = 1400.0f;
 // 0x000ec9a4
 // 0x000ec998
 // 0x000ec98c
@@ -258,11 +255,7 @@ float g_gameFarClipDistance = 1400.0f;
 // 0x000ec7f4
 // 0x000ec7ec
 // R5 address to verify
-char g_gameEightByteName[9] = "SAMP03";
 // R5 address to verify
-BYTE g_gameTimerOverridden;
-// R5 address to verify
-DWORD g_gamePreviewPed[488];
 // R5 address to verify
 const Scripting::OpcodeInfo g_gameCurrentInteriorCommand = {0x77e, "v"};
 

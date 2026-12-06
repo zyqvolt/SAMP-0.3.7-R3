@@ -51,20 +51,26 @@ DWORD g_localSkipInitialState = 1;
 const Scripting::OpcodeInfo g_localTrainCameraCommand = {0x158, "iii"};
 // R5 address to verify
 DWORD g_localTrainCameraTick = 0xffffffff;
+
+// R5 0x10118888..0x10118990
+CVector g_localSurfPedTurnSpeed = {0};
+static DWORD g_localSurfPad1 = 0;
+CMatrix g_localSurfPedMatrix = {0};
+CVector g_localSurfEntitySpeed = {0};
+static DWORD g_localSurfPad2 = 0;
+CMatrix g_localSurfInverseMatrix = {0};
+CVector g_localSurfPedSpeed = {0};
+static DWORD g_localSurfPad3 = 0;
+CMatrix g_localSurfEntityMatrix = {0};
+static DWORD g_localSurfPad4[3] = {0};
+CVector g_localSurfEntityTurnSpeed = {0};
 // R5 address to verify
-CVector g_localSurfPedTurnSpeed;
 // R5 address to verify
-CMatrix g_localSurfPedMatrix;
 // R5 address to verify
-CVector g_localSurfEntitySpeed;
 // R5 address to verify
-CMatrix g_localSurfInverseMatrix;
 // R5 address to verify
-CVector g_localSurfPedSpeed;
 // R5 address to verify
-CMatrix g_localSurfEntityMatrix;
 // R5 address to verify
-CVector g_localSurfEntityTurnSpeed;
 // 0x000fe0a8
 DWORD g_localOnFootSendRate = 30;
 // 0x000fe0ac
@@ -82,6 +88,8 @@ const Scripting::OpcodeInfo g_localPedCameraCommand = {0x159, "iii"};
 // 0x000e5844
 // 0x000fe0b0
 DWORD g_localAimSendRate = 30;
+// 0x000fe0b4
+DWORD g_rpcInitValue13C0B4 = 2;
 // 0x000e5910
 
 // 0x000e58d4

@@ -50,18 +50,22 @@ public:
 };
 // R5 address to verify
 static CFontColorSprite g_fontColorSprite;
+
+// R5 0x10136e90..0x10140af8
+D3DCOLOR g_fontGlyphColor = 0;
+static DWORD g_fontPad1[3] = {0};
+ID3DXSprite* g_fontRealSprite = 0;
+int g_fontGlyphCursor = 0;
+wchar_t g_fontWideText[20000] = {0};
+static DWORD g_fontPad2 = 0;
+char* g_fontOriginalText = 0;
+char* g_fontStrippedText = 0;
 // R5 address to verify
-char* g_fontOriginalText;
 // R5 address to verify
-char* g_fontStrippedText;
 // R5 address to verify
-wchar_t g_fontWideText[20000];
 // R5 address to verify
-ID3DXSprite* g_fontRealSprite;
 // R5 address to verify
-D3DCOLOR g_fontGlyphColor;
 // R5 address to verify
-int g_fontGlyphCursor;
 
 // R5 address to verify
 CFontColorSprite::CFontColorSprite() {}

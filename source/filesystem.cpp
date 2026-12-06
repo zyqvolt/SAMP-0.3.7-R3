@@ -8,6 +8,7 @@
 //----------------------------------------------------------
 
 #include "filesystem.h"
+#include <NetworkTypes.h>
 
 #include <stdio.h>
 #include <windows.h>

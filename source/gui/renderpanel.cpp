@@ -1,4 +1,5 @@
 #include "gui/renderpanel.h"
+#include <NetworkTypes.h>
 
 #include "gui/gui.h"
 #include "gui/objectedit.h"

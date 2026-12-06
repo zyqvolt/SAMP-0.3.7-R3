@@ -1,4 +1,5 @@
 #include "game/playerped.h"
+#include <NetworkTypes.h>
 
 #include "exceptions.h"
 #include "game/aimstuff.h"
@@ -29,36 +30,17 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
-// Linker orders these BSS subsections by suffix, preserving native adjacency.
-#pragma bss_seg(".pstate$a")
-// R5 address to verify
-DWORD g_gamePlayerFlags[210];
-#pragma bss_seg(".pstate$b")
-// Shared raw raster snapshots (+14 and +0C), between flags and matrix caches.
-// 0x0026bf00
-DWORD g_sceneRasterDepthAndWidth[2];
-#pragma bss_seg(".pstate$c")
-// R5 address to verify
-DWORD g_gameLocalPedMatrix;
-#pragma bss_seg(".pstate$d")
-// R5 address to verify
-DWORD g_gameVehicleMatrix;
-#pragma bss_seg(".pstate$e")
-// 0x0026bf10
-void* g_gamePlayerPeds[210];
-#pragma bss_seg(".pstate$f")
-// R5 address to verify
-BYTE g_gamePlayerControllerState[210][16];
-#pragma bss_seg()
+
+// R5 0x1026b3e8..0x1026b410
+char g_pedShoppingName[32] = {0};
+void* g_pedCommandTaskSnapshot = 0;
+DWORD g_pedDrunkVehicleTick = 0;
 
 // R5 address to verify
-void* g_pedCommandTaskSnapshot;
 // R5 address to verify
 const float g_pedFloorRayLength = 1.75f;
 // R5 address to verify
-DWORD g_pedVehicleEntryFlag;
 // R5 address to verify
-DWORD g_pedDrunkVehicleTick;
 // 0x000e6130
 // 0x000e55f8
 // 0x000ed050
@@ -228,14 +210,6 @@ struct PedPoseQuaternion
     DWORD value[4];
 };
 
-static DWORD g_pedDancePose[9][5] = {
-    {0x00000009, 0xbf2b14fd, 0x3e38cda7, 0xbf38b8e1, 0xbc4c0bdd}, {0x0000000a, 0x3d2bd2b7, 0x3f07455a, 0x3d9ce0fc, 0x3f583090},
-    {0x0000000b, 0xbdcc5543, 0x3f0e6245, 0x3e959429, 0x3f4586fd}, {0x0000000c, 0xbf05aa93, 0xbec5dfa8, 0xbee184a1, 0x3f1ea37b},
-    {0x0000000d, 0xb97fda40, 0x00000000, 0x3e9b074a, 0x3f73fb8b}, {0x0000000f, 0x3f23e3c1, 0xbe08e326, 0xbf41388b, 0xbd510d39},
-    {0x00000010, 0x3c69ff0d, 0xbf01e00d, 0x3de86163, 0x3f5aa876}, {0x00000011, 0x3e027aea, 0xbf0cee39, 0x3ea91eeb, 0x3f418bc6},
-    {0x00000012, 0x3f1470da, 0x3eede311, 0xbe784a0e, 0x3f1fb0a3},
-};
-// R5 address to verify
 static DWORD g_pedSecondaryPose[12][5] = {
     {0x00000007, 0x3d440e17, 0xbd80895d, 0x3f147b03, 0x3f4f8f69}, {0x00000009, 0xbf24ab2e, 0xbd978a2b, 0xbf3f8cfc, 0xbe140a28},
     {0x0000000e, 0x00000000, 0x00000000, 0x3dee03b4, 0x3f7e43ee}, {0x00000013, 0x397fda40, 0x00000000, 0x3e2d883c, 0x3f7c4c16},
@@ -244,12 +218,23 @@ static DWORD g_pedSecondaryPose[12][5] = {
     {0x0000000f, 0x3f25b888, 0x3db5097d, 0xbf3d89be, 0xbe21c865}, {0x00000010, 0x3e368944, 0xbf13e76d, 0xbd8b06c4, 0x3f4b2a39},
     {0x00000011, 0x00000000, 0x00000000, 0xbf1228dd, 0x3f522cba}, {0x00000012, 0xbf768134, 0xbd170a3d, 0xbc68101f, 0x3e88a99b},
 };
+// 0x00117248 (legacy pose table present in R5 .data before g_pedDancePose)
+static DWORD g_pedLegacyPose[6][5] = {
+    {0x00000001, 0xbf050df1, 0xbf050df1, 0xbef579af, 0x3ef579af}, {0x00000002, 0x3b600086, 0x3ba80065, 0xbc84039b, 0x3f7ff63c},
+    {0x00000003, 0x3c2400fc, 0x3d5a0275, 0x3d307076, 0x3f7f62e9}, {0x00000004, 0xbcf40c41, 0xbc940789, 0x3e05186e, 0x3f7dabf3},
+    {0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000}, {0x00000000, 0x00000000, 0x00000000, 0x00000000, 0x00000000},
+};
+// 0x001172c0
+static DWORD g_pedDancePose[9][5] = {
+    {0x00000009, 0xbf2b14fd, 0x3e38cda7, 0xbf38b8e1, 0xbc4c0bdd}, {0x0000000a, 0x3d2bd2b7, 0x3f07455a, 0x3d9ce0fc, 0x3f583090},
+    {0x0000000b, 0xbdcc5543, 0x3f0e6245, 0x3e959429, 0x3f4586fd}, {0x0000000c, 0xbf05aa93, 0xbec5dfa8, 0xbee184a1, 0x3f1ea37b},
+    {0x0000000d, 0xb97fda40, 0x00000000, 0x3e9b074a, 0x3f73fb8b}, {0x0000000f, 0x3f23e3c1, 0xbe08e326, 0xbf41388b, 0xbd510d39},
+    {0x00000010, 0x3c69ff0d, 0xbf01e00d, 0x3de86163, 0x3f5aa876}, {0x00000011, 0x3e027aea, 0xbf0cee39, 0x3ea91eeb, 0x3f418bc6},
+    {0x00000012, 0x3f1470da, 0x3eede311, 0xbe784a0e, 0x3f1fb0a3},
+};
 // R5 address to verify
-char g_pedShoppingName[32];
 // R5 address to verify
-CPed* g_pedFiringContext;
 // R5 address to verify
-void* g_pedFiringData;
 // 0x000ea6ac
 
 // R5 address to verify

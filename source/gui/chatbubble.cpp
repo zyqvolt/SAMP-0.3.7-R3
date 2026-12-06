@@ -1,4 +1,5 @@
 #include "gui/chatbubble.h"
+#include <NetworkTypes.h>
 
 #include "game/game.h"
 #include "game/playerped.h"

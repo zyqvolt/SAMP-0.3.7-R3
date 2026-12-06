@@ -1,4 +1,5 @@
 #include "game/patches.h"
+#include <NetworkTypes.h>
 
 #include "game/game.h"
 #include "game/hooks.h"
@@ -6,35 +7,42 @@
 #include <stdlib.h>
 #include <string.h>
 // R5 address to verify
-DWORD g_gameVehicleControlPatched = 0;
 // R5 address to verify
-DWORD g_gameManualVehicleControl = 0;
+// 0x001166d8
+BYTE g_gamePoolPatchOne[7] = {0x6a, 0x00, 0x68, 0xc6, 0x02, 0x00, 0x00};
+// 0x001166e0
+BYTE g_gamePoolPatchTwo[5] = {0x68, 0xff, 0x7e, 0x00, 0x00};
 // 0x001166e8
 BYTE g_gamePatchStreamBytes[7] = {0xb8, 0x89, 0x8f, 0x6f, 0x0, 0xff, 0xe0};
 // 0x001166f0
 DWORD g_gamePatchValue1546c8 = 0x469c4000;
 // 0x001166f4
 DWORD g_gamePatchValue1546cc = 0xc69c4000;
+// 0x001166f8
+DWORD g_gameCount44OperandSites[7] = {0x410dbb, 0x410de5, 0x410f68, 0x410aa4, 0x410cc4, 0x410ead, 0x411505};
+// 0x00116714
+float g_gamePatchUnused014 = 0.14f;
 // 0x00116718
 float g_gamePatchValue1546f0 = 2.0f;
 // 0x0011671c
 DWORD g_gamePatchValue1546f4 = 0x461c4000;
+
+// R5 0x101a2618..0x1026b3e8
+DWORD g_gameScanList[40000] = {0};
+GamePedModelRecord g_gamePedModels[319] = {0};
+GameModelRecord32 g_gameModelRecords[20000] = {0};
+BYTE g_gameModelFlags[1024] = {0};
+DWORD g_gamePhysicalMegabytes = 0;
+DWORD g_gameStreamingBytes = 0;
+DWORD g_gameVehicleControlPatched = 0;
+DWORD g_gameManualVehicleControl = 0;
 // R5 address to verify
-DWORD g_gameVersionAddressA;
 // R5 address to verify
-DWORD g_gameVersionAddressB;
 // R5 address to verify
-DWORD g_gameScanList[40000];
 
 // 0x001c9718
-GamePedModelRecord g_gamePedModels[319];
 // 0x001cebd8
-GameModelRecord32 g_gameModelRecords[20000];
 // R5 address to verify
-BYTE g_gameModelFlags[1024];
-
-// R5 address to verify
-DWORD g_gameCount44OperandSites[7] = {0x410dbb, 0x410de5, 0x410f68, 0x410aa4, 0x410cc4, 0x410ead, 0x411505};
 
 // 0x000a71c0
 void GameInstallVehicleDamageFilter()

@@ -1,4 +1,5 @@
 #include "exceptions.h"
+#include <NetworkTypes.h>
 
 #include "game/game.h"
 #include "game/scripting.h"
@@ -15,13 +16,11 @@
 #include <stdio.h>
 #include <string.h>
 // 0x00121a50
-CONTEXT* g_clientExceptionContext;
+CONTEXT* g_clientExceptionContext = 0;
 // 0x00121a58
-char g_clientCrashText[16384];
-// 0x00113978
-BYTE* g_clientCrashPedContext = (BYTE*)0xb7cd74; // GTA SA virtual address.
-// R5 address to verify
-WORD g_clientCrashLastRenderedObject;
+char g_clientCrashText[16384] = {0};
+int g_gameExceptionCount = 0;
+static DWORD g_exceptionsPad = 0;
 
 // 0x000607a0
 void ClientSendCrashReport()

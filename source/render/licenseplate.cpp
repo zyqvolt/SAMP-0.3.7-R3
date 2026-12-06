@@ -1,4 +1,5 @@
 #include "render/licenseplate.h"
+#include <NetworkTypes.h>
 
 #include "archive/ArchiveFS.h"
 #include "d3dhook/ID3DXFontHook.h"

@@ -1,4 +1,5 @@
 #include "net/labelpool.h"
+#include <NetworkTypes.h>
 
 #include "game/game.h"
 #include "game/playerped.h"

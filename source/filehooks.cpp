@@ -11,30 +11,32 @@
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
+
+// R5 0x1012de80..0x1012e364
+BOOL g_archiveRecordUsed[50] = {0};
+ArchiveFileRecord g_archiveOpenRecords[50] = {0};
+static DWORD g_archivePad1 = 0;
+BYTE* g_archiveRealGetFileSize = 0;
+BYTE* g_archiveRealSetFilePointer = 0;
+BYTE* g_archiveRealCreateFileA = 0;
+BYTE* g_archiveRealCreateFileAValidation = 0;
+BYTE* g_archiveRealReadFile = 0;
+BYTE* g_archiveRealCloseHandle = 0;
+BYTE* g_archiveRealGetFileType = 0;
+BYTE* g_archiveRealShowCursor = 0;
+static DWORD g_archivePad2[3] = {0};
+BOOL g_archiveHooksInstalled = 0;
 // 0x0012df48
-ArchiveFileRecord g_archiveOpenRecords[50];
 // 0x0012de80
-BOOL g_archiveRecordUsed[50];
 // 0x0012e360
-BOOL g_archiveHooksInstalled;
 // 0x0012e334
-BYTE* g_archiveRealGetFileSize;
 // 0x0012e338
-BYTE* g_archiveRealSetFilePointer;
 // 0x0012e33c
-BYTE* g_archiveRealCreateFileA;
 // 0x0012e344
-BYTE* g_archiveRealReadFile;
 // 0x0012e348
-BYTE* g_archiveRealCloseHandle;
 // 0x0012e34c
-BYTE* g_archiveRealGetFileType;
 // R5 address to verify
-BYTE* g_archiveRealShowCursor;
-// 0x00102350
-DWORD g_archiveNextHandle = 0xff000001;
 // R5 address to verify
-BYTE* g_archiveRealCreateFileAValidation;
 
 // 0x00062ca0
 void ArchiveInstallFileHooks()

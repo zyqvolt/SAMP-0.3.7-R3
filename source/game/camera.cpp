@@ -1,4 +1,5 @@
 #include "game/camera.h"
+#include <NetworkTypes.h>
 
 #include "game/scripting.h"
 

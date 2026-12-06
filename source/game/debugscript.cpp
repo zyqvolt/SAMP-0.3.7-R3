@@ -1,4 +1,5 @@
 #include "game/debugscript.h"
+#include <NetworkTypes.h>
 
 #include "game/building_removal.h"
 #include "game/game.h"
@@ -11,12 +12,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+// R5 0x1014ffa0..0x1014ffb4
+CVector g_debugScriptCameraPosition = {0};
+CObjectPool* g_debugScriptObjects = 0;
+WORD g_debugScriptObjectCount = 0;
 // R5 address to verify
-CVector g_debugScriptCameraPosition;
 // 0x0014ffac
-CObjectPool* g_debugScriptObjects;
 // R5 address to verify
-WORD g_debugScriptObjectCount;
 
 // 0x0009e4b0
 __declspec(naked) char* DebugScript::GetCommandParams(char* line)

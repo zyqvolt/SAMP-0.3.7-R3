@@ -1,4 +1,5 @@
 #include "audiostream.h"
+#include <NetworkTypes.h>
 
 #include "config.h"
 #include "game/entity.h"
@@ -18,31 +19,35 @@
 #include <stdlib.h>
 #include <string.h>
 // 0x0012e7b4
-DWORD g_audioStreamHandle;
 // 0x001027c8
 char g_audioStreamAgent[10] = "SA-MP/0.3";
 // 0x0012e7b8
-BYTE g_audioStreamRadioActive;
 // 0x0012e5a8
-char g_audioStreamTitle[257];
 // 0x0012e398
-char g_audioStreamStation[257];
 // 0x000e9bb8
 // 0x001027d2
-BYTE g_audioStreamStopRequested;
+// 0x001027d2
+BYTE g_audioStreamStopRequested = 1;
 // 0x000e9bd0
 // 0x000e9bc8
 // 0x000e9bc0
 // 0x000e6548
 // R5 address to verify
-char g_audioStreamStationUrl[257];
 
 // R5 address to verify
-CVector g_audioStreamPosition;
 // R5 address to verify
-BYTE g_audioStreamSpatial;
 // 0x001027d4
 float g_audioStreamRadius = 50.0f;
+
+// R5 0x1012e398..0x1012e968
+char g_audioStreamStation[257] = {0};
+char g_audioStreamUrl[257] = {0};
+char g_audioStreamTitle[257] = {0};
+char g_audioStreamStationUrl[257] = {0};
+DWORD g_audioStreamHandle = 0;
+BYTE g_audioStreamRadioActive = 0;
+CVector g_audioStreamPosition = {0};
+BYTE g_audioStreamSpatial = 0;
 // 0x000e9bb4
 // R5 address to verify
 // 0x000e9bf0
@@ -55,7 +60,6 @@ const char g_audioStreamOffsetFormat[45] = "BASS_ChannelSet3DAttributes offset: 
 // 0x000e9c1c
 
 // R5 address to verify
-char g_audioStreamUrl[257];
 
 // 0x00066480
 BOOL CAudioStream::Reset()

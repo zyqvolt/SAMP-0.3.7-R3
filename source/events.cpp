@@ -15,16 +15,19 @@
 
 #include <static_assert.h>
 
+// R5 0x10118860..0x10118880
+CPed* g_driverPed = 0;
+static DWORD g_eventsPad1 = 0;
+DWORD g_scmEventParameters[4] = {0};
+BOOL g_driverCompareFlag = 0;
+void* g_driverScriptThread = 0;
+
 // 0x000e5620
 // R5 address to verify
-DWORD g_scmEventParameters[4];
 
 // R5 address to verify
-CPed* g_driverPed;
 // R5 address to verify
-BOOL g_driverCompareFlag;
 // R5 address to verify
-void* g_driverScriptThread;
 
 // 0x00001a60
 void GameProcessIncomingEvent(WORD player, DWORD eventType, WORD vehicle, DWORD param2, DWORD param3)

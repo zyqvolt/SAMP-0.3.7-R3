@@ -1,4 +1,5 @@
 #include "net/remoteplayer.h"
+#include <NetworkTypes.h>
 
 #include "game/aimstuff.h"
 #include "game/camera.h"

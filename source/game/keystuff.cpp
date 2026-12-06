@@ -1,20 +1,29 @@
 #include "game/keystuff.h"
+#include <NetworkTypes.h>
 
 #include <string.h>
+// 0x00113b48
+DWORD g_playerDefaultColors[1000] = {
+#include "game/player_color_values.inc"
+};
 // 0x00114ae8
 KeyPad* g_keysInternal = (KeyPad*)0xb73458;
 // 0x00114aec
 BYTE* g_keysDriveLeft = (BYTE*)0xb6f1a4;
 // 0x00114af0
 BYTE* g_keysDriveRight = (BYTE*)0xb6f1a5;
+
+// R5 0x10151828..0x101625b0
+DWORD g_playerColors[1000] = {0};
+KeyPad g_keysLocal = {0};
+KeyPad g_keysPlayers[210] = {0};
+BYTE g_keysSavedDriveLeft = 0;
+BYTE g_keysSavedDriveRight = 0;
+// 0x00151828
 // 0x001527c8
-KeyPad g_keysLocal;
 // 0x00152900
-KeyPad g_keysPlayers[210];
 // 0x001625a8
-BYTE g_keysSavedDriveLeft;
 // 0x001625a9
-BYTE g_keysSavedDriveRight;
 // 0x000a72a0
 void KeyStuff::Initialize()
 {

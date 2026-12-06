@@ -1,4 +1,5 @@
 #include "gui/label.h"
+#include <NetworkTypes.h>
 
 #include "d3dhook/IDirect3DDevice9Hook.h"
 #include "game/aimstuff.h"

@@ -1,4 +1,5 @@
 #include "game/task.h"
+#include <NetworkTypes.h>
 
 #include "exceptions.h"
 #include "game/playerped.h"

@@ -1,4 +1,5 @@
 #include "gui/helpdialog.h"
+#include <NetworkTypes.h>
 
 #include "game/scripting.h"
 #include "gui/gui.h"

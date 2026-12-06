@@ -31,50 +31,44 @@
 #include <string>
 #include <string.h>
 
+// R5 0x10140af8..0x10140e30
+CMatrix g_nametagVehicleMatrix = {0};
+static BYTE g_renderPad1[0x140] = {0};
+char g_nametagName[128] = {0};
+CMatrix g_nametagLocalMatrix = {0};
+static DWORD g_renderPad2 = 0;
+CVector g_nametagBone = {0};
+static DWORD g_renderPad3[2] = {0};
+BYTE g_renderMenuWasVisible = 0;
+static DWORD g_renderPad4[3] = {0};
+DWORD g_deviceMaterialIndex = 0;
+CVector g_nametagDrawPosition = {0};
+D3DMATRIX g_deviceViewMatrix = {0};
+D3DMATRIX g_deviceProjectionMatrix = {0};
+D3DMATRIX g_deviceWorldMatrix = {0};
+
 // 0x00140d70
-D3DMATRIX g_deviceViewMatrix;
 // 0x00140db0
-D3DMATRIX g_deviceProjectionMatrix;
 // R5 address to verify
-D3DMATRIX g_deviceWorldMatrix;
 // 0x001a25f8
-BOOL g_deviceMaterialOverrideEnabled;
 // 0x001a25fc
-BYTE* g_deviceMaterialOverrides;
 // R5 address to verify
-DWORD g_deviceMaterialIndex;
 // R5 address to verify
-void* g_devicePlateTexture;
 // 0x0026eba0
-BYTE* g_devicePlateManager;
 // 0x0026eb8c
-CAudioStream* g_renderAudioStream;
 // R5 address to verify
-CChatBubble* g_renderChatBubble;
 // 0x0026eb50
-CDialog* g_renderDialog;
 // R5 address to verify
-CRenderPanel* g_renderPanel;
 // 0x0026eb58
-CDownloadWindow* g_renderDownloadWindow;
 // 0x0026eb64
-CObjectSelection* g_renderObjectSelection;
 // 0x0026eb68
-CTextDrawSelection* g_renderTextDrawSelection;
 // R5 address to verify
-CNetStats* g_renderNetStats;
 // R5 address to verify
-CSrvNetStats* g_renderServerNetStats;
 // R5 address to verify
-CHelpDialog* g_renderHelp;
 // R5 address to verify
-CDXUTDialog* g_renderFirstDialog;
 // R5 address to verify
-CDXUTDialog* g_renderSecondDialog;
 // 0x0012de64
-DWORD g_renderScreenshotRequested;
 // R5 address to verify
-BYTE g_renderShowVehicleInfo;
 // R5 address to verify
 GroundHeightFunction g_renderGroundHeight = (GroundHeightFunction)0x569660; // GTA SA virtual address.
 // 0x000e9b9c

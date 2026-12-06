@@ -641,8 +641,6 @@ BOOL __stdcall GameHasOccupiedLinkedVehicle(void* vehicle);
 BOOL __stdcall GameIsVehicleInStreamingArea(void* vehicle);
 
 class CObjectPool;
-// 0x0014ffac
-extern CObjectPool* g_debugObjectPool;
 class CVehicle;
 class CVehiclePool;
 class CObject;

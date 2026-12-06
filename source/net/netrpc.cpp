@@ -28,8 +28,6 @@
 #include <StringCompressor.h>
 
 #include <string.h>
-// 0x000fe0b4
-DWORD g_rpcInitValue13C0B4 = 2;
 // 0x000e6060
 // 0x000e607c
 // 0x000e6038

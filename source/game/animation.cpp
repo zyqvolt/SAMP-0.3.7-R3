@@ -1,4 +1,5 @@
 #include "game/animation.h"
+#include <NetworkTypes.h>
 
 #include "runutil.h"
 

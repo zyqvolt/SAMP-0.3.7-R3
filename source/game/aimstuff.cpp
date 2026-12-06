@@ -1,4 +1,5 @@
 #include "game/aimstuff.h"
+#include <NetworkTypes.h>
 
 #include "game/util.h"
 
@@ -17,26 +18,27 @@ float* g_aimInternalStats = (float*)0xb79380;
 float* g_aimInternalAspect = (float*)0xc3efa4;
 // 0x001039d4
 float* g_aimInternalZoom = (float*)0xb6f250;
-// 0x00113974
-BYTE* g_aimInternalCameraMode = (BYTE*)0xb6f1a8;
+
+// R5 0x10143fd0..0x10149318
+float g_aimLocalZoom = 0.0f;
+static DWORD g_aimPad1 = 0;
+BYTE g_aimPlayerCameraMode[210] = {0};
+float g_aimPlayerZoom[210] = {0};
+CameraAim g_aimLocal = {0};
+CameraAim g_aimPlayers[210] = {0};
+float g_aimLocalAspect = 0.0f;
+float g_aimLocalSkills[11] = {0};
+float g_aimPlayerAspect[210] = {0};
+float g_aimPlayerSkills[210][11] = {0};
 // 0x001443f8
-CameraAim g_aimLocal;
 // 0x00144428
-CameraAim g_aimPlayers[210];
 // R5 address to verify
-float g_aimLocalZoom;
 // R5 address to verify
-float g_aimLocalAspect;
 // 0x001440b0
-float g_aimPlayerZoom[210];
 // 0x00146bb8
-float g_aimPlayerAspect[210];
 // 0x00143fd8
-BYTE g_aimPlayerCameraMode[210];
 // 0x00146b8c
-float g_aimLocalSkills[11];
 // 0x00146f00
-float g_aimPlayerSkills[210][11];
 // 0x0009c7c0
 void __stdcall AimStuff::UpdateCamera()
 {

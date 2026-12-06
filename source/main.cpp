@@ -22,33 +22,124 @@
 #include <static_assert.h>
 
 // Client runtime globals, initialization and frame coordination.
+// 0x00117470
+BYTE g_hookHudAspectFix = 1;
+// 0x00117474
+BYTE g_mainUnusedFlag[4] = {0x00, 0xff, 0x00, 0xff};
+// 0x00117478
+DWORD g_clientIntegrityFrameMarker = 69;
+
+// Forward declarations for pointer globals moved to main.cpp (R5 0x1026dfe0..0x1026ec50)
+class CArchiveFS;
+class CCustomModels;
+class CFonts;
+class CPlayerTags;
+class CScoreboard;
+class CDialog;
+class CRenderPanel;
+class CDownloadWindow;
+class CLabel;
+class CObjectSelection;
+class CTextDrawSelection;
+class CNetStats;
+class CSrvNetStats;
+class CHelpDialog;
+class CChatBubble;
+class CAudioStream;
+class CSpawnScreen;
+class CObjectMaterialText;
+class CDXUTDialogResourceManager;
+class CDXUTDialog;
+
+// R5 0x1026dfe0 .. 0x1026ec50 (.bss in exact R5 declaration order via explicit zero-init)
+IDirect3DDevice9* g_clientSavedGameDevice = 0;       // 0x1026dfe0
+ClientSettings g_clientSettings = {0};               // 0x1026dfe8
+char g_customProxy[261] = {0};                       // 0x1026e500
+char g_clientConfigFilename[520] = {0};              // 0x1026e608
+char g_clientChatFilename[264] = {0};                // 0x1026e810
+char g_clientDataDirectory[261] = {0};               // 0x1026e918
+char g_clientCacheDirectory[261] = {0};              // 0x1026ea20
+int g_gameVersion = 0;                               // 0x1026eb28
+static DWORD g_mainUnused1026eb2c = 0;               // 0x1026eb2c
+DWORD g_clientQuitRequested = 0;                     // 0x1026eb30
+DWORD g_clientQuitStarted = 0;                       // 0x1026eb34
+HMODULE g_clientModule = 0;                          // 0x1026eb38
+DWORD g_gameLoopAddress = 0;                         // 0x1026eb3c
+IDirect3DDevice9* g_gameD3DDevice = 0;               // 0x1026eb40
+CArchiveFS* g_pArchive = 0;                          // 0x1026eb44
+CPlayerTags* g_devicePlayerTags = 0;                 // 0x1026eb48
+CScoreboard* g_deviceScoreboard = 0;                 // 0x1026eb4c
+CDialog* g_renderDialog = 0;                         // 0x1026eb50
+CRenderPanel* g_renderPanel = 0;                     // 0x1026eb54
+CDownloadWindow* g_renderDownloadWindow = 0;         // 0x1026eb58
+CLabel* g_deviceLabel = 0;                           // 0x1026eb5c
+BYTE* g_deviceObjectEdit = 0;                        // 0x1026eb60
+CObjectSelection* g_renderObjectSelection = 0;       // 0x1026eb64
+CTextDrawSelection* g_renderTextDrawSelection = 0;   // 0x1026eb68
+CNetStats* g_renderNetStats = 0;                     // 0x1026eb6c
+CSrvNetStats* g_renderServerNetStats = 0;            // 0x1026eb70
+CHelpDialog* g_renderHelp = 0;                       // 0x1026eb74
+CChatBubble* g_renderChatBubble = 0;                 // 0x1026eb78
+CConfig* g_pConfig = 0;                              // 0x1026eb7c
+CChat* g_pChat = 0;                                  // 0x1026eb80
+CInput* g_pInput = 0;                                // 0x1026eb84
+BYTE* g_deviceDeathWindow = 0;                       // 0x1026eb88
+CAudioStream* g_renderAudioStream = 0;               // 0x1026eb8c
+CSpawnScreen* g_deviceSpawnScreen = 0;               // 0x1026eb90
+void* g_pNetGame = 0;                                // 0x1026eb94
+CCustomModels* g_customModels = 0;                   // 0x1026eb98
+CFonts* g_deviceFonts = 0;                           // 0x1026eb9c
+BYTE* g_devicePlateManager = 0;                      // 0x1026eba0
+CObjectMaterialText* g_deviceMaterialText = 0;       // 0x1026eba4
+CModelPreview* g_modelPreview = 0;                   // 0x1026eba8
+CGame* g_pGame = 0;                                  // 0x1026ebac
+DWORD g_clientDeviceInitialized = 0;                 // 0x1026ebb0
+DWORD g_clientNetworkInitialized = 0;                // 0x1026ebb4
+BYTE g_renderShowVehicleInfo = 0;                    // 0x1026ebb8
+static DWORD g_mainUnused1026ebbc = 0;               // 0x1026ebbc
+DWORD g_clientPreviousRenderState = 0;               // 0x1026ebc0
+DWORD g_clientRenderCaller = 0;                      // 0x1026ebc4
+DWORD g_clientRenderState = 0;                       // 0x1026ebc8
+DWORD g_clientRenderValue = 0;                       // 0x1026ebcc
+DWORD g_clientIntegrityFailures = 0;                 // 0x1026ebd0
+DWORD g_clientIntegrityFailed = 0;                   // 0x1026ebd4
+DWORD g_clientSkipGameFrame = 0;                     // 0x1026ebd8
+DWORD g_hookFogEnabled = 0;                          // 0x1026ebdc
+DWORD g_hookDisableFog = 0;                          // 0x1026ebe0
+static DWORD g_mainUnused1026ebe4 = 0;               // 0x1026ebe4
+DWORD g_clientIntegrityFramePrevious = 0;            // 0x1026ebe8
+DWORD g_clientIntegrityFrameFirst = 0;               // 0x1026ebec
+DWORD g_clientIntegrityFrameCounter = 0;             // 0x1026ebf0
+double g_clientTimerPreviousSeconds = 0.0;           // 0x1026ebf8
+__int64 g_clientTimerPreviousCounter = 0;            // 0x1026ec00
+DWORD g_clientTimerFlags = 0;                        // 0x1026ec08
+__int64 g_clientTimerFrequency = 0;                  // 0x1026ec10
+DWORD g_clientTimerUsePerformanceCounter = 0;        // 0x1026ec18
+DWORD g_clientTimerFrequencyAttempted = 0;           // 0x1026ec1c
+CDXUTDialogResourceManager* g_deviceDialogResources = 0; // 0x1026ec20
+CDXUTDialog* g_renderFirstDialog = 0;                // 0x1026ec24
+CDXUTDialog* g_guiScoreboardDialog = 0;              // 0x1026ec28
+CDXUTDialog* g_renderSecondDialog = 0;               // 0x1026ec2c
+CDXUTDialog* g_guiServerDialog = 0;                  // 0x1026ec30
+CDXUTDialog* g_guiPanelDialog = 0;                   // 0x1026ec34
+CDXUTDialog* g_guiDownloadDialog = 0;                // 0x1026ec38
+IDirect3DSurface9* g_deviceCursorSurface = 0;        // 0x1026ec3c
+
 // 0x0026ebac
-CGame* g_pGame;
 // 0x0026eb84
-CInput* g_pInput;
 // 0x0026eb80
-CChat* g_pChat;
 // 0x0026eb94
-void* g_pNetGame;
 
 // R5 address to verify
-IDirect3DDevice9* g_clientSavedGameDevice;
 // R5 address to verify
-DWORD g_clientDeviceInitialized;
 // R5 address to verify
-DWORD g_clientNetworkInitialized;
 STATIC_ASSERT(sizeof(CNetGame) == 0x3e2);
 STATIC_ASSERT(sizeof(CTextDrawSelection) == 10);
 // 0x0026ebd0
-DWORD g_clientIntegrityFailures;
 // R5 address to verify
-DWORD g_clientIntegrityFailed;
 // R5 address to verify
-DWORD g_clientSkipGameFrame;
 // R5 address to verify
-DWORD g_clientQuitRequested;
 // R5 address to verify
-DWORD g_clientQuitStarted;
 
 // 0x000c4790
 void ClientInitializeDeviceAndGui()

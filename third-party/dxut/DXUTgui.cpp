@@ -6,6 +6,7 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 //--------------------------------------------------------------------------------------
 #include "dxstdafx.h"
+#include <NetworkTypes.h>
 #include "config.h"
 
 #include "main.h"
@@ -21,7 +22,6 @@
 
 
 // Shared with the recovered DL widgets; a single state instance serves both.
-bool g_dxutListScrollInitialized;
 #undef min // use __min instead
 #undef max // use __max instead
 
@@ -68,9 +68,6 @@ bool g_dxutListScrollInitialized;
 #define DXUT_MAX_EDITBOXLENGTH 0xFFFF
 
 
-double        CDXUTDialog::s_fTimeRefresh = 0.0f;
-CDXUTControl* CDXUTDialog::s_pControlFocus = NULL;        // The control which has focus
-CDXUTControl* CDXUTDialog::s_pControlPressed = NULL;      // The control currently pressed
 
 
 struct DXUT_SCREEN_VERTEX
@@ -3500,7 +3497,6 @@ void CDXUTScrollBar::UnusedMethod10085460( int nParam )
     (void)nParam;
 }
 
-bool CDXUTEditBox::s_bHideCaret;   // If true, we don't render the caret.
 
 
 //--------------------------------------------------------------------------------------
@@ -4267,6 +4263,13 @@ void CDXUTEditBox::SetTextFloatArray( const float *pNumbers, int nCount )
 #define IMEID_CHS_VER53 ( LANG_CHS | MAKEIMEVERSION( 5, 3 ) )   // MSPY3    // WinXP
 
 // Function pointers
+HRESULT (WINAPI *CUniBuffer::_ScriptApplyDigitSubstitution)( const SCRIPT_DIGITSUBSTITUTE*, SCRIPT_CONTROL*, SCRIPT_STATE* ) = CUniBuffer::Dummy_ScriptApplyDigitSubstitution;
+HRESULT (WINAPI *CUniBuffer::_ScriptStringAnalyse)( HDC, const void *, int, int, int, DWORD, int, SCRIPT_CONTROL*, SCRIPT_STATE*, const int*, SCRIPT_TABDEF*, const BYTE*, SCRIPT_STRING_ANALYSIS* ) = CUniBuffer::Dummy_ScriptStringAnalyse;
+HRESULT (WINAPI *CUniBuffer::_ScriptStringCPtoX)( SCRIPT_STRING_ANALYSIS, int, BOOL, int* ) = CUniBuffer::Dummy_ScriptStringCPtoX;
+HRESULT (WINAPI *CUniBuffer::_ScriptStringXtoCP)( SCRIPT_STRING_ANALYSIS, int, int*, int* ) = CUniBuffer::Dummy_ScriptStringXtoCP;
+HRESULT (WINAPI *CUniBuffer::_ScriptStringFree)( SCRIPT_STRING_ANALYSIS* ) = CUniBuffer::Dummy_ScriptStringFree;
+const SCRIPT_LOGATTR* (WINAPI *CUniBuffer::_ScriptString_pLogAttr)( SCRIPT_STRING_ANALYSIS ) = CUniBuffer::Dummy_ScriptString_pLogAttr;
+const int* (WINAPI *CUniBuffer::_ScriptString_pcOutChars)( SCRIPT_STRING_ANALYSIS ) = CUniBuffer::Dummy_ScriptString_pcOutChars;
 INPUTCONTEXT* (WINAPI * CDXUTIMEEditBox::_ImmLockIMC)( HIMC ) = CDXUTIMEEditBox::Dummy_ImmLockIMC;
 BOOL (WINAPI * CDXUTIMEEditBox::_ImmUnlockIMC)( HIMC ) = CDXUTIMEEditBox::Dummy_ImmUnlockIMC;
 LPVOID (WINAPI * CDXUTIMEEditBox::_ImmLockIMCC)( HIMCC ) = CDXUTIMEEditBox::Dummy_ImmLockIMCC;
@@ -4294,10 +4297,6 @@ BOOL (APIENTRY * CDXUTIMEEditBox::_GetFileVersionInfoA)( LPSTR, DWORD, DWORD, LP
 DWORD (APIENTRY * CDXUTIMEEditBox::_GetFileVersionInfoSizeA)( LPSTR, LPDWORD ) = CDXUTIMEEditBox::Dummy_GetFileVersionInfoSizeA;
 
 
-HINSTANCE CDXUTIMEEditBox::s_hDllImm32;      // IMM32 DLL handle
-HINSTANCE CDXUTIMEEditBox::s_hDllVer;        // Version DLL handle
-HKL       CDXUTIMEEditBox::s_hklCurrent;     // Current keyboard layout of the process
-bool      CDXUTIMEEditBox::s_bVerticalCand;  // Indicates that the candidates are listed vertically
 WCHAR     CDXUTIMEEditBox::s_aszIndicator[5][3] = // String to draw to indicate current input locale
             {
                 L"En",
@@ -4307,23 +4306,38 @@ WCHAR     CDXUTIMEEditBox::s_aszIndicator[5][3] = // String to draw to indicate 
                 L"\x3042",
             };
 LPWSTR    CDXUTIMEEditBox::s_wszCurrIndicator = CDXUTIMEEditBox::s_aszIndicator[0];  // Points to an indicator string that corresponds to current input locale
-bool      CDXUTIMEEditBox::s_bInsertOnType;     // Insert the character as soon as a key is pressed (Korean behavior)
-HINSTANCE CDXUTIMEEditBox::s_hDllIme;           // Instance handle of the current IME module
-HIMC      CDXUTIMEEditBox::s_hImcDef;           // Default input context
-CDXUTIMEEditBox::IMESTATE  CDXUTIMEEditBox::s_ImeState = IMEUI_STATE_OFF;
-bool      CDXUTIMEEditBox::s_bEnableImeSystem;  // Whether the IME system is active
-POINT     CDXUTIMEEditBox::s_ptCompString;      // Composition string position. Updated every frame.
-int       CDXUTIMEEditBox::s_nCompCaret;
-int       CDXUTIMEEditBox::s_nFirstTargetConv;  // Index of the first target converted char in comp string.  If none, -1.
+
+// R5 0x10141800 .. 0x10143c08 (.bss in exact R5 declaration order)
+int       CDXUTIMEEditBox::s_nCompCaret = 0;
+bool      CDXUTEditBox::s_bHideCaret = false;
+bool      CDXUTIMEEditBox::s_bInsertOnType = false;
+bool      CDXUTIMEEditBox::s_bShowReadingWindow = false;
+DWORD     g_inputImeActivityTick = 0;
+POINT     CDXUTIMEEditBox::s_ptCompString = {0};
+HINSTANCE CDXUTIMEEditBox::s_hDllVer = 0;
+HIMC      CDXUTIMEEditBox::s_hImcDef = 0;
+int       CDXUTIMEEditBox::s_nFirstTargetConv = 0;
+bool      CDXUTIMEEditBox::s_bEnableImeSystem = false;
+bool      CDXUTIMEEditBox::s_bVerticalCand = false;
+HINSTANCE CDXUTIMEEditBox::s_hDllIme = 0;
+BYTE      CDXUTIMEEditBox::s_abCompStringAttr[MAX_COMPSTRING_SIZE] = {0};
+DWORD     CDXUTIMEEditBox::s_adwCompStringClause[MAX_COMPSTRING_SIZE] = {0};
+char      g_inputAnsiText[2049] = {0};
+bool      CDXUTIMEEditBox::s_bChineseIME = false;
+bool      CDXUTIMEEditBox::s_bHorizontalReading = false;
+WCHAR     CDXUTIMEEditBox::s_wszReadingString[32] = {0};
+wchar_t   g_inputMaskedText[256] = {0};
+HKL       CDXUTIMEEditBox::s_hklCurrent = 0;
+HINSTANCE CDXUTIMEEditBox::s_hDllImm32 = 0;
+double        CDXUTDialog::s_fTimeRefresh = 0.0f;
+CDXUTControl* CDXUTDialog::s_pControlFocus = NULL;
+CDXUTControl* CDXUTDialog::s_pControlPressed = NULL;
+HINSTANCE CUniBuffer::s_hDll = NULL;
+CDXUTIMEEditBox::IMESTATE CDXUTIMEEditBox::s_ImeState = IMEUI_STATE_OFF;
 CUniBuffer CDXUTIMEEditBox::s_CompString = CUniBuffer( 0 );
-BYTE      CDXUTIMEEditBox::s_abCompStringAttr[MAX_COMPSTRING_SIZE];
-DWORD     CDXUTIMEEditBox::s_adwCompStringClause[MAX_COMPSTRING_SIZE];
-WCHAR     CDXUTIMEEditBox::s_wszReadingString[32];
-CDXUTIMEEditBox::CCandList CDXUTIMEEditBox::s_CandList;       // Data relevant to the candidate list
-bool      CDXUTIMEEditBox::s_bShowReadingWindow; // Indicates whether reading window is visible
-bool      CDXUTIMEEditBox::s_bHorizontalReading; // Indicates whether the reading window is vertical or horizontal
-bool      CDXUTIMEEditBox::s_bChineseIME;
-CGrowableArray< CDXUTIMEEditBox::CInputLocale > CDXUTIMEEditBox::s_Locale; // Array of loaded keyboard layout on system
+CDXUTIMEEditBox::CCandList CDXUTIMEEditBox::s_CandList;
+CGrowableArray< CDXUTIMEEditBox::CInputLocale > CDXUTIMEEditBox::s_Locale;
+
 #if defined(DEBUG) | defined(_DEBUG)
 bool      CDXUTIMEEditBox::m_bIMEStaticMsgProcCalled = false;
 #endif
@@ -6811,7 +6825,6 @@ HRESULT CDXUTDialog::AddIMEEditBox(int id, const char* text, int x, int y, int w
     return S_OK;
 }
 
-char g_inputAnsiText[2049]; // Includes the observed terminator write at index 2048.
 const char* InputWideToAnsi(const wchar_t* text)
 {
     memset(g_inputAnsiText, 0, 2048);
@@ -6824,7 +6837,6 @@ const char* InputWideToAnsi(const wchar_t* text)
     return g_inputAnsiText;
 }
 
-wchar_t g_inputMaskedText[256];
 const wchar_t* InputMaskWideText(const wchar_t* text)
 {
     memset(g_inputMaskedText, 0, 511); // Native clears exactly 511 bytes.
@@ -6839,7 +6851,6 @@ const wchar_t* InputMaskWideText(const wchar_t* text)
     return g_inputMaskedText;
 }
 
-DWORD g_inputImeActivityTick;
 class InputImeActivityAccess : public CDXUTIMEEditBox
 {
 public:
@@ -7283,14 +7294,15 @@ void CDXUTListBoxDL::Render( IDirect3DDevice9* pd3dDevice, float fElapsedTime )
         if( scrollBar.GetTrackPos() < 0 )
             scrollBar.SetTrackPos( 0 );
 
-        if( !g_dxutListScrollInitialized )
+        static bool bSBInit;
+        if( !bSBInit )
         {
             // Update the page size of the scroll bar
             if( textHeight )
                 scrollBar.SetPageSize( RectHeight( textRect ) / textHeight );
             else
                 scrollBar.SetPageSize( RectHeight( textRect ) );
-            g_dxutListScrollInitialized = true;
+            bSBInit = true;
         }
 
         rc.right = textRect.right;
