@@ -590,9 +590,6 @@
 				RelativePath="game\model_preview.cpp">
 			</File>
 			<File
-				RelativePath="gui\playertags.cpp">
-			</File>
-			<File
 				RelativePath="render\licenseplate.cpp">
 				<FileConfiguration
 					Name="Release|Win32">
@@ -606,6 +603,9 @@
 						Name="VCCLCompilerTool"
 						InlineFunctionExpansion="1"/>
 				</FileConfiguration>
+			</File>
+			<File
+				RelativePath="gui\playertags.cpp">
 			</File>
 			<File
 				RelativePath="gui\objectselection.cpp">

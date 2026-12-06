@@ -420,7 +420,7 @@ void ArchiveComputeFileDigest(const char* filename, DWORD* digest)
         {
             int count = (int)fread(buffer, 1, 0x8000, file);
             if (count > 0)
-                sha.Input(buffer, count);
+                sha.Input((const char*)buffer, count);
         }
         fclose(file);
         free(buffer);

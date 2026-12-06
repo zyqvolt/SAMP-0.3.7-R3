@@ -97,7 +97,7 @@ void CSpawnScreen::SetText(const char* value)
     text = 0;
     if (value)
     {
-        text = (char*)::operator new(strlen(value) + 1);
+        text = new char[strlen(value) + 1];
         strcpy(text, value);
     }
 }

@@ -115,7 +115,7 @@ void CVehiclePool::Process()
                     SendDestroyNotification(id);
                     goto next_vehicle;
                 }
-                if (!vehicle->HasPlayerPed() && (!vehicle->IsTrailer() || !vehicle->GetTractor()) && sent < 3 && (int)(now - lastTick[id]) > 100)
+                if (!vehicle->IsTrainPart() && (!vehicle->IsTrailer() || !vehicle->GetTractor()) && sent < 3 && (int)(now - lastTick[id]) > 100)
                 {
                     if (local->ProcessUnoccupiedSync(id, vehicle))
                     {

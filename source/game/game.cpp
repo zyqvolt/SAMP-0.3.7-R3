@@ -2149,3 +2149,22 @@ BYTE CGame::GetCurrentInterior()
     Scripting::ProcessCommand(&g_gameCurrentInteriorCommand, &interior);
     return (BYTE)interior;
 }
+
+// 0x000a7a00
+BOOL GameInitializeCustomModelInfo()
+{
+    // Native clears65535 DWORDs starting at1A0448, ending before enable1E0444.
+    memset(&g_gameCustomModelStorage, 0, sizeof(g_gameCustomModelStorage));
+    // GTA SA virtual address: original model-info array0x00a9b0c8, exactly20000 entries.
+    memcpy(g_gameModelInfoTable, (const void*)0xa9b0c8, 20000 * 4);
+    GamePatchModelInfoReferences();
+    GameInstallModelInfoHook();
+    return TRUE;
+}
+
+// 0x000a7d90
+void GameRegisterCustomCollisionPlugin()
+{
+    GameRwRegisterClumpPlugin(0x253f2ff);
+    GameRwRegisterClumpPluginStream(0x253f2ff, (DWORD)GameReadCustomCollision);
+}

@@ -405,38 +405,6 @@ int CObjectEdit::RenderAxes(const CMatrix* matrix, float axisSize)
     return 1;
 }
 
-// 0x00073f40
-void __cdecl ObjectEditBuildCursorRay(float rayLength, CVector* origin, CVector* end)
-{
-    IDirect3DSurface9* surface = 0;
-    D3DSURFACE_DESC description;
-    g_gameD3DDevice->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &surface);
-    surface->GetDesc(&description);
-    surface->Release();
-    POINT point;
-    GetCursorPos(&point);
-    ScreenToClient((*(HWND*)0x00c97c1c), &point);
-    CVector normalized;
-    normalized.x = ((2.0f * point.x / description.Width) - 1.0f) / g_deviceProjectionMatrix._11;
-    normalized.y = -((2.0f * point.y / description.Height) - 1.0f) / g_deviceProjectionMatrix._22;
-
-    D3DXMATRIX product, inverse;
-    D3DXMatrixMultiply(&product, (const D3DXMATRIX*)&g_deviceWorldMatrix, (const D3DXMATRIX*)&g_deviceViewMatrix);
-    D3DXMATRIX copy((const D3DMATRIX&)product);
-    // Native ignores singular-matrix/API failures and leaves untouched output bytes.
-    D3DXMatrixInverse(&inverse, 0, &copy);
-
-    end->x = inverse._21 * normalized.y + inverse._11 * normalized.x + inverse._31;
-    end->y = inverse._22 * normalized.y + inverse._12 * normalized.x + inverse._32;
-    end->z = inverse._23 * normalized.y + inverse._13 * normalized.x + inverse._33;
-    origin->x = inverse._41;
-    origin->y = inverse._42;
-    origin->z = inverse._43;
-    end->x = rayLength * end->x + origin->x;
-    end->y = rayLength * end->y + origin->y;
-    end->z = rayLength * end->z + origin->z;
-}
-
 // 0x00071f90
 const char* CObjectEdit::GetMaxSizeChar()
 {

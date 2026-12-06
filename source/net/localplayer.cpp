@@ -1088,7 +1088,7 @@ void CLocalPlayer::SendOnfootData()
     data.keys = keys;
     data.additionalKey = aim;
     data.position = matrix.position;
-    GameQuaternionFromMatrixComponents(&matrix, &data.rotation);
+    GameQuaternionFromMatrixComponents4DA0(&matrix, &data.rotation);
     GameQuaternionNormalize(&data.rotation);
     if (FloatOffset(data.rotation.w, m_state.onfoot.rotation.w) < 0.00001f &&
         FloatOffset(data.rotation.x, m_state.onfoot.rotation.x) < 0.00001f &&
@@ -1835,7 +1835,7 @@ void CLocalPlayer::SendIncarData()
     GameQuaternion rotation;
     vehicle->GetMatrix(&matrix);
     vehicle->GetSpeed(&speed);
-    GameQuaternionFromMatrixComponents(&matrix, &rotation);
+    GameQuaternionFromMatrixComponents4DA0(&matrix, &rotation);
     GameQuaternionNormalize(&rotation);
     data.rotation = rotation;
     if (FloatOffset(data.rotation.w, m_state.incar.rotation.w) < 0.00001f &&
