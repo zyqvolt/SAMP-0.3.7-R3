@@ -202,8 +202,9 @@ def project(path):
     if ln.get("EnableCOMDATFolding") == "1": args.append("/OPT:NOICF")
     if "ImportLibrary" in ln: args.append('/IMPLIB:"' + win(expand(ln["ImportLibrary"], name, intdir, outdir)) + '"')
     args.append('/MAP:"' + win(os.path.splitext(dll)[0] + ".map") + '"')
-    args += ['"' + win(o) + '"' for o in objs]
+    # Visual Studio .NET 2003 passes AdditionalDependencies before the project's own object files.
     args += ln.get("AdditionalDependencies", "").split()
+    args += ['"' + win(o) + '"' for o in objs]
     run("link", args, pdir)
     print(f"[{name}] -> {os.path.relpath(dll, REPO)}")
 
