@@ -26,7 +26,7 @@ public:
     // 0x0006bc80
     void End();
     // 0x0006bc90
-    void Draw(const CVector* position, const char* text, DWORD color, BOOL shadow, BOOL status);
+    void Draw(const CVector* position, const char* text, DWORD color, BOOL shadow, BYTE status);
 };
 #pragma pack(pop)
 // 0x000ea618

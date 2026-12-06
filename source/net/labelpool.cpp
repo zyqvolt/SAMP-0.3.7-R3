@@ -109,9 +109,9 @@ void CLabelPool::Draw()
         CVector position;
         if (entry->attachedPlayer != 0xffff)
         {
-            WORD player = entry->attachedPlayer;
-            if (player >= 1004 || !*(DWORD*)((BYTE*)players + 0x2a + player * 4))
+            if (entry->attachedPlayer >= 1004 || !*(DWORD*)((BYTE*)players + 0x2a + entry->attachedPlayer * 4))
                 continue;
+            WORD player = entry->attachedPlayer;
             if (!players->GetPlayer(player)->IsActive())
                 continue;
             CPed* ped = *(CPed**)((BYTE*)players->GetPlayer(player) + 0x1dd);
@@ -125,6 +125,7 @@ void CLabelPool::Draw()
             position.y = bone.y + entry->position.y;
             position.z = bone.z;
             position.z = ped->GetDistanceToCamera() * 0.05f + entry->position.z + position.z;
+            g_deviceLabel->Draw(&position, entry->text, entry->color, shadow, entry->behindWalls);
         }
         else if (entry->attachedVehicle != 0xffff)
         {
@@ -138,21 +139,22 @@ void CLabelPool::Draw()
                 continue;
             CMatrix matrix;
             object->GetMatrix(&matrix);
-            CVector offset = entry->position;
+            CVector offset;
+            offset.x = entry->position.x;
+            offset.y = entry->position.y;
+            offset.z = entry->position.z;
             CVector transformed;
             GameTransformPoint(&transformed, &matrix, &offset);
             position = transformed;
             g_deviceLabel->Draw(&position, entry->text, entry->color, shadow, entry->behindWalls);
-            continue;
         }
         else
         {
             if (!(local->GetDistanceToPoint(entry->position.x, entry->position.y, entry->position.z) <= entry->drawDistance))
                 continue;
             position = entry->position;
+            g_deviceLabel->Draw(&position, entry->text, entry->color, shadow, entry->behindWalls);
         }
-        // Per-label Draw remains unconditional even when Begin was skipped.
-        g_deviceLabel->Draw(&position, entry->text, entry->color, shadow, entry->behindWalls);
     }
     if (g_deviceLabel)
         g_deviceLabel->End();
