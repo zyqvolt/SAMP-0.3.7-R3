@@ -426,10 +426,14 @@ void ScrAttachObjectToPlayer(RPCParameters* parameters)
     if (!object)
         return;
     CPlayerPool* players = pools->players;
-    CPed* ped;
     const WORD localId = players->localId;
     if (player == localId)
-        ped = players->local->m_state.ped;
+    {
+        CPed* ped = players->local->m_state.ped;
+        DWORD pedHandle = ped->m_nHandle;
+        Scripting::ProcessCommand(&g_rpcAttachObjectToPlayerCommand, object->m_nHandle, pedHandle, (double)offsetX, (double)offsetY,
+                                  (double)offsetZ, (double)rotationX, (double)rotationY, (double)rotationZ);
+    }
     else
     {
         if (player > 1004)
@@ -437,10 +441,10 @@ void ScrAttachObjectToPlayer(RPCParameters* parameters)
         CPlayerInfo* info = players->players[player];
         if (!info || !info->remote)
             return;
-        ped = info->remote->m_state.ped;
+        DWORD pedHandle = info->remote->m_state.ped->m_nHandle;
+        Scripting::ProcessCommand(&g_rpcAttachObjectToPlayerCommand, object->m_nHandle, pedHandle, (double)offsetX, (double)offsetY,
+                                  (double)offsetZ, (double)rotationX, (double)rotationY, (double)rotationZ);
     }
-    Scripting::ProcessCommand(&g_rpcAttachObjectToPlayerCommand, *(DWORD*)((BYTE*)object + 0x44), *(DWORD*)((BYTE*)ped + 0x44), (double)offsetX, (double)offsetY,
-                              (double)offsetZ, (double)rotationX, (double)rotationY, (double)rotationZ);
 }
 
 // 0x00018f00
