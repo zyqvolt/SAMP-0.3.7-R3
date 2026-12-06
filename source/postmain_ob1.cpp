@@ -58,11 +58,11 @@ const char* CustomModelGetProxy()
     memset(g_customProxy, 0, 261);
     HKEY key;
     DWORD length = 260, type;
-    LONG status = RegOpenKeyExA(HKEY_CURRENT_USER, g_customRegistryKey, 0, 0x20019, &key);
+    LONG status = RegOpenKeyExA(HKEY_CURRENT_USER, "Software\\SAMP", 0, 0x20019, &key);
     if (!status)
     {
         // Native intentionally does not close the opened key.
-        return RegQueryValueExA(key, g_customProxyValue, (LPDWORD)status, &type, (BYTE*)g_customProxy, &length) == 0 ? g_customProxy : 0;
+        return RegQueryValueExA(key, "artwork_proxy", (LPDWORD)status, &type, (BYTE*)g_customProxy, &length) == 0 ? g_customProxy : 0;
     }
     return 0;
 }

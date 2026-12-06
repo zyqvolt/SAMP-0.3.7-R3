@@ -49,7 +49,6 @@ extern const float g_quaternionOppositeThreshold;
 
 // Shared original double1 storage from ped code.
 // 0x000e8898
-extern const double g_pedParachuteOne;
 // Native double scalar helper; saturation intentionally uses FSIN, not copysign.
 
 // No near-opposite fallback; input snapshot precedes output and normalization.

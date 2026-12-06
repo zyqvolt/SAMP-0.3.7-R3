@@ -14,11 +14,8 @@
 #include <string.h>
 
 // R5 address to verify
-const float g_objectSelectionMaxDistance = 150.0f;
 // 0x000ea664
-const char g_objectSelectionLabelFormat[36] = "[id: %d, type: %d]\nDistance: %.2fm\n";
 // 0x000e5e9c
-int g_objectSelectionRpc = 27;
 
 // 0x0006da00
 CObjectSelection::CObjectSelection()
@@ -51,14 +48,14 @@ void CObjectSelection::DrawLabels()
     CObject* object = (CObject*)pool->Get(objectId);
     if (!object)
         return;
-    if (!(object->GetDistanceToCamera() <= g_objectSelectionMaxDistance))
+    if (!(object->GetDistanceToCamera() <= 150.0f))
         return;
     CMatrix matrix;
     object->GetMatrix(&matrix);
     CVector position = matrix.position;
     ((CObjectEdit*)g_deviceObjectEdit)->RenderAxes(&matrix, 1.0f);
     char text[MAX_PATH];
-    sprintf(text, g_objectSelectionLabelFormat, (unsigned)objectId, object->GetModelIndex(), (double)object->GetDistanceToCamera());
+    sprintf(text, "[id: %d, type: %d]\nDistance: %.2fm\n", (unsigned)objectId, object->GetModelIndex(), (double)object->GetDistanceToCamera());
     g_deviceLabel->Begin();
     g_deviceLabel->Draw(&position, text, 0xffd47b75, TRUE, FALSE);
     g_deviceLabel->End();
@@ -119,7 +116,7 @@ void CObjectSelection::Draw()
     CEntity* object = pool->Get(id);
     if (!object)
         return;
-    if (object->GetDistanceToCamera() <= g_objectSelectionMaxDistance)
+    if (object->GetDistanceToCamera() <= 150.0f)
     {
         objectId = id;
         DrawLabels();
@@ -145,7 +142,7 @@ void CObjectSelection::SendNotification()
     stream.Write(matrix.position.x);
     stream.Write(matrix.position.y);
     stream.Write(matrix.position.z);
-    (*(RakClientInterface**)g_pNetGame)->RPC(&g_objectSelectionRpc, &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
+    (*(RakClientInterface**)g_pNetGame)->RPC((int*)"\x1b", &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
 }
 
 // 0x0006de40

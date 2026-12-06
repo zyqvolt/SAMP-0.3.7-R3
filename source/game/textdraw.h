@@ -131,9 +131,7 @@ STATIC_ASSERT(sizeof(CTextDraw) == 0x9d6);
 // 0x000b2b50
 void GameReleaseTextDrawTexture(int slot);
 // 0x000ed43c
-extern const char g_textDrawUnmatchedTilde[23];
 // 0x000ed414
-extern const char g_textDrawLongKeyString[40];
 // RenderWare rectangle field order.
 struct TextDrawRect
 {
@@ -146,9 +144,7 @@ extern DWORD g_textDrawTextureUsed[200];
 // 0x000e5814
 extern const float g_textDrawHalf;
 // 0x000ed454
-extern const float g_textDrawVirtualWidth;
 // 0x000ed458
-extern const float g_textDrawVirtualHeight;
 // 0x000b2b20
 int GameAllocateTextDrawTexture();
 // 0x000b2b50

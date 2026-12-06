@@ -20,7 +20,6 @@ void GameMarkStartupStage()
 }
 
 // R5 address to verify
-const char g_taskNoneName[5] = "None";
 // 0x001138ec
 DWORD g_debugSelectedVehicleModel = 400;
 // R5 address to verify
@@ -36,9 +35,7 @@ DWORD g_debugSelectionFlagA;
 // 0x0014ff58
 DWORD g_debugSelectionFlagB;
 // 0x000ec438
-const char g_debugVehicleSelectText[15] = "Vehicle Select";
 // 0x000ea170
-const char g_debugVehicleTypeFormat[8] = "TYPE_%d";
 // R5 address to verify
 BYTE g_nativeDebugFlag18DC20 = 0;
 // R5 address to verify
@@ -52,9 +49,7 @@ DWORD g_debugHeightmapFlagCopy = 0;
 // R5 address to verify
 FILE* g_debugHeightmapFile = 0;
 // 0x000ec414
-const char g_debugHeightmapFilename[] = "c:\\blocks\\SA2_bos.hmap";
 // 0x000eb798
-const double g_debugEulerNegativeOne = -1.0;
 // R5 address to verify
 DWORD g_debugHeightmapTileEnd = 900;
 // R5 address to verify
@@ -64,18 +59,12 @@ DWORD g_debugHeightmapTilePrepared = 0;
 // R5 address to verify
 DWORD g_debugHeightmapWaitFrames = 0;
 // 0x000ec3e0
-const char g_debugHeightmapBlockFormat[] = "HM Setup Block: %d Row/Col: %d,%d XY: %.2f,%.2f";
 // 0x000ec42c
-const char g_debugHeightmapFinishedText[] = "Finished HM";
 
 // 0x000ed484
-const char g_debugRasterMissingText[] = "No texture!";
 // 0x000ed4bc
-const char g_debugRasterFirstFilename[] = "Raster1.bmp";
 // 0x000ed490
-const char g_debugRasterSecondFilename[] = "Raster2.bmp";
 // 0x000ed49c
-const char g_debugRasterDimensionsFormat[] = "Width %u Height: %u Depth: %u";
 
 // Native returns this constant even for a null task; no task dereference.
 #pragma bss_seg(".pstate$g")
@@ -87,7 +76,7 @@ void* g_rwImageScratch;
 const char* GameGetTaskName(void* task)
 {
     (void)task;
-    return g_taskNoneName;
+    return "None";
 }
 
 // 0x000b40a0
@@ -177,7 +166,7 @@ void GameDrawDebugEntities()
         g_debugVehicleCamera->Set(-4.0f, -4.0f, 502.0f, 0.0f, 0.0f, 0.0f);
         g_debugVehicleCamera->PointAt(5.0f, 5.0f, 500.0f, 1);
         g_pGame->GetPlayerPed()->SetControllable(FALSE);
-        g_pGame->DisplayGameText(g_debugVehicleSelectText, 4000, 6);
+        g_pGame->DisplayGameText("Vehicle Select", 4000, 6);
         GameRebuildDebugVehicle();
         g_debugVehicleSelectionActive = 1;
     }
@@ -233,7 +222,7 @@ void GameDrawDebugEntities()
             ped->GetMatrix(&matrix);
             // Native still formats this unused temporary model label.
             char type[9] = {0};
-            sprintf(type, g_debugVehicleTypeFormat, g_debugSelectedVehicleModel);
+            sprintf(type, "TYPE_%d", g_debugSelectedVehicleModel);
             CVehicle* created = g_pGame->CreateVehicle(g_debugSelectedVehicleModel, matrix.position.x - 5.0f, matrix.position.y - 5.0f, matrix.position.z + 1.0f, 0, FALSE);
             if (created)
                 ped->PutIntoVehicle(created->m_nHandle, 0);
@@ -271,7 +260,7 @@ float GameDebugGroundHeight(const CVector* position)
 // R5 address to verify
 void GameDebugOpenHeightmap()
 {
-    g_debugHeightmapFile = fopen(g_debugHeightmapFilename, g_customDownloadWriteMode);
+    g_debugHeightmapFile = fopen("c:\\blocks\\SA2_bos.hmap", "wb");
     g_debugHeightmapFlagCopy = g_debugSelectionFlagA;
     g_debugHeightmapStage = 1;
 }
@@ -318,7 +307,7 @@ void GameDebugSelectHeightmapBlock(int index)
     g_debugHeightmapStartX = (float)rawX - 3000.0f;
     double displayY = 3000.0f - (float)rawY;
     g_debugHeightmapStartY = (float)displayY;
-    g_pChat->AddDebugMessage(g_debugHeightmapBlockFormat, index, row, column, (double)g_debugHeightmapStartX, displayY);
+    g_pChat->AddDebugMessage("HM Setup Block: %d Row/Col: %d,%d XY: %.2f,%.2f", index, row, column, (double)g_debugHeightmapStartX, displayY);
 }
 
 // R5 address to verify
@@ -326,7 +315,7 @@ void GameDebugMoveToHeightmapBlock()
 {
     GameDebugSelectHeightmapBlock((int)g_debugHeightmapFlagCopy);
     CPed* ped = g_pGame->GetPlayerPed();
-    ped->Teleport(g_debugHeightmapStartX + g_vehicleTrainSpeedMaximum, g_debugHeightmapStartY - g_vehicleTrainSpeedMaximum, 540.0f);
+    ped->Teleport(g_debugHeightmapStartX + 100.0f, g_debugHeightmapStartY - 100.0f, 540.0f);
 }
 
 // R5 address to verify
@@ -340,7 +329,7 @@ void GameDebugProcessHeightmap()
     if (g_debugHeightmapFinished)
     {
         // Native leaves stage, completion flag and the closed FILE pointer intact.
-        g_pChat->AddDebugMessage(g_debugHeightmapFinishedText);
+        g_pChat->AddDebugMessage("Finished HM");
         fclose(g_debugHeightmapFile);
         CPed* ped = g_pGame->GetPlayerPed();
         ped->SetCollisionProcessed(TRUE);
@@ -393,7 +382,7 @@ void GameDebugBindRasterResult()
     }
     // clang-format on
     if (!result)
-        g_pChat->AddDebugMessage(g_debugRasterMissingText);
+        g_pChat->AddDebugMessage("No texture!");
     // Native live result reloads: raw GTA globals, including publication of NULL.
     *(void**)0xb4e690 = result;
     *(void**)0xb4e68c = result;
@@ -463,8 +452,8 @@ void GameDebugDumpRasterImages()
     // clang-format on
     if (g_debugRasterSource)
     {
-        GameDebugWriteRasterImage(g_debugRasterSource, g_debugRasterFirstFilename);
-        g_pChat->AddDebugMessage(g_debugRasterDimensionsFormat, g_sceneRasterDepthAndWidth[1], g_rwImageHeight, g_sceneRasterDepthAndWidth[0]);
+        GameDebugWriteRasterImage(g_debugRasterSource, "Raster1.bmp");
+        g_pChat->AddDebugMessage("Width %u Height: %u Depth: %u", g_sceneRasterDepthAndWidth[1], g_rwImageHeight, g_sceneRasterDepthAndWidth[0]);
     }
     if (g_debugRasterAlternate)
     {
@@ -481,8 +470,8 @@ void GameDebugDumpRasterImages()
         // clang-format on
         if (g_debugRasterAlternate)
         {
-            GameDebugWriteRasterImage(g_debugRasterAlternate, g_debugRasterSecondFilename);
-            g_pChat->AddDebugMessage(g_debugRasterDimensionsFormat, g_sceneRasterDepthAndWidth[1], g_rwImageHeight, g_sceneRasterDepthAndWidth[0]);
+            GameDebugWriteRasterImage(g_debugRasterAlternate, "Raster2.bmp");
+            g_pChat->AddDebugMessage("Width %u Height: %u Depth: %u", g_sceneRasterDepthAndWidth[1], g_rwImageHeight, g_sceneRasterDepthAndWidth[0]);
         }
     }
 }

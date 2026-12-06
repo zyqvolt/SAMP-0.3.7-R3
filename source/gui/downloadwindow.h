@@ -80,24 +80,14 @@ STATIC_ASSERT(sizeof(CDownloadWindow) == 0x260);
 // 0x000ea354
 extern const char g_downloadWindowTitle[18];
 // 0x000ea3ec
-extern const char g_downloadModel[6];
 // 0x000ea3e4
-extern const char g_downloadTexture[8];
 // 0x000ea3dc
-extern const char g_downloadIdFormat[5];
 // 0x000ea3d8
-extern const char g_downloadZeroFormat[4];
 // 0x000ea3d0
-extern const char g_downloadPercentFormat[7];
 // 0x000ea3b8
-extern const char g_downloadDetailFormat[21];
 // 0x000ea3a0
-extern const char g_downloadErrorFormat[24];
 // 0x000ea390
-extern const char g_downloadCompleteFormat[15];
 // 0x000ea368
-extern const char g_downloadCaptionFormat[38];
 // 0x000e98e0
-extern const float g_downloadKilobytesPerByte;
 
 #endif // DOWNLOADWINDOW_H

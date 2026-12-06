@@ -10,9 +10,7 @@
 
 #include <string.h>
 // R5 address to verify
-const float g_chatBubbleLineDistanceScale = 0.0125f;
 // R5 address to verify
-const float g_chatBubbleDistanceBase = 0.065f;
 // 0x000e9c90
 const float g_chatBubbleHeightLift = 0.2f;
 
@@ -125,10 +123,10 @@ void CChatBubble::Draw()
         ped->GetBonePosition(8, &bone);
         position = bone;
         int adjustment = (int)(entry->rows - 1);
-        padding = g_pedDrunkShakeScale * adjustment;
+        padding = 0.02f * adjustment;
         // R5 stores this product before GetDistanceToCamera and reloads it after the call.
-        volatile float factor = adjustment * g_chatBubbleLineDistanceScale;
-        position.z = (ped->GetDistanceToCamera() * (factor + g_chatBubbleDistanceBase) + padding) + position.z + g_chatBubbleHeightLift;
+        volatile float factor = adjustment * 0.0125f;
+        position.z = (ped->GetDistanceToCamera() * (factor + 0.065f) + padding) + position.z + g_chatBubbleHeightLift;
         // Original per-entry draw is unconditional even if Begin was skipped.
         g_deviceLabel->Draw(&position, entry->text, entry->color, TRUE, FALSE);
     }

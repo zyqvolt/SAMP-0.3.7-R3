@@ -12,9 +12,7 @@
 #include <static_assert.h>
 
 // R5 address to verify
-int g_menuSelectedRpc = 132;
 // R5 address to verify
-int g_menuExitedRpc = 140;
 
 // R5 address to verify
 DWORD CMenuPool::GetActiveState(BYTE id)
@@ -140,13 +138,13 @@ void CMenuPool::Process()
             pendingClose = 1;
             RakNet::BitStream stream;
             stream.Write(row);
-            client->RPC(&g_menuSelectedRpc, &stream, HIGH_PRIORITY, RELIABLE, 0, false);
+            client->RPC((int*)"\x84", &stream, HIGH_PRIORITY, RELIABLE, 0, false);
         }
     }
     else if (keys->keys1[15] && !keys->keys2[15])
     {
         pendingClose = 1;
-        client->RPC(&g_menuExitedRpc, (RakNet::BitStream*)0, HIGH_PRIORITY, RELIABLE, 0, false);
+        client->RPC((int*)"\x8c", (RakNet::BitStream*)0, HIGH_PRIORITY, RELIABLE, 0, false);
     }
     else if (pendingClose)
     {

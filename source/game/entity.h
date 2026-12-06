@@ -206,7 +206,6 @@ extern const float g_entityRadiansToDegrees;
 // 0x000ea638
 extern const float g_entityEulerSign;
 // 0x000e928c
-extern const float g_entityBoundaryLift;
 // 0x000ec54c
 extern const float g_entityUnavailableDistance;
 #endif
@@ -262,7 +261,6 @@ extern const float g_chatBubbleHeightLift;
 // 0x000ec550
 extern const float g_objectDegreesToRadians;
 // 0x000ec554
-extern const char g_entityDetachExceptionLabel[5];
 // Original owner/name unknown; ECX unused, two cdecl stack arguments.
 // 0x0009fa70
 void __cdecl GameDetachBackendRwObject(void* entity, void* object);

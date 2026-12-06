@@ -517,9 +517,7 @@ extern float g_hookHudHeight;
 // R5 address to verify
 extern BYTE g_hookHudAspectFix;
 // 0x000ea700
-extern const float g_hookHudAspectThreshold;
 // R5 address to verify
-extern const float g_hookHudScaleNumerator;
 // R5 address to verify
 extern DWORD g_hookFogEnabled;
 // 0x0026ebe0
@@ -750,15 +748,13 @@ extern WORD g_hookFaultPlayerId;
 // R5 address to verify
 extern CRemotePlayer* g_hookFaultRemotePlayer;
 // R5 address to verify
-extern const BYTE g_hookPedRestoreA[6];
+extern BYTE g_hookPedRestoreA[6];
 // R5 address to verify
-extern const BYTE g_hookPedRestoreB[6];
+extern BYTE g_hookPedRestoreB[6];
 // R5 address to verify
 extern BYTE g_hookPedRemoteRestore[5];
 // 0x000ecad4
-extern const char g_hookPedExceptionLabel[10];
 // 0x000ecab4
-extern const char g_hookPedRemovedMessage[32];
 // 0x000a27c0
 void GameRunPedControlBackend();
 // inline

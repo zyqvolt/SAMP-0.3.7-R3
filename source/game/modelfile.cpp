@@ -11,19 +11,13 @@
 #include <stdlib.h>
 #include <string.h>
 // R5 address to verify
-const BYTE g_modelLzmaProperties[5] = {0x5d, 0, 0, 1, 0};
+BYTE g_modelLzmaProperties[5] = {0x5d, 0, 0, 1, 0};
 // 0x000e5c6c
-const char g_customTxdVerifyError[] = "[warning] Could not verify 0x%X.txd. Error(%d) Deleting..";
 // 0x000e5c30
-const char g_customTxdCountError[] = "[warning] Too many textures in 0x%X.txd. (%u) Deleting..";
 // 0x000e5ddc
-const char g_customDffVerifyError[] = "[warning] Could not validate 0x%X.dff. Error(%d) Deleting..";
 // 0x000e5d98
-const char g_customDffParseError[] = "[warning] Could not validate 0x%X.dff. Error(%d:0x%X) Deleting..";
 // R5 address to verify
-const float g_modelCollisionVertexScale = 128.0f;
 // R5 address to verify
-const float g_modelCollisionVertexInvScale = 0.0078125f;
 // 0x000e5814
 extern const float g_textDrawHalf;
 
@@ -257,7 +251,7 @@ DWORD CModelFileStream::WriteFileChunks(FILE* file)
 // 0x000ba6c0
 DWORD CModelFileStream::SaveFile(const char* filename)
 {
-    FILE* file = fopen(filename, g_customDownloadWriteMode);
+    FILE* file = fopen(filename, "wb");
     if (!file)
         return 0;
     WriteFileChunks(file);
@@ -329,7 +323,7 @@ DWORD CModelFileStream::LoadFile(const char* filename)
         free(data);
         data = 0;
     }
-    FILE* file = fopen(filename, g_customDownloadReadMode);
+    FILE* file = fopen(filename, "rb");
     if (!file)
         return 0;
     owned = 1;
@@ -1910,9 +1904,9 @@ DWORD CModelCollisionFile::BuildGeometry(const CModelGeometry* geometry)
         *(DWORD*)(nativeState + 0x94) = geometry->vertexCount;
         for (DWORD i = 0; i != (DWORD)geometry->vertexCount; ++i)
         {
-            (*(ModelCollisionVertex**)(nativeState + 0x90))[i].values[0] = (SHORT)(((const float*)geometry->vertices)[i * 3 + 0] * g_modelCollisionVertexScale);
-            (*(ModelCollisionVertex**)(nativeState + 0x90))[i].values[1] = (SHORT)(((const float*)geometry->vertices)[i * 3 + 1] * g_modelCollisionVertexScale);
-            (*(ModelCollisionVertex**)(nativeState + 0x90))[i].values[2] = (SHORT)(((const float*)geometry->vertices)[i * 3 + 2] * g_modelCollisionVertexScale);
+            (*(ModelCollisionVertex**)(nativeState + 0x90))[i].values[0] = (SHORT)(((const float*)geometry->vertices)[i * 3 + 0] * 128.0f);
+            (*(ModelCollisionVertex**)(nativeState + 0x90))[i].values[1] = (SHORT)(((const float*)geometry->vertices)[i * 3 + 1] * 128.0f);
+            (*(ModelCollisionVertex**)(nativeState + 0x90))[i].values[2] = (SHORT)(((const float*)geometry->vertices)[i * 3 + 2] * 128.0f);
         }
         return 1;
     }
@@ -1923,9 +1917,9 @@ DWORD CModelCollisionFile::BuildGeometry(const CModelGeometry* geometry)
 bool CModelCollisionFile::ContainsVertex(const ModelCollisionVertex* vertex, const ModelCollisionBounds* bounds)
 {
     float point[3];
-    point[0] = vertex->values[0] * g_modelCollisionVertexInvScale;
-    point[1] = vertex->values[1] * g_modelCollisionVertexInvScale;
-    point[2] = vertex->values[2] * g_modelCollisionVertexInvScale;
+    point[0] = vertex->values[0] * 0.0078125f;
+    point[1] = vertex->values[1] * 0.0078125f;
+    point[2] = vertex->values[2] * 0.0078125f;
     if (point[0] >= bounds->minimum[0] && point[0] <= bounds->maximum[0] && point[1] >= bounds->minimum[1] && point[1] <= bounds->maximum[1] && point[2] >= bounds->minimum[2] &&
         point[2] <= bounds->maximum[2])
         return true;

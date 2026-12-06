@@ -268,49 +268,30 @@ STATIC_ASSERT(sizeof(CNetGame) == 0x3e2);
 // 0x00118a18
 extern DWORD g_netPlayersInfoTick;
 // 0x000e5b28
-extern int g_netPlayersInfoRpc;
 // 0x000e5958
 extern const Scripting::OpcodeInfo g_netRemoveMapIconCommand;
 // 0x000e599c
-extern const char g_netConnectingMessage[];
 // 0x000e59f4
-extern const char g_netEncryptionFailedMessage[];
 // 0x000e5a18
-extern const char g_netConnectionBannedMessage[];
 // 0x000e5a3c
-extern const char g_netConnectionAcceptedMessage[];
 // 0x000e5a60
-extern const char g_netServerFullMessage[];
 // 0x000e5ab8
-extern const char g_netNoResponseMessage[];
 // 0x000e596c
-extern const char g_netStartedMessage[];
 // 0x000e5bb8
-extern const char g_netDefaultHostName[];
 // 0x000e5afc
-extern const char g_netNoNameTagStatusOption[];
 // 0x000e5a80
-extern const char g_netDisconnectedMessage[];
 // 0x000e5b3c
-extern const char g_netRestartingMessage[];
 // R5 address to verify
 extern DWORD g_netVehicleProcessCounter;
 // 0x00118a10
 extern DWORD g_netPickupProcessCounter;
 // R5 address to verify
-extern const char g_netVehicleException[];
 // 0x000e59bc
-extern const char g_netPickupException[];
 // 0x000e59b4
-extern const char g_netMenuException[];
 // 0x000e59c9
-extern const char g_netEmptyShoppingSubsection[];
 // 0x000e5aa0
-extern const char g_netInvalidPasswordMessage[];
 // 0x000e5b30
-extern const double g_netQuaternionReciprocal;
 // 0x000e5b38
-extern const float g_netCompressedVectorScale;
 // 0x000576a0
 int __cdecl NetHexDigit(int value);
 // 0x000576b0
@@ -320,13 +301,9 @@ void __cdecl NetGenerateAuthKey(char* output, const char* challenge);
 // 0x0005ffa0
 void __cdecl NetGenerateGpci(char* output, const char* seed, DWORD factor);
 // 0x000e5b58
-extern const char g_netConnectionLostMessage[];
 // 0x000e5b98
-extern const char g_netJoiningMessage[];
 // R5 address to verify
-extern const char g_netClientVersion[];
 // R5 address to verify
-extern int g_netJoinRpc;
 
 // Native entries ignore ECX and pop one pointer argument.
 // R5 address to verify

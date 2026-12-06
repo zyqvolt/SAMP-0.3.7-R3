@@ -45,7 +45,6 @@ DWORD g_gamePhysicalMegabytes;
 // R5 address to verify
 DWORD g_gameStreamingBytes;
 // R5 address to verify
-const char g_gameStartupTitle[6] = "title";
 // R5 address to verify
 char g_gameFrameNodeError[256];
 // 0x0015181c
@@ -65,7 +64,6 @@ const Scripting::OpcodeInfo g_gameLoadModelsCommand = {0x38b, ""};
 // 0x000ec5a8
 const Scripting::OpcodeInfo g_gameModelAvailableCommand = {0x248, "i"};
 // 0x000ec520
-const char g_gameModelTimeoutWarning[41] = "Warning: Model %u wouldn't load in time!";
 // R5 address to verify
 const Scripting::OpcodeInfo g_gameSetWorldTime = {0xc0, "ii"};
 // R5 address to verify
@@ -187,17 +185,11 @@ const Scripting::OpcodeInfo g_gameCreatePickupCommand = {0x213, {0x69, 0x69, 0x6
 // 0x000ec6ac
 const Scripting::OpcodeInfo g_gameReleaseModelCommand = {0x249, {0x69, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0}};
 // 0x000ec9ec
-const char g_gameParachuteLibrary[10] = {0x50, 0x41, 0x52, 0x41, 0x43, 0x48, 0x55, 0x54, 0x45, 0x0};
 // 0x000e6194
-const char g_gameVendingLibrary[8] = {0x56, 0x45, 0x4e, 0x44, 0x49, 0x4e, 0x47, 0x0};
 // 0x000ec9cc
-const char g_gameFightBLibrary[8] = {0x46, 0x49, 0x47, 0x48, 0x54, 0x5f, 0x42, 0x0};
 // 0x000ec9c4
-const char g_gameFightCLibrary[8] = {0x46, 0x49, 0x47, 0x48, 0x54, 0x5f, 0x43, 0x0};
 // 0x000ec9bc
-const char g_gameFightDLibrary[8] = {0x46, 0x49, 0x47, 0x48, 0x54, 0x5f, 0x44, 0x0};
 // 0x000ec9b4
-const char g_gameFightELibrary[8] = {0x46, 0x49, 0x47, 0x48, 0x54, 0x5f, 0x45, 0x0};
 // R5 address to verify
 BYTE g_frameKeyCycle;
 // R5 address to verify
@@ -211,7 +203,6 @@ DWORD g_frameSleepTick;
 // R5 address to verify
 float g_frameScale;
 // 0x000e6148
-const float g_frameScaleMultiplier = 3.0f;
 // 0x000ea63c
 const float g_frameScaleNumerator = 50.0f;
 // R5 address to verify
@@ -221,95 +212,51 @@ BYTE g_gameLineSphereResult;
 // R5 address to verify
 const Scripting::OpcodeInfo g_gameReleaseAnimationCommand = {0x4ef, "s"};
 // R5 address to verify
-const float g_gameFarClipBase = 1250.0f;
 // R5 address to verify
-const float g_gameFarClipMinimum = 700.0f;
 // R5 address to verify
 float g_gameFarClipDistance = 1400.0f;
 // 0x000ec9a4
-const char g_gameWeaponName01[15] = "Brass Knuckles";
 // 0x000ec998
-const char g_gameWeaponName02[10] = "Golf Club";
 // 0x000ec98c
-const char g_gameWeaponName03[11] = "Nite Stick";
 // 0x000ec984
-const char g_gameWeaponName04[6] = "Knife";
 // 0x000ec974
-const char g_gameWeaponName05[13] = "Baseball Bat";
 // 0x000ec96c
-const char g_gameWeaponName06[7] = "Shovel";
 // 0x000ec960
-const char g_gameWeaponName07[9] = "Pool Cue";
 // 0x000ec958
-const char g_gameWeaponName08[7] = "Katana";
 // 0x000ec94c
-const char g_gameWeaponName09[9] = "Chainsaw";
 // 0x000ec944
-const char g_gameWeaponName10[6] = "Dildo";
 // 0x000ec938
-const char g_gameWeaponName12[9] = "Vibrator";
 // 0x000ec930
-const char g_gameWeaponName14[8] = "Flowers";
 // 0x000ec928
-const char g_gameWeaponName15[5] = "Cane";
 // 0x000ec920
-const char g_gameWeaponName16[8] = "Grenade";
 // 0x000ec918
-const char g_gameWeaponName17[8] = "Teargas";
 // 0x000ec910
-const char g_gameWeaponName18[8] = "Molotov";
 // 0x000ec908
-const char g_gameWeaponName22[8] = "Colt 45";
 // 0x000ec8f8
-const char g_gameWeaponName23[16] = "Silenced Pistol";
 // 0x000ec8e8
-const char g_gameWeaponName24[13] = "Desert Eagle";
 // 0x000ec8e0
-const char g_gameWeaponName25[8] = "Shotgun";
 // 0x000ec8cc
-const char g_gameWeaponName26[17] = "Sawn-off Shotgun";
 // 0x000ec8bc
-const char g_gameWeaponName27[15] = "Combat Shotgun";
 // 0x000ec8b8
-const char g_gameWeaponName28[4] = "UZI";
 // 0x000ec8b4
-const char g_gameWeaponName29[4] = "MP5";
 // 0x000ec8ac
-const char g_gameWeaponName30[5] = "AK47";
 // 0x000ec8a8
-const char g_gameWeaponName31[3] = "M4";
 // 0x000ec8a0
-const char g_gameWeaponName32[5] = "TEC9";
 // 0x000ec898
-const char g_gameWeaponName33[6] = "Rifle";
 // 0x000ec888
-const char g_gameWeaponName34[13] = "Sniper Rifle";
 // 0x000ec878
-const char g_gameWeaponName35[16] = "Rocket Launcher";
 // 0x000ec86c
-const char g_gameWeaponName36[12] = "Heat Seaker";
 // 0x000ec85c
-const char g_gameWeaponName37[13] = "Flamethrower";
 // 0x000ec854
-const char g_gameWeaponName38[8] = "Minigun";
 // 0x000ec840
-const char g_gameWeaponName39[19] = "Satchel Explosives";
 // 0x000ec838
-const char g_gameWeaponName40[5] = "Bomb";
 // 0x000ec82c
-const char g_gameWeaponName41[10] = "Spray Can";
 // 0x000ec818
-const char g_gameWeaponName42[18] = "Fire Extinguisher";
 // 0x000ec810
-const char g_gameWeaponName43[7] = "Camera";
 // 0x000ec804
-const char g_gameWeaponName46[10] = "Parachute";
 // 0x000ec7fc
-const char g_gameWeaponName49[8] = "Vehicle";
 // 0x000ec7f4
-const char g_gameWeaponName53[8] = "Drowned";
 // 0x000ec7ec
-const char g_gameWeaponName54[6] = "Splat";
 // R5 address to verify
 char g_gameEightByteName[9] = "SAMP03";
 // R5 address to verify
@@ -1001,24 +948,24 @@ void CGame::SetRequiredVehicleModels(BYTE* priorities)
 // 0x000a18a0
 void CGame::LoadAnimationsAndModels()
 {
-    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, g_gameParachuteLibrary))
-        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, g_gameParachuteLibrary);
-    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, g_pedDrinkLibrary))
-        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, g_pedDrinkLibrary);
-    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, g_pedSmokeLibrary))
-        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, g_pedSmokeLibrary);
-    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, g_pedUrinationLibrary))
-        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, g_pedUrinationLibrary);
-    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, g_gameVendingLibrary))
-        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, g_gameVendingLibrary);
-    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, g_gameFightBLibrary))
-        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, g_gameFightBLibrary);
-    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, g_gameFightCLibrary))
-        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, g_gameFightCLibrary);
-    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, g_gameFightDLibrary))
-        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, g_gameFightDLibrary);
-    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, g_gameFightELibrary))
-        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, g_gameFightELibrary);
+    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, "PARACHUTE"))
+        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, "PARACHUTE");
+    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, "BAR"))
+        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, "BAR");
+    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, "GANGS"))
+        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, "GANGS");
+    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, "PAULNMAC"))
+        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, "PAULNMAC");
+    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, "VENDING"))
+        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, "VENDING");
+    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, "FIGHT_B"))
+        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, "FIGHT_B");
+    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, "FIGHT_C"))
+        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, "FIGHT_C");
+    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, "FIGHT_D"))
+        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, "FIGHT_D");
+    if (!Scripting::ProcessCommand(&g_gameIsAnimationLoadedCommand, "FIGHT_E"))
+        Scripting::ProcessCommand(&g_gameRequestAnimationCommand, "FIGHT_E");
     if (!Scripting::ProcessCommand(&g_gameModelAvailableCommand, 3131))
         Scripting::ProcessCommand(&g_gameRequestModelCommand, 3131);
     if (!Scripting::ProcessCommand(&g_gameModelAvailableCommand, 1485))
@@ -1775,7 +1722,7 @@ inline void CGame::SetTimeScale(float scale)
 {
     *(float*)0xb7cb5c = scale;
     *(float*)0xb7cb58 = scale;
-    g_gamePatchValue1546f0 = scale * g_frameScaleMultiplier;
+    g_gamePatchValue1546f0 = scale * 3.0f;
 }
 
 void CGame::ProcessFrameLimiter()
@@ -1795,7 +1742,7 @@ void CGame::ProcessFrameLimiter()
     if ((LONG)(now - g_frameSampleTick) > 250)
     {
         LONG frames = (LONG)(g_frameSampleCount * 4u - 4u);
-        SetTimeScale(g_frameScale = frames > 16 ? g_frameScaleNumerator / frames : g_frameScaleMultiplier);
+        SetTimeScale(g_frameScale = frames > 16 ? g_frameScaleNumerator / frames : 3.0f);
         g_frameSampleTick = RakNet::GetTime();
         g_frameSampleCount = 0;
     }
@@ -1988,15 +1935,15 @@ void CGame::UpdateFarClippingPlane()
         Scripting::ProcessCommand(&g_gameCurrentInteriorCommand, &interior);
         if ((BYTE)interior == 0)
         {
-            g_gameFarClipDistance = g_gameFarClipBase - ped->matrix->position.z * 2.0f;
-            if (g_gameFarClipDistance < g_gameFarClipMinimum)
-                g_gameFarClipDistance = g_gameFarClipMinimum;
+            g_gameFarClipDistance = 1250.0f - ped->matrix->position.z * 2.0f;
+            if (g_gameFarClipDistance < 700.0f)
+                g_gameFarClipDistance = 700.0f;
         }
         else
             g_gameFarClipDistance = 400.0f;
     }
     else
-        g_gameFarClipDistance = g_gameFarClipBase;
+        g_gameFarClipDistance = 1250.0f;
 }
 
 // 0x000a0fa0
@@ -2005,39 +1952,39 @@ const char* CGame::GetWeaponName(int weapon)
     switch (weapon)
     {
         case 1:
-            return g_gameWeaponName01;
+            return "Brass Knuckles";
         case 2:
-            return g_gameWeaponName02;
+            return "Golf Club";
         case 3:
-            return g_gameWeaponName03;
+            return "Nite Stick";
         case 4:
-            return g_gameWeaponName04;
+            return "Knife";
         case 5:
-            return g_gameWeaponName05;
+            return "Baseball Bat";
         case 6:
-            return g_gameWeaponName06;
+            return "Shovel";
         case 7:
-            return g_gameWeaponName07;
+            return "Pool Cue";
         case 8:
-            return g_gameWeaponName08;
+            return "Katana";
         case 9:
-            return g_gameWeaponName09;
+            return "Chainsaw";
         case 10:
         case 11:
-            return g_gameWeaponName10;
+            return "Dildo";
         case 12:
         case 13:
-            return g_gameWeaponName12;
+            return "Vibrator";
         case 14:
-            return g_gameWeaponName14;
+            return "Flowers";
         case 15:
-            return g_gameWeaponName15;
+            return "Cane";
         case 16:
-            return g_gameWeaponName16;
+            return "Grenade";
         case 17:
-            return g_gameWeaponName17;
+            return "Teargas";
         case 18:
-            return g_gameWeaponName18;
+            return "Molotov";
         case 19:
         case 20:
         case 21:
@@ -2048,61 +1995,61 @@ const char* CGame::GetWeaponName(int weapon)
         case 50:
         case 51:
         case 52:
-            return g_pedEmptyDanceAnimation;
+            return "";
         case 22:
-            return g_gameWeaponName22;
+            return "Colt 45";
         case 23:
-            return g_gameWeaponName23;
+            return "Silenced Pistol";
         case 24:
-            return g_gameWeaponName24;
+            return "Desert Eagle";
         case 25:
-            return g_gameWeaponName25;
+            return "Shotgun";
         case 26:
-            return g_gameWeaponName26;
+            return "Sawn-off Shotgun";
         case 27:
-            return g_gameWeaponName27;
+            return "Combat Shotgun";
         case 28:
-            return g_gameWeaponName28;
+            return "UZI";
         case 29:
-            return g_gameWeaponName29;
+            return "MP5";
         case 30:
-            return g_gameWeaponName30;
+            return "AK47";
         case 31:
-            return g_gameWeaponName31;
+            return "M4";
         case 32:
-            return g_gameWeaponName32;
+            return "TEC9";
         case 33:
-            return g_gameWeaponName33;
+            return "Rifle";
         case 34:
-            return g_gameWeaponName34;
+            return "Sniper Rifle";
         case 35:
-            return g_gameWeaponName35;
+            return "Rocket Launcher";
         case 36:
-            return g_gameWeaponName36;
+            return "Heat Seaker";
         case 37:
-            return g_gameWeaponName37;
+            return "Flamethrower";
         case 38:
-            return g_gameWeaponName38;
+            return "Minigun";
         case 39:
-            return g_gameWeaponName39;
+            return "Satchel Explosives";
         case 40:
-            return g_gameWeaponName40;
+            return "Bomb";
         case 41:
-            return g_gameWeaponName41;
+            return "Spray Can";
         case 42:
-            return g_gameWeaponName42;
+            return "Fire Extinguisher";
         case 43:
-            return g_gameWeaponName43;
+            return "Camera";
         case 46:
-            return g_gameWeaponName46;
+            return "Parachute";
         case 49:
-            return g_gameWeaponName49;
+            return "Vehicle";
         case 53:
-            return g_gameWeaponName53;
+            return "Drowned";
         case 54:
-            return g_gameWeaponName54;
+            return "Splat";
         default:
-            return g_pedEmptyDanceAnimation;
+            return "";
     }
 }
 

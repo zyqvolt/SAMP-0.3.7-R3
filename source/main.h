@@ -57,11 +57,8 @@ void ClientCaptureScreenshot();
 // 0x000740e0
 int ClientSaveRenderTarget(IDirect3DDevice9* device, const char* filename);
 // 0x000e98f0
-extern const char g_screenshotFilenamePattern[];
 // 0x000ea7b4
-extern const char g_screenshotTakenMessage[];
 // 0x000ea798
-extern const char g_screenshotFailureMessage[];
 // R5 address to verify
 extern WNDPROC g_clientPreviousWindowProcedure;
 // 0x00061ec0

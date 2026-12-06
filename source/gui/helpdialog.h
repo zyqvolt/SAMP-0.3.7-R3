@@ -13,10 +13,8 @@ public:
     void Show();
 };
 // 0x000ea460
-extern const char g_helpDialogTitle[12];
 // 0x000ea470
 extern const char g_helpDialogText[420];
 // 0x000ea614
-extern const char g_helpDialogButton[3];
 
 #endif // HELPDIALOG_H

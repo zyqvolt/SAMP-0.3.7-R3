@@ -78,7 +78,6 @@ BYTE g_renderShowVehicleInfo;
 // R5 address to verify
 GroundHeightFunction g_renderGroundHeight = (GroundHeightFunction)0x569660; // GTA SA virtual address.
 // 0x000e9b9c
-int g_renderMapClickRpc = 119;
 
 // 0x000740e0
 int ClientSaveRenderTarget(IDirect3DDevice9* device, const char* filename)
@@ -1030,7 +1029,7 @@ void ClientDrawLabels()
             counter++;
             continue;
         }
-        sprintf(g_nametagName, g_nametagNameFormat, players->GetName((WORD)counter), counter);
+        sprintf(g_nametagName, "%s (%d)", players->GetName((WORD)counter), counter);
         if (*(DWORD*)(remoteState + 0x10c))
         {
             counter++;
@@ -1063,10 +1062,10 @@ void ClientCaptureScreenshot()
         rect.top += origin.y;
         rect.bottom += origin.y;
         D3DXSaveSurfaceToFileA(path.c_str(), D3DXIFF_PNG, surface, 0, &rect);
-        g_pChat->AddInfoMessage(g_screenshotTakenMessage, index);
+        g_pChat->AddInfoMessage("Screenshot Taken - sa-mp-%03i.png", index);
     }
     else
-        g_pChat->AddDebugMessage(g_screenshotFailureMessage);
+        g_pChat->AddDebugMessage("Unable to save screenshot.");
     // Original does not release surface and does not check create/save HRESULTs.
 }
 
@@ -1208,7 +1207,7 @@ HRESULT __stdcall IDirect3DDevice9Hook::Present(CONST RECT* source, CONST RECT* 
                 stream.Write(y);
                 float z = g_renderGroundHeight(x, y) + 2.0f;
                 stream.Write(z);
-                (*(RakClientInterface**)g_pNetGame)->RPC(&g_renderMapClickRpc, &stream, HIGH_PRIORITY, RELIABLE, 0, false);
+                (*(RakClientInterface**)g_pNetGame)->RPC((int*)"w", &stream, HIGH_PRIORITY, RELIABLE, 0, false);
             }
     }
 present:

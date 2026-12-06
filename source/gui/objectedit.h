@@ -86,38 +86,21 @@ STATIC_ASSERT(offsetof(CObjectEdit, objectRotation) == 0x92);
 // 0x00073f40
 void __cdecl ObjectEditBuildCursorRay(float rayLength, CVector* origin, CVector* end);
 // 0x000e871c
-extern const float g_cursorRayUnsignedBias;
 // 0x000e6304
-extern const char g_objectEditGlyphMax[4];
 // 0x000ea318
-extern const char g_objectEditGlyphXPosition[4];
 // 0x000ea314
-extern const char g_objectEditGlyphXRotation[4];
 // 0x000e6310
-extern const char g_objectEditGlyphXScale[4];
 // 0x000e6280
-extern const char g_objectEditGlyphYPosition[4];
 // 0x000e5810
-extern const char g_objectEditGlyphYRotation[4];
 // 0x000e6284
-extern const char g_objectEditGlyphYScale[4];
 // 0x000e635c
-extern const char g_objectEditGlyphZPosition[4];
 // 0x000e58e0
-extern const char g_objectEditGlyphZRotation[4];
 // R5 address to verify
-extern const char g_objectEditGlyphZScale[4];
 // R5 address to verify
-extern const char g_objectEditGlyphDefault[4];
 // 0x000ea31c
-extern const char g_objectEditGlyphScale[4];
 // R5 address to verify
-extern const char g_objectEditGlyphSave[4];
 // R5 address to verify
-extern const float g_objectEditDistanceScale;
 // 0x000e5ea0
-extern int g_objectEditRpc;
 // 0x000e5ea4
-extern int g_objectEditAttachedRpc;
 
 #endif // OBJECTEDIT_H

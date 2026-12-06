@@ -36,18 +36,11 @@ STATIC_ASSERT(sizeof(CModelPreview) == 28);
 // R5 address to verify
 extern CModelPreview* g_modelPreview;
 // 0x000ea62c
-extern const float g_previewPedDistanceScale;
 // 0x000ea630
-extern const float g_previewBoatDistance;
 // 0x000ea634
-extern const float g_previewBoatRadiusScale;
 // 0x000ea638
-extern const float g_previewVehicleDistance;
 // 0x000ea63c
-extern const float g_previewHeight;
 // 0x000ea640
-extern const float g_previewObjectDistance;
 // 0x000ea644
-extern const float g_previewObjectRadiusScale;
 
 #endif // MODEL_PREVIEW_H

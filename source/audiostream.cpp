@@ -28,17 +28,12 @@ char g_audioStreamTitle[257];
 // 0x0012e398
 char g_audioStreamStation[257];
 // 0x000e9bb8
-const char g_audioStreamInfoFormat[8] = "%s - %s";
 // 0x001027d2
 BYTE g_audioStreamStopRequested;
 // 0x000e9bd0
-const char g_audioStreamIcyTitleMarker[14] = "StreamTitle='";
 // 0x000e9bc8
-const char g_audioStreamArtistMarker[8] = "artist=";
 // 0x000e9bc0
-const char g_audioStreamTitleMarker[7] = "title=";
 // 0x000e6548
-const char g_audioStreamStringFormat[3] = "%s";
 // R5 address to verify
 char g_audioStreamStationUrl[257];
 
@@ -49,23 +44,15 @@ BYTE g_audioStreamSpatial;
 // 0x001027d4
 float g_audioStreamRadius = 50.0f;
 // 0x000e9bb4
-const float g_audioStreamVolumeScale = 7000.0f;
 // R5 address to verify
-const float g_audioStreamSpatialVolumeScale = 8000.0f;
 // 0x000e9bf0
-const char g_audioStreamStationMarker[10] = "icy-name:";
 // 0x000e9be4
-const char g_audioStreamStationUrlMarker[9] = "icy-url:";
 // 0x000e9c10
-const char g_audioStreamMessageOffKey[12] = "audiomsgoff";
 // 0x000e9bfc
-const char g_audioStreamMessageFormat[17] = "Audio stream: %s";
 // 0x000e9c60
 const char g_audioStreamOffsetFormat[45] = "BASS_ChannelSet3DAttributes offset: %f %f %f";
 // 0x000e9c3c
-const char g_audioStreamAttributesError[34] = "BASS_ChannelSet3DAttributes Error";
 // 0x000e9c1c
-const char g_audioStreamPositionError[32] = "BASS_ChannelSet3DPosition Error";
 
 // R5 address to verify
 char g_audioStreamUrl[257];
@@ -112,7 +99,7 @@ void CAudioStream::DrawInfo()
     memset(text, 0, sizeof(text));
     if (!strlen(g_audioStreamTitle) || !strlen(g_audioStreamStation))
         return;
-    _snprintf(text, 256, g_audioStreamInfoFormat, g_audioStreamTitle, g_audioStreamStation);
+    _snprintf(text, 256, "%s - %s", g_audioStreamTitle, g_audioStreamStation);
     // GTA SA virtual addresses: screen height0x00c17048, width0x00c17044.
     DWORD height = *(DWORD*)0xc17048, width = (DWORD)(*(int*)0x00c17044);
     RECT rect;
@@ -165,14 +152,14 @@ void CAudioStream::ReadMetadata()
     const char* tags = BASS_ChannelGetTags(g_audioStreamHandle, 5);
     if (tags)
     {
-        const char* title = strstr(tags, g_audioStreamIcyTitleMarker);
+        const char* title = strstr(tags, "StreamTitle='");
         if (title)
         {
             char* copy = strdup(title + 13);
             // Original assumes allocation and a trailing quote/semicolon are present.
             char* separator = strchr(copy, ';');
             separator[-1] = 0;
-            _snprintf(g_audioStreamTitle, 256, g_audioStreamStringFormat, copy);
+            _snprintf(g_audioStreamTitle, 256, "%s", copy);
             free(copy);
         }
         return;
@@ -187,18 +174,18 @@ void CAudioStream::ReadMetadata()
     {
         do
         {
-            if (!_strnicmp(tag, g_audioStreamArtistMarker, 7))
+            if (!_strnicmp(tag, "artist=", 7))
                 artist = tag + 7;
-            if (!_strnicmp(tag, g_audioStreamTitleMarker, 6))
+            if (!_strnicmp(tag, "title=", 6))
                 title = tag + 6;
             tag += strlen(tag) + 1;
         }
         while (*tag);
     }
     if (artist)
-        _snprintf(g_audioStreamTitle, 256, g_audioStreamInfoFormat, artist, title);
+        _snprintf(g_audioStreamTitle, 256, "%s - %s", artist, title);
     else if (title)
-        _snprintf(g_audioStreamTitle, 256, g_audioStreamStringFormat, title);
+        _snprintf(g_audioStreamTitle, 256, "%s", title);
 }
 
 // 0x000666f0
@@ -230,8 +217,8 @@ BOOL CAudioStream::Play(const char* url, float x, float y, float z, float radius
     memcpy(&g_audioStreamPosition.z, &z, 4);
     memcpy(&g_audioStreamRadius, &radius, 4);
     g_audioStreamSpatial = spatial;
-    if (!g_pConfig->GetIntValue(g_audioStreamMessageOffKey))
-        g_pChat->AddInfoMessage(g_audioStreamMessageFormat, g_audioStreamUrl);
+    if (!g_pConfig->GetIntValue("audiomsgoff"))
+        g_pChat->AddInfoMessage("Audio stream: %s", g_audioStreamUrl);
     g_audioStreamStopRequested = 0;
     _beginthread(Worker, 0, 0);
     return TRUE;
@@ -256,10 +243,10 @@ void __cdecl CAudioStream::Worker(void*)
     if (tags)
         while (*tags)
         {
-            if (!_strnicmp(tags, g_audioStreamStationMarker, 9))
-                _snprintf(g_audioStreamStation, 256, g_audioStreamStringFormat, tags + 9);
-            if (!_strnicmp(tags, g_audioStreamStationUrlMarker, 8))
-                _snprintf(g_audioStreamStationUrl, 256, g_audioStreamStringFormat, tags + 8);
+            if (!_strnicmp(tags, "icy-name:", 9))
+                _snprintf(g_audioStreamStation, 256, "%s", tags + 9);
+            if (!_strnicmp(tags, "icy-url:", 8))
+                _snprintf(g_audioStreamStationUrl, 256, "%s", tags + 8);
             tags += strlen(tags) + 1;
         }
     ReadMetadata();
@@ -275,7 +262,7 @@ void __cdecl CAudioStream::Worker(void*)
             {
                 if (g_audioStreamSpatial)
                 {
-                    int baseVolume = (int)(g_pGame->m_pAudio->GetRadioVolume() * g_audioStreamSpatialVolumeScale);
+                    int baseVolume = (int)(g_pGame->m_pAudio->GetRadioVolume() * 8000.0f);
                     int volume = 0;
                     CPed* ped = g_pGame->GetPlayerPed();
                     if (ped)
@@ -288,7 +275,7 @@ void __cdecl CAudioStream::Worker(void*)
                 }
                 else
                 {
-                    BASS_SetConfig(5, (DWORD)(int)(g_pGame->m_pAudio->GetRadioVolume() * g_audioStreamVolumeScale));
+                    BASS_SetConfig(5, (DWORD)(int)(g_pGame->m_pAudio->GetRadioVolume() * 7000.0f));
                 }
             }
             else
@@ -355,9 +342,9 @@ void CAudioStream::Update3D()
             offset.z = listener.z - transformed.z;
             chat->AddDebugMessage(g_audioStreamOffsetFormat, offset.x, offset.y, offset.z);
             if (!BASS_ChannelSet3DAttributes(g_audioStreamHandle, 1, 10.0f, 100.0f, 360, 360, 1.0f))
-                g_pChat->AddDebugMessage(g_audioStreamAttributesError);
+                g_pChat->AddDebugMessage("BASS_ChannelSet3DAttributes Error");
             if (!BASS_ChannelSet3DPosition(g_audioStreamHandle, (const BASS_3DVECTOR*)&offset, 0, 0))
-                g_pChat->AddDebugMessage(g_audioStreamPositionError);
+                g_pChat->AddDebugMessage("BASS_ChannelSet3DPosition Error");
         }
     }
     BASS_Apply3D();

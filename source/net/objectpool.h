@@ -114,15 +114,12 @@ extern GameEntityCollisionShape g_objectPoolRayEnd;
 // R5 address to verify
 extern CObject* g_objectPoolRayDebugObject;
 // 0x000e60b0
-extern const char g_objectPoolRayOriginText[8];
 // 0x000e60a8
-extern const char g_objectPoolRayEndText[8];
 // No this pointer is consumed; class ownership and callers are not established.
 // R5 address to verify
 void DrawObjectPoolCollisionDebug();
 // R5 address to verify
 extern DWORD g_objectPoolLastTick;
 // 0x000e60a4
-extern const float g_objectPoolSecondsPerTick;
 
 #endif // OBJECTPOOL_H

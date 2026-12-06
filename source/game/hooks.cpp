@@ -136,9 +136,7 @@ BYTE g_hookHudAspectActive;
 DWORD* g_hookHudWidthSetting = (DWORD*)0x866b74;
 DWORD* g_hookHudHeightSetting = (DWORD*)0x866b78;
 // 0x000ea700
-const float g_hookHudAspectThreshold = 1.6f;
 // R5 address to verify
-const float g_hookHudScaleNumerator = 0.00221999991f;
 // R5 address to verify
 DWORD g_hookFogEnabled;
 // 0x0026ebe0
@@ -500,15 +498,13 @@ WORD g_hookFaultPlayerId = 0xffff;
 // R5 address to verify
 CRemotePlayer* g_hookFaultRemotePlayer;
 // R5 address to verify
-const BYTE g_hookPedRestoreA[6] = {0xd9, 0x96, 0x5c, 0x05, 0, 0};
+BYTE g_hookPedRestoreA[6] = {0xd9, 0x96, 0x5c, 0x05, 0, 0};
 // R5 address to verify
-const BYTE g_hookPedRestoreB[6] = {0xd9, 0x96, 0x5c, 0x05, 0, 0};
+BYTE g_hookPedRestoreB[6] = {0xd9, 0x96, 0x5c, 0x05, 0, 0};
 // R5 address to verify
 BYTE g_hookPedRemoteRestore[5] = {0xe8, 0x17, 0x88, 0xff, 0xff};
 // 0x000ecad4
-const char g_hookPedExceptionLabel[10] = "playerped";
 // 0x000ecab4
-const char g_hookPedRemovedMessage[32] = "Removed player %u due to error.";
 
 // GTA CWeather::Update adapter. No native caller has been established.
 // R5 address to verify
@@ -1121,12 +1117,12 @@ void GamePrepareHudDraw()
     if (*(volatile int*)0xc17044 <= 0 || *(volatile int*)0xc17048 <= 0)
         return;
 
-    if (g_hookHudWidth / g_hookHudHeight >= g_hookHudAspectThreshold)
+    if (g_hookHudWidth / g_hookHudHeight >= 1.6f)
     {
         *g_hookHudWidthSetting = 0x42a40000;
         *g_hookHudHeightSetting = 0x42c00000;
         *(DWORD*)0x859524 = 0x3b1e98dd;
-        *(float*)0x859520 = g_hookHudScaleNumerator / (g_hookHudWidth / g_hookHudHeight);
+        *(float*)0x859520 = 0.00221999991f / (g_hookHudWidth / g_hookHudHeight);
         g_hookHudAspectActive = 1;
     }
     else
@@ -5181,7 +5177,7 @@ void GameRunPedControlBackend()
         }
         // clang-format on
     }
-    __except (GameExceptionFilter(GetExceptionCode(), GetExceptionInformation(), g_hookPedExceptionLabel))
+    __except (GameExceptionFilter(GetExceptionCode(), GetExceptionInformation(), "playerped"))
     {
         if (*g_clientCrashPedContext && g_pNetGame)
         {
@@ -5195,7 +5191,7 @@ void GameRunPedControlBackend()
                     if (g_hookFaultRemotePlayer)
                         g_hookFaultRemotePlayer->Remove();
                     if (g_pChat)
-                        g_pChat->AddDebugMessage(g_hookPedRemovedMessage, g_hookFaultPlayerId);
+                        g_pChat->AddDebugMessage("Removed player %u due to error.", g_hookFaultPlayerId);
                 }
             }
         }

@@ -67,16 +67,10 @@ STATIC_ASSERT(sizeof(DeathWindowEntry) == 59);
 STATIC_ASSERT(sizeof(CDeathWindow) == 0x157);
 STATIC_ASSERT(offsetof(CDeathWindow, font) == 0x137);
 // 0x000ea308
-extern const char g_deathAuxFontFace[9];
 // 0x000ea324
-extern const char g_deathWeaponFontFace[11];
 // 0x000ea330
-extern const char g_deathLongestNick[25];
 // 0x000e62d0
-extern const char g_deathWeaponBackgroundGlyph[2];
 // 0x000ea34c
-extern const float g_deathWindowHorizontalFactor;
 // 0x000ea350
-extern const float g_deathWindowVerticalFactor;
 
 #endif // DEATHWINDOW_H

@@ -32,35 +32,21 @@
 #include <static_assert.h>
 
 // R5 address to verify
-const float g_localAimZoomScale = 63.0f;
 // 0x000e58dc
-const float g_localAimAspectScale = 255.0f;
 // 0x000e58e0
-int g_localWastedRpc = 53;
 // R5 address to verify
-const float g_localUnoccupiedRange = 90.0f;
 // 0x000e5810
-int g_localSpawnRpc = 52;
 // R5 address to verify
 DWORD g_localSkipInitialState = 1;
 // 0x000e580c
-int g_localSpawnRequestRpc = 129;
 // 0x000e58e4
-int g_localRequestClassRpc = 128;
 // 0x000e58e8
-int g_localInteriorChangeRpc = 118;
 // 0x000e58ec
-int g_localChatRpc = 101;
 // 0x000e58f0
-int g_localEnterVehicleRpc = 26;
 // 0x000e58f4
-int g_localExitVehicleRpc = 154;
 // R5 address to verify
-int g_localPlayerDamageRpc = 115;
 // R5 address to verify
-int g_localActorDamageRpc = 177;
 // R5 address to verify
-const float g_localDamageScale = 0.33f;
 // R5 address to verify
 const Scripting::OpcodeInfo g_localTrainCameraCommand = {0x158, "iii"};
 // R5 address to verify
@@ -84,32 +70,21 @@ DWORD g_localOnFootSendRate = 30;
 // 0x000fe0ac
 DWORD g_localInCarSendRate = 30;
 // 0x000e5818
-const char g_localWorldBoundaryText[] = "Stay within the ~r~world boundries";
 // 0x000e58f8
-int g_localVehicleDamageRpc = 106;
 // 0x000e590c
-const float g_localPassengerEntryDistance = 8.0f;
 // R5 address to verify
 const Scripting::OpcodeInfo g_localPedCameraCommand = {0x159, "iii"};
 // R5 address to verify
-const float g_localCameraRayLength = 70.0f;
 // R5 address to verify
-int g_localCameraTargetRpc = 168;
 // 0x000e58b0
-const char g_localCameraTargetObjectText[] = "CAMERA_TARGET_TYPE_OBJECT: ID(%u)";
 // 0x000e588c
-const char g_localCameraTargetVehicleText[] = "CAMERA_TARGET_TYPE_VEHICLE: ID(%u)";
 // 0x000e5868
-const char g_localCameraTargetPlayerText[] = "CAMERA_TARGET_TYPE_PLAYER: ID(%u)";
 // 0x000e5844
-const char g_localCameraTargetActorText[] = "CAMERA_TARGET_TYPE_ACTOR: ID(%u)";
 // 0x000fe0b0
 DWORD g_localAimSendRate = 30;
 // 0x000e5910
-const char g_localClassSelectionMessage[] = "Returning to class selection after next death";
 
 // 0x000e58d4
-const float g_localQuaternionSyncThreshold = 0.00001f;
 
 // VC7 runtime helper.
 extern "C" __int64 __cdecl _ftol2();
@@ -205,7 +180,7 @@ void CLocalPlayer::ProcessHead()
         target.y = matrix.position.y + m_state.headDirection.y;
         target.z = matrix.position.z + m_state.headDirection.z;
         ped = m_state.ped;
-        ped->ApplyCommandTask(g_remoteHeadTask, 0, 2000, -1, &target, 0, 0.1f, 500, 3, 0);
+        ped->ApplyCommandTask("FollowPedSA", 0, 2000, -1, &target, 0, 0.1f, 500, 3, 0);
         m_state.headTaskTick = now;
     }
 }
@@ -554,7 +529,7 @@ DWORD CLocalPlayer::GetSendRate()
 void CLocalPlayer::SendSpawnRequest()
 {
     RakNet::BitStream stream;
-    ((CNetGame*)g_pNetGame)->rakClient->RPC(&g_localSpawnRequestRpc, &stream, HIGH_PRIORITY, RELIABLE, 0, false);
+    ((CNetGame*)g_pNetGame)->rakClient->RPC((int*)"\x81", &stream, HIGH_PRIORITY, RELIABLE, 0, false);
 }
 
 // 0x00003be0
@@ -626,7 +601,7 @@ BOOL CLocalPlayer::Spawn()
     m_state.active = 1;
     m_state.waitingForSpawnReply = 0;
     RakNet::BitStream stream;
-    ((CNetGame*)g_pNetGame)->rakClient->RPC(&g_localSpawnRpc, &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
+    ((CNetGame*)g_pNetGame)->rakClient->RPC((int*)"4", &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
     m_state.zoneDisplayTick = GetTickCount() + 1000;
     return TRUE;
 }
@@ -663,7 +638,7 @@ void CLocalPlayer::ProcessWorldBoundaries()
     if (m_state.ped->EnforceWorldBoundries(settings->worldBounds[0], settings->worldBounds[1], settings->worldBounds[2], settings->worldBounds[3]))
     {
         m_state.ped->SetArmedWeapon(0, 0);
-        g_pGame->DisplayGameText(g_localWorldBoundaryText, 1000, 5);
+        g_pGame->DisplayGameText("Stay within the ~r~world boundries", 1000, 5);
     }
 }
 
@@ -679,7 +654,7 @@ void CLocalPlayer::ProcessVehicleWorldBoundaries()
         return;
     CNetGameSettings* settings = ((CNetGame*)g_pNetGame)->settings;
     if (vehicle->EnforceWorldBoundries(settings->worldBounds[0], settings->worldBounds[1], settings->worldBounds[2], settings->worldBounds[3]))
-        g_pGame->DisplayGameText(g_localWorldBoundaryText, 1000, 5);
+        g_pGame->DisplayGameText("Stay within the ~r~world boundries", 1000, 5);
 }
 
 // 0x00004060
@@ -910,7 +885,7 @@ void CLocalPlayer::UpdateCameraTarget()
     {
         RakNet::BitStream stream;
         stream.Write((const char*)targets, 8);
-        ((CNetGame*)g_pNetGame)->rakClient->RPC(&g_localCameraTargetRpc, &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
+        ((CNetGame*)g_pNetGame)->rakClient->RPC((int*)"\xa8", &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
         memcpy(m_state.cameraTargets, targets, 8);
     }
     m_state.cameraTargetTick = tick();
@@ -928,7 +903,7 @@ void CLocalPlayer::DrawCameraTargetLabels()
     CVector position;
     if (m_state.cameraTargets[0] != 0xffff)
     {
-        sprintf(text, g_localCameraTargetObjectText, (unsigned)m_state.cameraTargets[0]);
+        sprintf(text, "CAMERA_TARGET_TYPE_OBJECT: ID(%u)", (unsigned)m_state.cameraTargets[0]);
         CObjectPool* objects = ((CNetGame*)g_pNetGame)->pools->objects;
         CEntity* entity = objects->Get(m_state.cameraTargets[0]);
         if (entity)
@@ -942,7 +917,7 @@ void CLocalPlayer::DrawCameraTargetLabels()
     }
     if (m_state.cameraTargets[1] != 0xffff)
     {
-        sprintf(text, g_localCameraTargetVehicleText, (unsigned)m_state.cameraTargets[1]);
+        sprintf(text, "CAMERA_TARGET_TYPE_VEHICLE: ID(%u)", (unsigned)m_state.cameraTargets[1]);
         CVehiclePool* vehicles = ((CNetGame*)g_pNetGame)->pools->vehicles;
         WORD id = m_state.cameraTargets[1];
         CEntity* entity = id < 2000 && vehicles->m_bNotEmpty[id] ? vehicles->m_pObjects[id] : 0;
@@ -957,7 +932,7 @@ void CLocalPlayer::DrawCameraTargetLabels()
     }
     if (m_state.cameraTargets[2] != 0xffff)
     {
-        sprintf(text, g_localCameraTargetPlayerText, (unsigned)m_state.cameraTargets[2]);
+        sprintf(text, "CAMERA_TARGET_TYPE_PLAYER: ID(%u)", (unsigned)m_state.cameraTargets[2]);
         CPlayerPool* players = ((CNetGame*)g_pNetGame)->pools->players;
         WORD id = m_state.cameraTargets[2];
         CRemotePlayer* remote = id <= 1004 && players->players[id] ? players->players[id]->remote : 0;
@@ -973,7 +948,7 @@ void CLocalPlayer::DrawCameraTargetLabels()
     }
     if (m_state.cameraTargets[3] != 0xffff)
     {
-        sprintf(text, g_localCameraTargetActorText, (unsigned)m_state.cameraTargets[3]);
+        sprintf(text, "CAMERA_TARGET_TYPE_ACTOR: ID(%u)", (unsigned)m_state.cameraTargets[3]);
         CActorPool* actors = ((CNetGame*)g_pNetGame)->pools->actors;
         CEntity* entity = actors->Get(m_state.cameraTargets[3]);
         if (entity)
@@ -1107,10 +1082,10 @@ void CLocalPlayer::SendOnfootData()
     data.position = matrix.position;
     GameQuaternionFromMatrixComponents(&matrix, &data.rotation);
     GameQuaternionNormalize(&data.rotation);
-    if (FloatOffset(data.rotation.w, m_state.onfoot.rotation.w) < g_localQuaternionSyncThreshold &&
-        FloatOffset(data.rotation.x, m_state.onfoot.rotation.x) < g_localQuaternionSyncThreshold &&
-        FloatOffset(data.rotation.y, m_state.onfoot.rotation.y) < g_localQuaternionSyncThreshold &&
-        FloatOffset(data.rotation.z, m_state.onfoot.rotation.z) < g_localQuaternionSyncThreshold)
+    if (FloatOffset(data.rotation.w, m_state.onfoot.rotation.w) < 0.00001f &&
+        FloatOffset(data.rotation.x, m_state.onfoot.rotation.x) < 0.00001f &&
+        FloatOffset(data.rotation.y, m_state.onfoot.rotation.y) < 0.00001f &&
+        FloatOffset(data.rotation.z, m_state.onfoot.rotation.z) < 0.00001f)
         data.rotation = m_state.onfoot.rotation;
     data.health = (BYTE)(LONG)m_state.ped->GetHealth();
     data.armour = (BYTE)(LONG)m_state.ped->GetArmour();
@@ -1157,8 +1132,8 @@ void CLocalPlayer::SendAimData()
     memcpy(data.vectors, aim, 24);
     data.aimZ = GetPed()->GetAimZ();
     volatile float zoom = AimStuff::GetCameraExtZoom();
-    data.aspect = (BYTE)(int)(AimStuff::GetAspectRatio() * g_localAimAspectScale);
-    data.zoom = (int)(zoom * g_localAimZoomScale);
+    data.aspect = (BYTE)(int)(AimStuff::GetAspectRatio() * 255.0f);
+    data.zoom = (int)(zoom * 63.0f);
     DWORD* slot = (DWORD*)GetPed()->GetCurrentWeaponSlot();
     if (slot[1] == 2)
         data.weaponState = 3;
@@ -1258,7 +1233,7 @@ void CLocalPlayer::WastedNotification()
     BYTE reason = GetPed()->GetDeathInfo(&killer);
     stream.Write(reason);
     stream.Write(killer);
-    ((CNetGame*)g_pNetGame)->rakClient->RPC(&g_localWastedRpc, &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
+    ((CNetGame*)g_pNetGame)->rakClient->RPC((int*)"5", &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
 }
 
 // 0x000058d0
@@ -1266,7 +1241,7 @@ void CLocalPlayer::RequestClass(int selection)
 {
     RakNet::BitStream stream;
     stream.Write(selection);
-    ((CNetGame*)g_pNetGame)->rakClient->RPC(&g_localRequestClassRpc, &stream, HIGH_PRIORITY, RELIABLE, 0, false);
+    ((CNetGame*)g_pNetGame)->rakClient->RPC((int*)"\x80", &stream, HIGH_PRIORITY, RELIABLE, 0, false);
 }
 
 // 0x00005970
@@ -1275,7 +1250,7 @@ void CLocalPlayer::SendInteriorChange(BYTE interior)
     m_state.interior = interior;
     RakNet::BitStream stream;
     stream.Write(interior);
-    ((CNetGame*)g_pNetGame)->rakClient->RPC(&g_localInteriorChangeRpc, &stream, HIGH_PRIORITY, RELIABLE, 0, false);
+    ((CNetGame*)g_pNetGame)->rakClient->RPC((int*)"v", &stream, HIGH_PRIORITY, RELIABLE, 0, false);
 }
 
 // 0x00005a10
@@ -1285,7 +1260,7 @@ void CLocalPlayer::Chat(char* text)
     RakNet::BitStream stream;
     stream.Write(length);
     stream.Write(text, length);
-    ((CNetGame*)g_pNetGame)->rakClient->RPC(&g_localChatRpc, &stream, HIGH_PRIORITY, RELIABLE, 0, false);
+    ((CNetGame*)g_pNetGame)->rakClient->RPC((int*)"e", &stream, HIGH_PRIORITY, RELIABLE, 0, false);
 }
 
 // 0x00005ad0
@@ -1297,7 +1272,7 @@ void CLocalPlayer::EnterVehicle(WORD vehicle, BOOL passenger)
         flag = 1;
     stream.Write(vehicle);
     stream.Write(flag);
-    ((CNetGame*)g_pNetGame)->rakClient->RPC(&g_localEnterVehicleRpc, &stream, HIGH_PRIORITY, RELIABLE_SEQUENCED, 0, false);
+    ((CNetGame*)g_pNetGame)->rakClient->RPC((int*)"\x1a", &stream, HIGH_PRIORITY, RELIABLE_SEQUENCED, 0, false);
     // Native looks up the vehicle only after sending, even for invalid IDs.
     CVehiclePool* vehicles = *(CVehiclePool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x0);
     if (vehicle < 2000 && vehicles->m_bNotEmpty[vehicle])
@@ -1330,7 +1305,7 @@ void CLocalPlayer::ExitVehicle(int vehicle)
             if (!object->IsRC())
             {
                 stream.Write(id);
-                ((CNetGame*)g_pNetGame)->rakClient->RPC(&g_localExitVehicleRpc, &stream, HIGH_PRIORITY, RELIABLE_SEQUENCED, 0, false);
+                ((CNetGame*)g_pNetGame)->rakClient->RPC((int*)"\x9a", &stream, HIGH_PRIORITY, RELIABLE_SEQUENCED, 0, false);
             }
         }
     }
@@ -1385,7 +1360,7 @@ void CLocalPlayer::ProcessVehicleDamage(WORD id)
     BYTE tires = m_state.tiresDamage;
     stream.Write(tires);
     STATIC_ASSERT(HIGH_PRIORITY == 1 && RELIABLE == 8);
-    ((CNetGame*)g_pNetGame)->rakClient->RPC(&g_localVehicleDamageRpc, &stream, HIGH_PRIORITY, RELIABLE, 0, false);
+    ((CNetGame*)g_pNetGame)->rakClient->RPC((int*)"j", &stream, HIGH_PRIORITY, RELIABLE, 0, false);
 }
 
 // 0x00005ff0
@@ -1603,27 +1578,27 @@ void CLocalPlayer::ProcessSpectating()
 void CLocalPlayer::SendTakeDamage(WORD player, float damage, DWORD weapon, DWORD bodyPart)
 {
     // Native scales and stores the float before constructing the stream.
-    damage *= g_localDamageScale;
+    damage *= 0.33f;
     RakNet::BitStream stream;
     stream.Write1();
     stream.Write(player);
     stream.Write(damage);
     stream.Write(weapon);
     stream.Write(bodyPart);
-    ((CNetGame*)g_pNetGame)->rakClient->RPC(&g_localPlayerDamageRpc, &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
+    ((CNetGame*)g_pNetGame)->rakClient->RPC((int*)"s", &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
 }
 
 // 0x000069b0
 void CLocalPlayer::SendGiveDamage(WORD player, float damage, DWORD weapon, DWORD bodyPart)
 {
-    damage *= g_localDamageScale;
+    damage *= 0.33f;
     RakNet::BitStream stream;
     stream.Write0();
     stream.Write(player);
     stream.Write(damage);
     stream.Write(weapon);
     stream.Write(bodyPart);
-    ((CNetGame*)g_pNetGame)->rakClient->RPC(&g_localPlayerDamageRpc, &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
+    ((CNetGame*)g_pNetGame)->rakClient->RPC((int*)"s", &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
 }
 
 // R5 address to verify
@@ -1635,7 +1610,7 @@ void CLocalPlayer::SendActorDamage(WORD actor, float damage, DWORD weapon, DWORD
     stream.Write(damage);
     stream.Write(weapon);
     stream.Write(bodyPart);
-    ((CNetGame*)g_pNetGame)->rakClient->RPC(&g_localActorDamageRpc, &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
+    ((CNetGame*)g_pNetGame)->rakClient->RPC((int*)"\xb1", &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
 }
 
 // R5 address to verify
@@ -1743,7 +1718,7 @@ bool CLocalPlayer::ProcessUnoccupiedSync(WORD id, CVehicle* vehicle)
         vehicle->m_dwRemoteUnoccupiedSync = 0;
         return false;
     }
-    if (vehicle->GetDistanceToLocalPlayer() > g_localUnoccupiedRange ||
+    if (vehicle->GetDistanceToLocalPlayer() > 90.0f ||
         vehicle->IsStationary() ||
         vehicle->GetTractor() != 0)
     {
@@ -1795,7 +1770,7 @@ bool CLocalPlayer::ProcessUnoccupiedSync(WORD id, CVehicle* vehicle)
         else
             best = distance;
     }
-    if (closest == players->localId && best <= g_localUnoccupiedRange)
+    if (closest == players->localId && best <= 90.0f)
     {
         SendUnoccupiedData(id, 0);
         return true;
@@ -1815,7 +1790,7 @@ void CLocalPlayer::ProcessPassengerEntry()
     if (id >= 2000 || !vehicles->m_bNotEmpty[id])
         return;
     CVehicle* vehicle = vehicles->Get(id);
-    if (!(vehicle->GetDistanceToLocalPlayer() < g_localPassengerEntryDistance))
+    if (!(vehicle->GetDistanceToLocalPlayer() < 8.0f))
         return;
     if ((BYTE)m_state.ped->GetCurrentWeapon() == 46)
         m_state.ped->SetArmedWeapon(0, 0);
@@ -1855,10 +1830,10 @@ void CLocalPlayer::SendIncarData()
     GameQuaternionFromMatrixComponents(&matrix, &rotation);
     GameQuaternionNormalize(&rotation);
     data.rotation = rotation;
-    if (FloatOffset(data.rotation.w, m_state.incar.rotation.w) < g_localQuaternionSyncThreshold &&
-        FloatOffset(data.rotation.x, m_state.incar.rotation.x) < g_localQuaternionSyncThreshold &&
-        FloatOffset(data.rotation.y, m_state.incar.rotation.y) < g_localQuaternionSyncThreshold &&
-        FloatOffset(data.rotation.z, m_state.incar.rotation.z) < g_localQuaternionSyncThreshold)
+    if (FloatOffset(data.rotation.w, m_state.incar.rotation.w) < 0.00001f &&
+        FloatOffset(data.rotation.x, m_state.incar.rotation.x) < 0.00001f &&
+        FloatOffset(data.rotation.y, m_state.incar.rotation.y) < 0.00001f &&
+        FloatOffset(data.rotation.z, m_state.incar.rotation.z) < 0.00001f)
         data.rotation = m_state.incar.rotation;
     data.position = matrix.position;
     data.speed = speed;
@@ -2148,7 +2123,7 @@ BOOL CLocalPlayer::Process()
     if (!m_state.wantsAnotherClass && GetAsyncKeyState(VK_F4) != 0)
     {
         m_state.wantsAnotherClass = 1;
-        g_pChat->AddInfoMessage(g_localClassSelectionMessage);
+        g_pChat->AddInfoMessage("Returning to class selection after next death");
     }
     if (m_state.wasted && m_state.ped->GetState() != 55 && m_state.ped->GetState() != 54)
     {

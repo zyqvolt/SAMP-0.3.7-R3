@@ -211,33 +211,20 @@ STATIC_ASSERT(sizeof(CCustomModels) == 0x206d);
 // 0x0026eb98
 extern CCustomModels* g_customModels;
 // 0x000e5bd8
-extern const char g_customDffCachePattern[];
 // 0x000e5be4
-extern const char g_customTxdCachePattern[];
 // R5 address to verify
-extern int g_customRequestDffRpc;
 // R5 address to verify
-extern int g_customRequestTxdRpc;
 // R5 address to verify
-extern int g_customRequestsCompleteRpc;
 // 0x000e5ca8
-extern const char g_customDeleteDffPattern[];
 // 0x000e5cb4
-extern const char g_customDeleteTxdPattern[];
 // 0x000e5cc0
-extern const char g_customDeleteTempPattern[];
 // 0x000e5cf4
-extern const char g_customFindTempPattern[];
 // 0x000e5ce8
-extern const char g_customFindDffPattern[];
 // 0x000e5cdc
-extern const char g_customFindTxdPattern[];
 // 0x000e5bc0
-extern const char g_customServerCachePattern[];
 // 0x000e5bcc
-extern const char g_customLocalCachePattern[];
 // 0x00102390
-extern const DWORD g_customCrcTable[256];
+extern DWORD g_customCrcTable[256];
 // 0x00062e20
 DWORD __cdecl CustomModelCrc(DWORD seed, const void* data, DWORD length);
 // Native loops on FILE EOF flag, without an ferror escape.
@@ -246,20 +233,14 @@ DWORD __cdecl CustomModelFileCrc(const char* filename);
 // R5 address to verify
 extern CCustomModels* g_customDownloadManager;
 // 0x000e5ccc
-extern const char g_customTemporaryPathPattern[];
 // 0x000e5d34
-extern const char g_customDownloadWriteMode[];
 // 0x000e5d64
-extern const char g_customFillDownloadError[];
 // 0x000e6d8c
-extern const char g_customDownloadReadMode[];
 // Selected LZMA allocator g_Alloc supplies native allocator-table role155478.
 // 0x000c3a00
 int __stdcall CustomModelLzmaDecode(BYTE* destination, DWORD* destinationLength, const BYTE* source, DWORD* sourceLength, const BYTE* properties, DWORD propertySize);
 // 0x000e5e4c
-extern const char g_customDownloadSizeError[];
 // 0x000e5e18
-extern const char g_customDownloadCrcError[];
 // 0x0000c000
 void __cdecl CustomModelDownloadThread(void* worker);
 // 0x000c3c00
@@ -267,21 +248,14 @@ const char* CustomModelGetProxy();
 // R5 address to verify
 extern char g_customProxy[261];
 // 0x000ed8a4
-extern const char g_customRegistryKey[];
 // 0x000ed8c0
-extern const char g_customProxyValue[];
 // R5 address to verify
 extern const char g_customUserAgent[];
 // 0x000e5c28
-extern const char g_customLogUrlsOption[];
 // 0x000e5c18
-extern const char g_customUrlLogFormat[];
 // 0x000e5bf0
-extern const char g_customNoFreeWorkerError[];
 // 0x000e5d38
-extern const char g_customUrlInfoError[];
 // 0x000e5d00
-extern const char g_customUrlOpenError[];
 // 0x000b5dc0
 // 0x000a7bd0
 BOOL GameRegisterCustomPed(int base, int model, const char* name, const char* dff, const char* txd);

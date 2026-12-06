@@ -10,7 +10,6 @@
 #include <stdlib.h>
 #include <string.h>
 // 0x000e637c
-const char g_fontMeasureProbe[2] = "Y";
 // 0x0026eb9c
 CFonts* g_deviceFonts;
 
@@ -296,6 +295,6 @@ void CFonts::Reset()
     wrapper = new CFontWrapper;
     wrapper->font = m_pLicensePlateFont;
     m_pLicensePlateFont = wrapper;
-    m_nFontHeight = GetTextScreenSize(g_fontMeasureProbe, 0).cy;
-    m_nLittleFontHeight = GetLittleTextScreenSize(g_fontMeasureProbe, 0).cy;
+    m_nFontHeight = GetTextScreenSize("Y", 0).cy;
+    m_nLittleFontHeight = GetLittleTextScreenSize("Y", 0).cy;
 }

@@ -29,18 +29,12 @@ extern char g_netStatsDisplay[16384];
 // R5 address to verify
 extern DWORD g_netStatsShotCompMode;
 // 0x000e98ac
-extern const char g_netStatsRatesFormat[49];
 // 0x000e9820
 extern const char g_netStatsModelsFormat[140];
 // 0x000e9804
-extern const char g_netStatsOnFootFormat[22];
 // 0x000e97ec
-extern const char g_netStatsInCarFormat[21];
 // 0x000e97bc
-extern const char g_netStatsMemoryFormat[46];
 // 0x000e9794
-extern const char g_netStatsProcessFormat[37];
 // 0x000e977c
-extern const char g_netStatsTitle[21];
 
 #endif // NETSTATS_H

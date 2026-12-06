@@ -451,62 +451,37 @@ STATIC_ASSERT(offsetof(LocalPlayerState, damageVehicle) == 0x318);
 STATIC_ASSERT(sizeof(LocalPlayerState) == 0x324); // R5 allocates 0x324
 STATIC_ASSERT(sizeof(CLocalPlayer) == 0x324);
 // R5 address to verify
-extern const float g_localUnoccupiedRange;
 // R5 address to verify
-extern const float g_localAimZoomScale;
 // 0x000e58dc
-extern const float g_localAimAspectScale;
 // 0x000e58e0
-extern int g_localWastedRpc;
 // 0x000e58f8
-extern int g_localVehicleDamageRpc;
 // 0x000e590c
-extern const float g_localPassengerEntryDistance;
 // 0x000e5818
-extern const char g_localWorldBoundaryText[];
 // R5 address to verify
 extern const Scripting::OpcodeInfo g_localPedCameraCommand;
 // R5 address to verify
-extern const float g_localCameraRayLength;
 // R5 address to verify
-extern int g_localCameraTargetRpc;
 // 0x000e58b0
-extern const char g_localCameraTargetObjectText[];
 // 0x000e588c
-extern const char g_localCameraTargetVehicleText[];
 // 0x000e5868
-extern const char g_localCameraTargetPlayerText[];
 // 0x000e5844
-extern const char g_localCameraTargetActorText[];
 // 0x000fe0b0
 extern DWORD g_localAimSendRate;
 // 0x000e5910
-extern const char g_localClassSelectionMessage[];
 // 0x000e58d4
-extern const float g_localQuaternionSyncThreshold;
 // 0x000e580c
-extern int g_localSpawnRequestRpc;
 // 0x000e5810
-extern int g_localSpawnRpc;
 // Skips one SetInitialState call when nonzero.
 // R5 address to verify
 extern DWORD g_localSkipInitialState;
 // 0x000e58e4
-extern int g_localRequestClassRpc;
 // 0x000e58e8
-extern int g_localInteriorChangeRpc;
 // 0x000e58ec
-extern int g_localChatRpc;
 // 0x000e58f0
-extern int g_localEnterVehicleRpc;
 // 0x000e58f4
-extern int g_localExitVehicleRpc;
 // R5 address to verify
-extern int g_localPlayerDamageRpc;
 // R5 address to verify
-extern int g_localActorDamageRpc;
 // R5 address to verify
-extern const float g_localDamageScale;
 // R5 address to verify
 extern const Scripting::OpcodeInfo g_localTrainCameraCommand;
 // R5 address to verify

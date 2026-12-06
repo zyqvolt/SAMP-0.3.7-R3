@@ -15,25 +15,15 @@
 // 0x000ea354
 const char g_downloadWindowTitle[18] = "Updating models..";
 // 0x000ea3ec
-const char g_downloadModel[6] = "Model";
 // 0x000ea3e4
-const char g_downloadTexture[8] = "Texture";
 // 0x000ea3dc
-const char g_downloadIdFormat[5] = "0x%X";
 // 0x000ea3d8
-const char g_downloadZeroFormat[4] = "0%%";
 // 0x000ea3d0
-const char g_downloadPercentFormat[7] = "%.0f%%";
 // 0x000ea3b8
-const char g_downloadDetailFormat[21] = "{CC8888}(%d) %.16s..";
 // 0x000ea3a0
-const char g_downloadErrorFormat[24] = "{CC8888}Error(%d) %d/%d";
 // 0x000ea390
-const char g_downloadCompleteFormat[15] = "{77AA77}%.0f%%";
 // 0x000ea368
-const char g_downloadCaptionFormat[38] = "Updating models.. [%d/%d] (%.2f KB/s)";
 // 0x000e98e0
-const float g_downloadKilobytesPerByte = 0.0009765625f;
 
 // R5 address to verify
 DownloadRecordStorage::~DownloadRecordStorage()
@@ -101,7 +91,7 @@ void CDownloadWindow::ResetFonts()
     *(DWORD*)(dialog + 0x11a) = top;
     DWORD captionHeight = *(DWORD*)((BYTE*)state[10] + 0x126);
     state[9] = state[6] - captionHeight;
-    FontSize measured = g_deviceFonts->GetLittleTextScreenSize(g_fontMeasureProbe, 0);
+    FontSize measured = g_deviceFonts->GetLittleTextScreenSize("Y", 0);
     CDXUTControl* list = (CDXUTControl*)state[11];
     list->SetLocation(2, (LONG)((DWORD)measured.cy + 2));
     DWORD listHeight = state[9] - (DWORD)measured.cy - 4;
@@ -125,7 +115,7 @@ void CDownloadWindow::Show(DWORD mode)
 {
     DWORD* state = (DWORD*)nativeState;
     state[0x94] = mode;
-    FontSize measured = g_deviceFonts->GetTextScreenSize(g_fontMeasureProbe, 0);
+    FontSize measured = g_deviceFonts->GetTextScreenSize("Y", 0);
     strcpy((char*)state[10] + 0x16, g_downloadWindowTitle);
     ((BYTE*)state[10])[0x14] = 1;
     *(DWORD*)((BYTE*)state[10] + 0x126) = (DWORD)measured.cy + 4;
@@ -374,13 +364,13 @@ void CDownloadWindow::UpdateRecord(BYTE type, DWORD id, BYTE status, DWORD downl
         delta = downloaded;
         record->total = total;
         if (type == 1)
-            _snprintf(text, 64, g_downloadModel);
+            _snprintf(text, 64, "Model");
         else
-            _snprintf(text, 64, g_downloadTexture);
+            _snprintf(text, 64, "Texture");
         ((CDXUTListBoxDL*)state[11])->AddItem(text, (void*)0xffffffff, -1);
         record->row = state[1];
         AddRecord(record);
-        _snprintf(text, 64, g_downloadIdFormat, id);
+        _snprintf(text, 64, "0x%X", id);
         ((CDXUTListBoxDL*)state[11])->SetSubItemText(record->row, 0, text);
         ((CDXUTListBoxDL*)state[11])->SelectItem(record->row);
         currentStatus = status;
@@ -400,7 +390,7 @@ void CDownloadWindow::UpdateRecord(BYTE type, DWORD id, BYTE status, DWORD downl
     }
     float percentage = 0.0f;
     if (downloaded > 0 && record->total > 0)
-        percentage = (float)downloaded * g_vehicleTrainSpeedMaximum / (float)record->total;
+        percentage = (float)downloaded * 100.0f / (float)record->total;
     state[0x96] += delta;
     if ((LONG)(RakNet::GetTime() - state[0x95]) > 1000)
     {
@@ -409,33 +399,33 @@ void CDownloadWindow::UpdateRecord(BYTE type, DWORD id, BYTE status, DWORD downl
         state[0x97] = 0;
         if (bytes > 0)
         {
-            float speed = (float)bytes * g_downloadKilobytesPerByte;
+            float speed = (float)bytes * 0.0009765625f;
             memcpy(&state[0x97], &speed, 4);
         }
         state[0x96] = 0;
     }
     if (currentStatus == 0)
-        _snprintf(text, 64, g_downloadZeroFormat);
+        _snprintf(text, 64, "0%%");
     else if (currentStatus == 1)
-        _snprintf(text, 64, g_downloadPercentFormat, (double)percentage);
+        _snprintf(text, 64, "%.0f%%", (double)percentage);
     else if (currentStatus == 3)
     {
         if (detail)
-            _snprintf(text, 64, g_downloadDetailFormat, error, detail);
+            _snprintf(text, 64, "{CC8888}(%d) %.16s..", error, detail);
         else
-            _snprintf(text, 64, g_downloadErrorFormat, error, record->downloaded, record->total);
+            _snprintf(text, 64, "{CC8888}Error(%d) %d/%d", error, record->downloaded, record->total);
     }
     else if (currentStatus == 4)
     {
         state[0x93]++;
-        _snprintf(text, 64, g_downloadCompleteFormat, (double)percentage);
+        _snprintf(text, 64, "{77AA77}%.0f%%", (double)percentage);
     }
     // Other native statuses leave the previous or untouched local text in place.
     ((CDXUTListBoxDL*)state[11])->SetSubItemText(record->row, 1, text);
     if ((LONG)state[0x94] > 0)
     {
         char title[68];
-        _snprintf(title, 64, g_downloadCaptionFormat, state[0x93], state[0x94], (double)*(const float*)&state[0x97]);
+        _snprintf(title, 64, "Updating models.. [%d/%d] (%.2f KB/s)", state[0x93], state[0x94], (double)*(const float*)&state[0x97]);
         strcpy((char*)state[10] + 0x16, title);
     }
 }

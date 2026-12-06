@@ -76,13 +76,10 @@ STATIC_ASSERT(offsetof(CDialog, serverSide) == 0x81);
 STATIC_ASSERT(offsetof(CDialog, columnTitles) == 0x89);
 STATIC_ASSERT(offsetof(CDialog, columnWidths) == 0x28d);
 // 0x000ea2dc
-extern const float g_dialogNegativeLineScale;
 // 0x000e6400
 extern const float g_dialogLineScale;
 
 // 0x000ea6fc
-extern const float g_dialogEditPadding;
 // 0x000ea320
-extern int g_dialogResponseRpcId;
 
 #endif // DIALOG_H

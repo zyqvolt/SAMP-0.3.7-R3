@@ -42,7 +42,6 @@ extern char g_audioStreamTitle[257];
 // 0x0012e398
 extern char g_audioStreamStation[257];
 // 0x000e9bb8
-extern const char g_audioStreamInfoFormat[8];
 // 0x0012e7b4
 extern DWORD g_audioStreamHandle;
 // 0x001027c8
@@ -53,13 +52,9 @@ extern BYTE g_audioStreamRadioActive;
 // 0x001027d2
 extern BYTE g_audioStreamStopRequested;
 // 0x000e9bd0
-extern const char g_audioStreamIcyTitleMarker[14];
 // 0x000e9bc8
-extern const char g_audioStreamArtistMarker[8];
 // 0x000e9bc0
-extern const char g_audioStreamTitleMarker[7];
 // 0x000e6548
-extern const char g_audioStreamStringFormat[3];
 // R5 address to verify
 extern char g_audioStreamUrl[257];
 // R5 address to verify
@@ -71,22 +66,14 @@ extern BYTE g_audioStreamSpatial;
 // 0x001027d4
 extern float g_audioStreamRadius;
 // 0x000e9bb4
-extern const float g_audioStreamVolumeScale;
 // R5 address to verify
-extern const float g_audioStreamSpatialVolumeScale;
 // 0x000e9bf0
-extern const char g_audioStreamStationMarker[10];
 // 0x000e9be4
-extern const char g_audioStreamStationUrlMarker[9];
 // 0x000e9c10
-extern const char g_audioStreamMessageOffKey[12];
 // 0x000e9bfc
-extern const char g_audioStreamMessageFormat[17];
 // 0x000e9c60
 extern const char g_audioStreamOffsetFormat[45];
 // 0x000e9c3c
-extern const char g_audioStreamAttributesError[34];
 // 0x000e9c1c
-extern const char g_audioStreamPositionError[32];
 
 #endif // AUDIOSTREAM_H

@@ -41,8 +41,6 @@ public:
 #pragma pack(pop)
 STATIC_ASSERT(sizeof(CMenuPool) == 0x402);
 // R5 address to verify
-extern int g_menuSelectedRpc;
 // R5 address to verify
-extern int g_menuExitedRpc;
 
 #endif // MENUPOOL_H

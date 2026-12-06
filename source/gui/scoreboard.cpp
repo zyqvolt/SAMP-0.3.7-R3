@@ -18,27 +18,16 @@
 #include <string.h>
 extern "C" __int64 __cdecl _ftol2();
 // R5 address to verify
-int g_scoreboardNotificationRpc = 23;
 // 0x000ea6ac
-const char g_scoreboardSignedFormat[] = "%d";
 // 0x000e9344
-const char g_scoreboardUnsignedFormat[] = "%u";
 // 0x000ea6b0
-const char g_scoreboardPingTitle[] = "ping";
 // 0x000ea6b8
-const char g_scoreboardScoreTitle[] = "score";
 // 0x000ea6c0
-const char g_scoreboardNameTitle[] = "name";
 // R5 address to verify
-const char g_scoreboardIdTitle[] = "id";
 // R5 address to verify
-const float g_scoreboardIdRight = 56.0f;
 // 0x000ea6d0
-const char g_scoreboardCountProbe[] = "Players: 10000";
 // 0x000ea6e0
-const char g_scoreboardCountFormat[] = "Players: %d";
 // 0x000ea16c
-const float g_scoreboardHeaderInset = 5.0f;
 
 // R5 address to verify
 void ScoreboardSwapRows(ScoreboardRow* first, ScoreboardRow* second)
@@ -89,7 +78,7 @@ void CScoreboard::SendNotification()
         RakNet::BitStream stream;
         stream.Write(player);
         stream.Write((BYTE)0);
-        (*(RakClientInterface**)g_pNetGame)->RPC(&g_scoreboardNotificationRpc, &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
+        (*(RakClientInterface**)g_pNetGame)->RPC((int*)"\x17", &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
     }
     Close(true);
 }
@@ -146,14 +135,14 @@ void CScoreboard::UpdateList()
     for (int i = 0; i < count; i++)
     {
         ScoreboardRow* row = rows + i;
-        sprintf(text, g_scoreboardUnsignedFormat, row->id);
+        sprintf(text, "%u", row->id);
         list->AddItem(text, (void*)row->id, row->color);
         if (list->GetItem(i) && *row->name)
         {
             list->SetSubItemText(i, 0, row->name);
-            sprintf(text, g_scoreboardSignedFormat, row->score);
+            sprintf(text, "%d", row->score);
             list->SetSubItemText(i, 1, text);
-            sprintf(text, g_scoreboardUnsignedFormat, row->ping);
+            sprintf(text, "%u", row->ping);
             list->SetSubItemText(i, 2, text);
         }
     }
@@ -201,13 +190,13 @@ void CScoreboard::Draw()
             count = players->GetCount(FALSE) + 1;
     }
     char counter[64];
-    sprintf(counter, g_scoreboardCountFormat, count);
+    sprintf(counter, "Players: %d", count);
     RECT host = {(int)(x + 5.0f), (int)(y + 5.0f),
                  (int)(x + width), (int)(headerHeight + y)};
     // Native reaches this dereference even after the nullable earlier net gates.
     g_deviceFonts->DrawLittleText(0, ((CNetGame*)g_pNetGame)->hostName, host, 0x120, 0xffbebebe, TRUE);
 
-    FontSize size = g_deviceFonts->GetLittleTextScreenSize(g_scoreboardCountProbe, 0);
+    FontSize size = g_deviceFonts->GetLittleTextScreenSize("Players: 10000", 0);
     RECT players = {(int)(width - size.cx + x), host.top, (int)(x + width), host.bottom};
     g_deviceFonts->DrawLittleText(0, counter, players, 0x120, 0xffbebebe, TRUE);
 
@@ -220,20 +209,20 @@ void CScoreboard::Draw()
     int lineTop = header - g_deviceFonts->GetLittleFontHeight() - 3;
     column.top = (int)(lineTop + y);
     column.bottom = (int)(header + y);
-    g_deviceFonts->DrawLittleText(0, g_scoreboardIdTitle, column, 0x120, 0xff95b0d0, TRUE);
+    g_deviceFonts->DrawLittleText(0, "id", column, 0x120, 0xff95b0d0, TRUE);
 
     int advance = (int)(idWidthRatio * width);
     column.left += advance;
     column.right += advance;
-    g_deviceFonts->DrawLittleText(0, g_scoreboardNameTitle, column, 0x120, 0xff95b0d0, TRUE);
+    g_deviceFonts->DrawLittleText(0, "name", column, 0x120, 0xff95b0d0, TRUE);
     advance = (int)(nameWidthRatio * width);
     column.left += advance;
     column.right += advance;
-    g_deviceFonts->DrawLittleText(0, g_scoreboardScoreTitle, column, 0x120, 0xff95b0d0, TRUE);
+    g_deviceFonts->DrawLittleText(0, "score", column, 0x120, 0xff95b0d0, TRUE);
     advance = (int)(scoreWidthRatio * width);
     column.left += advance;
     column.right += advance;
-    g_deviceFonts->DrawLittleText(0, g_scoreboardPingTitle, column, 0x120, 0xff95b0d0, TRUE);
+    g_deviceFonts->DrawLittleText(0, "ping", column, 0x120, 0xff95b0d0, TRUE);
 }
 
 // 0x0006ea30

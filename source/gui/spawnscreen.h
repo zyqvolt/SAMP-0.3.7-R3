@@ -46,7 +46,6 @@ public:
 };
 #pragma pack(pop)
 // R5 address to verify
-extern const char g_spawnVersionText[];
 STATIC_ASSERT(sizeof(SpawnScreenVertex) == 28);
 STATIC_ASSERT(offsetof(CSpawnScreen, spawnText) == 4);
 

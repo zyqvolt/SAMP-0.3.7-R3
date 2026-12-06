@@ -13,11 +13,8 @@ IDirect3DDevice9* GameGetCurrentD3DDevice();
 // 0x000c3e40
 DWORD GameRwInvokeEngineSlot24(DWORD first, DWORD second);
 // R5 address to verify
-extern const float g_objectMotionRotationSentinel;
 // 0x000e611c
-extern const float g_objectMutationStep;
 // 0x000e6134
-extern const float g_objectRotationFactor;
 // 0x000ed468
 extern const float g_angleUpperBound;
 // 0x000ed464
@@ -42,7 +39,7 @@ extern const double g_aimVectorHalfPi;
 
 // Native axis table is indexed without a bounds check.
 // 0x00117400
-extern const CVector g_rwRotationAxes[3];
+extern CVector g_rwRotationAxes[3];
 // R5 address to verify
 extern float g_rwQueryAngle;
 // Quaternion layout here belongs to the GTA/RenderWare backend; it is opaque.
@@ -199,7 +196,7 @@ void GameRenderWithSceneRasters();
 // R5 address to verify
 extern BYTE g_entityCollisionScratch[0x1044];
 // R5 address to verify
-extern const CVector g_rwPreviewAxes[3];
+extern CVector g_rwPreviewAxes[3];
 // 0x000b1b00
 void* GameRwCreateLight(int type);
 // 0x000b1b70
@@ -322,11 +319,8 @@ extern const float g_dialogLineScale;
 // R5 address to verify
 float GameApproximateSqrt(float value);
 // 0x000ed304
-extern const char g_rwMaterialCountText[];
 // 0x000ed2e0
-extern const char g_rwMaterialNameText[];
 // 0x000ed2bc
-extern const char g_rwMaterialNullText[];
 
 // Opaque GTA entity/clump/hierarchy layout, not SA-MP wrapper pointers.
 // 0x000b67b0

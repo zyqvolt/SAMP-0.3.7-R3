@@ -16,11 +16,8 @@
 
 #include <string.h>
 // 0x000e6468
-const char g_vehiclePoolNotDeletedMessage[] = "Warning: vehicle %u was not deleted";
 // R5 address to verify
-int g_vehiclePoolDestroyRpc = 136;
 // 0x000e6434
-const char g_vehiclePoolQueueFullMessage[] = "All vehicle waiting slots are consumed!";
 
 // R5 address to verify
 int CVehiclePool::GetLargestId()
@@ -113,7 +110,7 @@ void CVehiclePool::Process()
                     goto next_vehicle;
                 }
                 float distance = vehicle->GetDistanceToLocalPlayer();
-                if (vehicle->GetSubtype() != 4 && distance < g_vehicleMarkerDistance && vehicle->IsSunk())
+                if (vehicle->GetSubtype() != 4 && distance < 200.0f && vehicle->IsSunk())
                 {
                     SendDestroyNotification(id);
                     goto next_vehicle;
@@ -172,7 +169,7 @@ BOOL CVehiclePool::Create(const VehiclePoolQueueEntry* entry)
 {
     if (m_pObjects[entry->id])
     {
-        g_pChat->AddDebugMessage(g_vehiclePoolNotDeletedMessage, (unsigned)entry->id);
+        g_pChat->AddDebugMessage("Warning: vehicle %u was not deleted", (unsigned)entry->id);
         Delete(entry->id);
     }
     m_pObjects[entry->id] = g_pGame->CreateVehicle(entry->model, entry->position.x, entry->position.y, entry->position.z, entry->rotation, entry->siren);
@@ -245,7 +242,7 @@ void CVehiclePool::SendDestroyNotification(WORD id)
         stream.Write(id);
         netGame = (CNetGame*)g_pNetGame;
         RakClientInterface* client = netGame->rakClient;
-        client->RPC(&g_vehiclePoolDestroyRpc, &stream, HIGH_PRIORITY, RELIABLE_SEQUENCED, 0, false);
+        client->RPC((int*)"\x88", &stream, HIGH_PRIORITY, RELIABLE_SEQUENCED, 0, false);
         netGame = (CNetGame*)g_pNetGame;
         local = netGame->pools->players->local;
         local->m_state.lastVehicle = 0xffff;
@@ -384,7 +381,7 @@ void CVehiclePool::Queue(const VehiclePoolQueueEntry* entry)
     while (++slot != 100);
     if (slot == 100)
     {
-        g_pChat->AddDebugMessage(g_vehiclePoolQueueFullMessage);
+        g_pChat->AddDebugMessage("All vehicle waiting slots are consumed!");
         return;
     }
     queueActive[slot] = 1;

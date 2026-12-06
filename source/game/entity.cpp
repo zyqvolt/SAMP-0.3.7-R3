@@ -14,7 +14,6 @@ extern const float g_entityRadiansToDegrees = 57.2957763671875f;
 // 0x000ea638
 extern const float g_entityEulerSign = -1.0f;
 // 0x000e928c
-extern const float g_entityBoundaryLift = 0.03999999910593033f;
 
 // 0x000ec54c
 const float g_entityUnavailableDistance = 100000.0f;
@@ -32,7 +31,6 @@ void* g_entityCollisionSavedContext;
 // R5 address to verify
 BYTE g_entityCollisionResult;
 // 0x000ec554
-const char g_entityDetachExceptionLabel[5] = "s113";
 
 // 0x0009eb10
 void CEntity::GetMatrix(CMatrix* matrix)
@@ -234,7 +232,7 @@ BOOL CEntity::EnforceWorldBoundries(float positiveX, float negativeX, float posi
             speed.z = 0.1f;
         }
         SetSpeed(speed);
-        matrix.position.z += g_entityBoundaryLift;
+        matrix.position.z += 0.03999999910593033f;
         SetMatrix(matrix);
         return TRUE;
     }
@@ -246,7 +244,7 @@ BOOL CEntity::EnforceWorldBoundries(float positiveX, float negativeX, float posi
             speed.z = 0.1f;
         }
         SetSpeed(speed);
-        matrix.position.z += g_entityBoundaryLift;
+        matrix.position.z += 0.03999999910593033f;
         SetMatrix(matrix);
         return TRUE;
     }
@@ -258,7 +256,7 @@ BOOL CEntity::EnforceWorldBoundries(float positiveX, float negativeX, float posi
             speed.z = 0.1f;
         }
         SetSpeed(speed);
-        matrix.position.z += g_entityBoundaryLift;
+        matrix.position.z += 0.03999999910593033f;
         SetMatrix(matrix);
         return TRUE;
     }
@@ -270,7 +268,7 @@ BOOL CEntity::EnforceWorldBoundries(float positiveX, float negativeX, float posi
             speed.z = 0.1f;
         }
         SetSpeed(speed);
-        matrix.position.z += g_entityBoundaryLift;
+        matrix.position.z += 0.03999999910593033f;
         SetMatrix(matrix);
         return TRUE;
     }
@@ -531,7 +529,7 @@ BOOL CEntity::SetModelIndex(int model)
             if (++polls > 200)
             {
                 if (g_pChat)
-                    g_pChat->AddDebugMessage(g_gameModelTimeoutWarning, model);
+                    g_pChat->AddDebugMessage("Warning: Model %u wouldn't load in time!", model);
                 return FALSE;
             }
         }
@@ -1471,6 +1469,6 @@ void __cdecl GameDetachBackendRwObject(void* entity, void* object)
         }
         // clang-format on
     }
-    __except (GameExceptionFilter(GetExceptionCode(), GetExceptionInformation(), g_entityDetachExceptionLabel))
+    __except (GameExceptionFilter(GetExceptionCode(), GetExceptionInformation(), "s113"))
     {}
 }

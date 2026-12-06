@@ -125,7 +125,6 @@ typedef float(__cdecl* GroundHeightFunction)(float x, float y);
 // R5 address to verify
 extern GroundHeightFunction g_renderGroundHeight;
 // 0x000e9b9c
-extern int g_renderMapClickRpc;
 // 0x00074480
 void ClientProcessMenuTransition();
 // 0x000a0440

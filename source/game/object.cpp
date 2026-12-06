@@ -96,7 +96,6 @@ STATIC_ASSERT(offsetof(ObjectRwAtomicPrefix, geometry) == 0x18);
 // 0x000ecd04
 const Scripting::OpcodeInfo g_objectSetRotationCommand = {0x453, "ifff"};
 // R5 address to verify
-extern const float g_objectMotionRotationSentinel = -999.0f;
 // 0x000ec550
 extern const float g_objectDegreesToRadians = 0.01745329238474369f;
 // R5 address to verify
@@ -108,11 +107,8 @@ extern const Scripting::OpcodeInfo g_objectAttachObjectCommand = {0x69a, "iiffff
 // 0x000e6170
 extern const float g_objectStreamingNearDistance = 300.0f;
 // R5 address to verify
-extern const float g_objectStreamingVehicleMargin = 30.0f;
 // 0x000e6120
-extern const float g_objectTurnVelocityScale = 0.01f;
 // R5 address to verify
-extern const float g_objectNegativeTurnVelocityLimit = -0.001f;
 // 0x001a2600
 void* g_objectSharedMaterialTexture = 0;
 // R5 address to verify
@@ -124,7 +120,6 @@ CMatrix g_objectAttachmentMatrix;
 // R5 address to verify
 CVector g_objectAttachmentZeroSpeed = {0, 0, 0};
 // 0x000ecd88
-extern const float g_objectRenderDistanceThreshold = 600.0f;
 // R5 address to verify
 BYTE g_objectRenderFlag;
 
@@ -246,7 +241,7 @@ void CObject::Move(float posX, float posY, float posZ, float speed, float rotX, 
     targetMatrix.position.z = posZ;
     moveSpeed = speed;
     motionFlags |= 1;
-    if (rotX > g_objectMotionRotationSentinel && rotY > g_objectMotionRotationSentinel && rotZ > g_objectMotionRotationSentinel)
+    if (rotX > (-999.0f) && rotY > (-999.0f) && rotZ > (-999.0f))
     {
         rotationEnabled = 1;
         float x, y, z;
@@ -459,7 +454,7 @@ void CObject::Process(float elapsedSeconds)
     {
         if (!GetRwObject() && g_pGame->GetPlayerPed()->IsInVehicle())
         {
-            if (GetDistanceToCamera() < streamingDistance - g_objectStreamingVehicleMargin && !g_pGame->IsModelAvailable(modelIndex))
+            if (GetDistanceToCamera() < streamingDistance - 30.0f && !g_pGame->IsModelAvailable(modelIndex))
                 g_pGame->RequestModel(modelIndex, 2);
         }
     }
@@ -574,13 +569,13 @@ void CObject::Process(float elapsedSeconds)
         GetEulerInverted(&x, &y, &z);
         float desired = targetEuler.z - remainingFraction * angleDelta.z;
         CVector turn;
-        turn.z = GetAngleDifference(z, desired) * g_objectTurnVelocityScale;
+        turn.z = GetAngleDifference(z, desired) * 0.01f;
         turn.x = 0;
         turn.y = 0;
         if (turn.z > 0.001f)
             turn.z = 0.001f;
-        else if (turn.z < g_objectNegativeTurnVelocityLimit)
-            turn.z = g_objectNegativeTurnVelocityLimit;
+        else if (turn.z < (-0.001f))
+            turn.z = (-0.001f);
         SetTurnSpeed(turn);
         GetMatrix(&current);
         GameQuaternionSlerp(&interpolatedQuaternion, &startQuaternion, &targetQuaternion, progress);
@@ -1237,7 +1232,7 @@ void CObject::Draw()
     GameSetupD3DFog(1);
     if (hasMaterials && materials.colorsChanged)
     {
-        if (cameraDistance < g_objectRenderDistanceThreshold)
+        if (cameraDistance < 600.0f)
         {
             SetupLighting();
             GameRwRenderObject(GetRwObject());
@@ -1246,7 +1241,7 @@ void CObject::Draw()
         else
             GameRwRenderObject(GetRwObject());
     }
-    else if (cameraDistance < g_objectRenderDistanceThreshold)
+    else if (cameraDistance < 600.0f)
         Render();
     else
         GameRwRenderObject(GetRwObject());

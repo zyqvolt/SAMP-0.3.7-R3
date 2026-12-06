@@ -62,26 +62,15 @@ STATIC_ASSERT(sizeof(ScoreboardRow) == 45);
 // R5 address to verify
 void ScoreboardSwapRows(ScoreboardRow* first, ScoreboardRow* second);
 // R5 address to verify
-extern int g_scoreboardNotificationRpc;
 // 0x000ea6ac
-extern const char g_scoreboardSignedFormat[];
 // 0x000e9344
-extern const char g_scoreboardUnsignedFormat[];
 // 0x000ea6b0
-extern const char g_scoreboardPingTitle[];
 // 0x000ea6b8
-extern const char g_scoreboardScoreTitle[];
 // 0x000ea6c0
-extern const char g_scoreboardNameTitle[];
 // R5 address to verify
-extern const char g_scoreboardIdTitle[];
 // R5 address to verify
-extern const float g_scoreboardIdRight;
 // 0x000ea6d0
-extern const char g_scoreboardCountProbe[];
 // 0x000ea6e0
-extern const char g_scoreboardCountFormat[];
 // 0x000ea16c
-extern const float g_scoreboardHeaderInset;
 
 #endif // SCOREBOARD_H

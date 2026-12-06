@@ -123,9 +123,9 @@ void Commands::DebugCreateVehicle(char* params)
             CMatrix matrix;
             ped->GetMatrix(&matrix);
             char type[9] = {0};
-            sprintf(type, g_debugVehicleTypeFormat, model);
-            g_pGame->CreateVehicle(model, matrix.position.x - g_scoreboardHeaderInset,
-                                  matrix.position.y - g_scoreboardHeaderInset, matrix.position.z + 1.0f,
+            sprintf(type, "TYPE_%d", model);
+            g_pGame->CreateVehicle(model, matrix.position.x - 5.0f,
+                                  matrix.position.y - 5.0f, matrix.position.z + 1.0f,
                                   0, FALSE)->Add();
             return;
         }

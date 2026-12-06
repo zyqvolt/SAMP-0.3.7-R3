@@ -4,16 +4,12 @@
 
 #include <string.h>
 // 0x000fe0c8
-extern const char g_menuItemKeys[24][33] = {"SAMP000", "SAMP100", "SAMP001", "SAMP101", "SAMP002", "SAMP102", "SAMP003", "SAMP103", "SAMP004", "SAMP104", "SAMP005", "SAMP105",
+char g_menuItemKeys[24][33] = {"SAMP000", "SAMP100", "SAMP001", "SAMP101", "SAMP002", "SAMP102", "SAMP003", "SAMP103", "SAMP004", "SAMP104", "SAMP005", "SAMP105",
                                             "SAMP006", "SAMP106", "SAMP007", "SAMP107", "SAMP008", "SAMP108", "SAMP009", "SAMP109", "SAMP010", "SAMP110", "SAMP011", "SAMP111"};
 // 0x000ecbfc
-extern const char g_menuDummy[6] = "DUMMY";
 // 0x000ecc04
-const char g_menuHeaderKey1[] = "SAMPRW2";
 // 0x000ecc0c
-const char g_menuHeaderKey0[] = "SAMPRW1";
 // 0x000ecc14
-const char g_menuTitleKey[] = "SAMPHED";
 
 // R5 address to verify
 const Scripting::OpcodeInfo g_menuHideCommand = {0x8da, "i"};
@@ -107,7 +103,7 @@ void CMenu::Hide()
 const char* CMenu::MS(BYTE row, BYTE column)
 {
     int index = column + row * 2;
-    return ((char*)items)[index * 33] ? ((const char*)g_menuItemKeys) + index * 33 : g_menuDummy;
+    return ((char*)items)[index * 33] ? ((const char*)g_menuItemKeys) + index * 33 : "DUMMY";
 }
 
 // 0x000a7710
@@ -123,15 +119,15 @@ BYTE CMenu::GetActiveRow()
 // 0x000a7740
 void CMenu::Show()
 {
-    Scripting::ProcessCommand(&g_menuCreateCommand, title[0] ? g_menuTitleKey : g_menuDummy, (double)x, (double)y, (widths[0] + widths[1]) / columns, (int)columns,
+    Scripting::ProcessCommand(&g_menuCreateCommand, title[0] ? "SAMPHED" : "DUMMY", (double)x, (double)y, (widths[0] + widths[1]) / columns, (int)columns,
                               interaction.enabled, 1, 1, &handle);
-    Scripting::ProcessCommand(&g_menuItemsCommand, handle, 0, columnTitles[0][0] ? g_menuHeaderKey0 : g_menuDummy, MS(0, 0), MS(1, 0), MS(2, 0), MS(3, 0), MS(4, 0), MS(5, 0),
+    Scripting::ProcessCommand(&g_menuItemsCommand, handle, 0, columnTitles[0][0] ? "SAMPRW1" : "DUMMY", MS(0, 0), MS(1, 0), MS(2, 0), MS(3, 0), MS(4, 0), MS(5, 0),
                               MS(6, 0), MS(7, 0), MS(8, 0), MS(9, 0), MS(10, 0), MS(11, 0));
     // Native uses column-zero width for both columns and VC7's _ftol2 conversion.
     Scripting::ProcessCommand(&g_menuWidthCommand, handle, 0, (int)widths[0]);
     if (columns == 2)
     {
-        Scripting::ProcessCommand(&g_menuItemsCommand, handle, 1, columnTitles[1][0] ? g_menuHeaderKey1 : g_menuDummy, MS(0, 1), MS(1, 1), MS(2, 1), MS(3, 1), MS(4, 1), MS(5, 1),
+        Scripting::ProcessCommand(&g_menuItemsCommand, handle, 1, columnTitles[1][0] ? "SAMPRW2" : "DUMMY", MS(0, 1), MS(1, 1), MS(2, 1), MS(3, 1), MS(4, 1), MS(5, 1),
                                   MS(6, 1), MS(7, 1), MS(8, 1), MS(9, 1), MS(10, 1), MS(11, 1));
         Scripting::ProcessCommand(&g_menuWidthCommand, handle, 1, (int)widths[0]);
     }

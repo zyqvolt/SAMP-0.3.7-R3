@@ -31,95 +31,50 @@
 // 0x000fe0b4
 DWORD g_rpcInitValue13C0B4 = 2;
 // 0x000e6060
-const char g_rpcConnectedFormat[] = "Connected to {B9C9BF}%.64s";
 // 0x000e607c
-const char g_rpcCouldNotSpawnPlayer[] = "Warning: Couldn't spawn player(%u)";
 // 0x000e6038
-const char g_rpcRejectedVersion[] = "CONNECTION REJECTED: Incorrect Version.";
 // 0x000e600c
-const char g_rpcRejectedNickname[] = "CONNECTION REJECTED: Unacceptable NickName";
 // 0x000e5fd4
-const char g_rpcNicknameLength[] = "Please choose another nick between and 3-20 characters";
 // 0x000e5fb4
-const char g_rpcNicknameCharacters[] = "Please use only a-z, A-Z, 0-9";
 // 0x000e5f80
-const char g_rpcNicknameQuit[] = "Use /quit to exit or press ESC and select Quit Game";
 // 0x000e5f58
-const char g_rpcRejectedMod[] = "CONNECTION REJECTED: Bad mod version.";
 // 0x000e5f20
-const char g_rpcRejectedSlot[] = "CONNECTION REJECTED: Unable to allocate a player slot.";
 // 0x000e5f1c
-const int g_rpcScrSetIngameTimer = 60;
 // 0x000e5f18
-const int g_rpcScrWorldPlayerAdd = 32;
 // 0x000e5f14
-const int g_rpcScrWorldPlayerDeath = 166;
 // 0x000e5f10
-const int g_rpcScrWorldPlayerRemove = 163;
 // 0x000e5f0c
-const int g_rpcScrWorldVehicleAdd = 164;
 // 0x000e5f08
-const int g_rpcScrWorldVehicleRemove = 165;
 // 0x000e5f04
-const int g_rpcScrSetVehicleParamsEx = 24;
 // 0x000e58f8
-const int g_rpcDamageVehicle = 106;
 // 0x000e5f00
-const int g_rpcScrSetPlayerSkillLevel = 34;
 // 0x000e5efc
-const int g_rpcScrCreate3DTextLabel = 36;
 // 0x000e5ef8
-const int g_rpcScrDestroy3DTextLabel = 58;
 // 0x000e5ef4
-const int g_rpcScrChatBubble = 59;
 // 0x000e5ef0
-const int g_rpcScrShowDialog = 61;
 // 0x000e5eec
-const int g_rpcScrServerJoin = 137;
 // 0x000e5ee8
-const int g_rpcScrServerQuit = 138;
 // 0x000e5ee4
-const int g_rpcScrInitGame = 139;
 // 0x000e5ee0
-const int g_rpcScrSetCheckpoint = 107;
 // 0x000e5edc
-const int g_rpcScrDisableCheckpoint = 37;
 // 0x000e5ed8
-const int g_rpcScrSetRaceCheckpoint = 38;
 // 0x000e5ed4
-const int g_rpcScrDisableRaceCheckpoint = 39;
 // 0x000e5ed0
-const int g_rpcSrvNetStats = 102;
 // 0x000e5ecc
-const int g_rpcScrGamemodeRestart = 40;
 // 0x000e5ec8
-const int g_rpcConnectionRejected = 130;
 // 0x000e5ec4
-const int g_rpcScrClientMessage = 93;
 // 0x000e5ec0
-const int g_rpcScrSetWorldTime = 94;
 // 0x000e5ebc
-const int g_rpcScrCreatePickup = 95;
 // 0x000e5eb8
-const int g_rpcScrDestroyPickup = 63;
 // 0x000e5eb4
-const int g_rpcScrDestroyWeaponPickup = 151;
 // 0x000e5eb0
-const int g_rpcScrSetWeather = 152;
 // 0x000e5eac
-const int g_rpcScrSetPlayerTime = 29;
 // 0x000e5ea8
-const int g_rpcScrToggleClock = 30;
 // 0x000e5e98
-const int g_rpcScrCancelEdit = 28;
 // 0x000e5e94
-const int g_rpcScrUpdateCameraTarget = 170;
 // 0x000e5e90
-const int g_rpcClientCheck = 103;
 // 0x000e5e8c
-const int g_rpcScrCreateActor = 171;
 // 0x000e5e88
-const int g_rpcScrDestroyActor = 172;
 
 // 0x0000e5a0
 void ScrDisableCheckpoint(RPCParameters* parameters)
@@ -305,52 +260,52 @@ void ScrStopCustomModels(RPCParameters* parameters)
 // 0x0000ecc0
 void UnRegisterRPCs(RakClientInterface* client)
 {
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrSetIngameTimer));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrWorldPlayerAdd));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrWorldPlayerDeath));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrWorldPlayerRemove));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrWorldVehicleAdd));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrWorldVehicleRemove));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrSetVehicleParamsEx));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_localRequestClassRpc));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_localSpawnRequestRpc));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcDamageVehicle));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_localEnterVehicleRpc));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_localExitVehicleRpc));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrSetPlayerSkillLevel));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrCreate3DTextLabel));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrDestroy3DTextLabel));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrChatBubble));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrShowDialog));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrServerJoin));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrServerQuit));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrInitGame));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_localChatRpc));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrSetCheckpoint));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrDisableCheckpoint));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrSetRaceCheckpoint));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrDisableRaceCheckpoint));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_netPlayersInfoRpc));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcSrvNetStats));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrGamemodeRestart));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcConnectionRejected));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrClientMessage));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrSetWorldTime));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrCreatePickup));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrDestroyPickup));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrDestroyWeaponPickup));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_scmEventRpcId));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrSetWeather));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrSetPlayerTime));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrToggleClock));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_objectEditAttachedRpc));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_objectEditRpc));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_objectSelectionRpc));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrCancelEdit));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrUpdateCameraTarget));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcClientCheck));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrCreateActor));
-    client->UnregisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrDestroyActor));
+    client->UnregisterAsRemoteProcedureCall((int*)"<");
+    client->UnregisterAsRemoteProcedureCall((int*)" ");
+    client->UnregisterAsRemoteProcedureCall((int*)"\xa6");
+    client->UnregisterAsRemoteProcedureCall((int*)"\xa3");
+    client->UnregisterAsRemoteProcedureCall((int*)"\xa4");
+    client->UnregisterAsRemoteProcedureCall((int*)"\xa5");
+    client->UnregisterAsRemoteProcedureCall((int*)"\x18");
+    client->UnregisterAsRemoteProcedureCall((int*)"\x80");
+    client->UnregisterAsRemoteProcedureCall((int*)"\x81");
+    client->UnregisterAsRemoteProcedureCall((int*)"j");
+    client->UnregisterAsRemoteProcedureCall((int*)"\x1a");
+    client->UnregisterAsRemoteProcedureCall((int*)"\x9a");
+    client->UnregisterAsRemoteProcedureCall((int*)"\x22");
+    client->UnregisterAsRemoteProcedureCall((int*)"$");
+    client->UnregisterAsRemoteProcedureCall((int*)":");
+    client->UnregisterAsRemoteProcedureCall((int*)";");
+    client->UnregisterAsRemoteProcedureCall((int*)"=");
+    client->UnregisterAsRemoteProcedureCall((int*)"\x89");
+    client->UnregisterAsRemoteProcedureCall((int*)"\x8a");
+    client->UnregisterAsRemoteProcedureCall((int*)"\x8b");
+    client->UnregisterAsRemoteProcedureCall((int*)"e");
+    client->UnregisterAsRemoteProcedureCall((int*)"k");
+    client->UnregisterAsRemoteProcedureCall((int*)"%");
+    client->UnregisterAsRemoteProcedureCall((int*)"&");
+    client->UnregisterAsRemoteProcedureCall((int*)"'");
+    client->UnregisterAsRemoteProcedureCall((int*)"\x9b");
+    client->UnregisterAsRemoteProcedureCall((int*)"f");
+    client->UnregisterAsRemoteProcedureCall((int*)"(");
+    client->UnregisterAsRemoteProcedureCall((int*)"\x82");
+    client->UnregisterAsRemoteProcedureCall((int*)"]");
+    client->UnregisterAsRemoteProcedureCall((int*)"^");
+    client->UnregisterAsRemoteProcedureCall((int*)"_");
+    client->UnregisterAsRemoteProcedureCall((int*)"\x3f");
+    client->UnregisterAsRemoteProcedureCall((int*)"\x97");
+    client->UnregisterAsRemoteProcedureCall((int*)"`");
+    client->UnregisterAsRemoteProcedureCall((int*)"\x98");
+    client->UnregisterAsRemoteProcedureCall((int*)"\x1d");
+    client->UnregisterAsRemoteProcedureCall((int*)"\x1e");
+    client->UnregisterAsRemoteProcedureCall((int*)"t");
+    client->UnregisterAsRemoteProcedureCall((int*)"u");
+    client->UnregisterAsRemoteProcedureCall((int*)"\x1b");
+    client->UnregisterAsRemoteProcedureCall((int*)"\x1c");
+    client->UnregisterAsRemoteProcedureCall((int*)"\xaa");
+    client->UnregisterAsRemoteProcedureCall((int*)"g");
+    client->UnregisterAsRemoteProcedureCall((int*)"\xab");
+    client->UnregisterAsRemoteProcedureCall((int*)"\xac");
 }
 
 // The original handlers use signed bits/8+1, including an extra byte for aligned data.
@@ -810,18 +765,18 @@ void ConnectionRejected(RPCParameters* parameters)
     BYTE reason;
     stream.Read(reason);
     if (reason == 1)
-        g_pChat->AddInfoMessage(g_rpcRejectedVersion);
+        g_pChat->AddInfoMessage("CONNECTION REJECTED: Incorrect Version.");
     else if (reason == 2)
     {
-        g_pChat->AddInfoMessage(g_rpcRejectedNickname);
-        g_pChat->AddInfoMessage(g_rpcNicknameLength);
-        g_pChat->AddInfoMessage(g_rpcNicknameCharacters);
-        g_pChat->AddInfoMessage(g_rpcNicknameQuit);
+        g_pChat->AddInfoMessage("CONNECTION REJECTED: Unacceptable NickName");
+        g_pChat->AddInfoMessage("Please choose another nick between and 3-20 characters");
+        g_pChat->AddInfoMessage("Please use only a-z, A-Z, 0-9");
+        g_pChat->AddInfoMessage("Use /quit to exit or press ESC and select Quit Game");
     }
     else if (reason == 3)
-        g_pChat->AddInfoMessage(g_rpcRejectedMod);
+        g_pChat->AddInfoMessage("CONNECTION REJECTED: Bad mod version.");
     else if (reason == 4)
-        g_pChat->AddInfoMessage(g_rpcRejectedSlot);
+        g_pChat->AddInfoMessage("CONNECTION REJECTED: Unable to allocate a player slot.");
     ((CNetGame*)g_pNetGame)->rakClient->Disconnect(500, 0);
 }
 
@@ -895,7 +850,7 @@ void ScrInitGame(RPCParameters* parameters)
     if (((CNetGame*)g_pNetGame)->settings->vehicleDamageFilter)
         GameInstallVehicleDamageFilter();
     g_pGame->SetWorldWeather(((CNetGame*)g_pNetGame)->settings->weather);
-    g_pChat->AddDebugMessage(g_rpcConnectedFormat, ((CNetGame*)g_pNetGame)->hostName);
+    g_pChat->AddDebugMessage("Connected to {B9C9BF}%.64s", ((CNetGame*)g_pNetGame)->hostName);
     ((CNetGame*)g_pNetGame)->gameState = CNetGame::StateConnected;
     players->local->PrepareForClassSelection();
 }
@@ -932,7 +887,7 @@ void ScrWorldPlayerAdd(RPCParameters* parameters)
     if (spawned == FALSE)
     {
         if (g_pChat)
-            g_pChat->AddDebugMessage(g_rpcCouldNotSpawnPlayer, (unsigned)id);
+            g_pChat->AddDebugMessage("Warning: Couldn't spawn player(%u)", (unsigned)id);
         return;
     }
     CPed* ped = remote->m_state.ped;
@@ -1183,7 +1138,7 @@ void EnterVehicle(RPCParameters* parameters)
     if (player <= 1004 && pool->players[player] && pool->players[player]->remote)
     {
         CRemotePlayer* remote = pool->players[player]->remote;
-        if (remote->GetDistanceToLocalPlayer() < g_vehicleMarkerDistance)
+        if (remote->GetDistanceToLocalPlayer() < 200.0f)
             remote->EnterVehicle((WORD)vehicle, isPassenger);
     }
 }
@@ -1202,7 +1157,7 @@ void ExitVehicle(RPCParameters* parameters)
     if (player <= 1004 && pool->players[player] && pool->players[player]->remote)
     {
         CRemotePlayer* remote = pool->players[player]->remote;
-        if (remote->GetDistanceToLocalPlayer() < g_vehicleMarkerDistance)
+        if (remote->GetDistanceToLocalPlayer() < 200.0f)
             remote->ExitVehicle();
     }
 }
@@ -1248,7 +1203,7 @@ void SendClientCheckResponse(BYTE type, DWORD argument, BYTE result)
     stream.Write(type);
     stream.Write(argument);
     stream.Write(result);
-    ((CNetGame*)g_pNetGame)->rakClient->RPC(const_cast<int*>(&g_rpcClientCheck), &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
+    ((CNetGame*)g_pNetGame)->rakClient->RPC((int*)"g", &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
 }
 
 // 0x00011a60
@@ -1499,50 +1454,50 @@ void Chat(RPCParameters* parameters)
 // 0x00012450
 void RegisterRPCs(RakClientInterface* client)
 {
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrSetPlayerSkillLevel), ScrSetPlayerSkillLevel);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrCreate3DTextLabel), ScrCreate3DTextLabel);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrDestroy3DTextLabel), ScrDestroy3DTextLabel);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrChatBubble), ScrChatBubble);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrShowDialog), ScrShowDialog);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrSetCheckpoint), ScrSetCheckpoint);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrDisableCheckpoint), ScrDisableCheckpoint);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrSetRaceCheckpoint), ScrSetRaceCheckpoint);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrDisableRaceCheckpoint), ScrDisableRaceCheckpoint);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_netPlayersInfoRpc), UpdateScoresPingsIps);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcSrvNetStats), SrvNetStats);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrGamemodeRestart), ScrGamemodeRestart);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcConnectionRejected), ConnectionRejected);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrClientMessage), ScrClientMessage);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrSetWorldTime), ScrSetWorldTime);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrCreatePickup), ScrCreatePickup);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrDestroyPickup), ScrDestroyPickup);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrDestroyWeaponPickup), ScrDestroyWeaponPickup);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_scmEventRpcId), ScmEvent);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrSetWeather), ScrSetWeather);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrSetPlayerTime), ScrSetPlayerTime);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrToggleClock), ScrToggleClock);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrSetIngameTimer), ScrSetIngameTimer);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrWorldPlayerAdd), ScrWorldPlayerAdd);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrWorldPlayerDeath), ScrWorldPlayerDeath);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrWorldPlayerRemove), ScrWorldPlayerRemove);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrWorldVehicleAdd), ScrWorldVehicleAdd);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrWorldVehicleRemove), ScrWorldVehicleRemove);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcDamageVehicle), DamageVehicle);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrSetVehicleParamsEx), ScrSetVehicleParamsEx);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_localEnterVehicleRpc), EnterVehicle);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_localExitVehicleRpc), ExitVehicle);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrServerJoin), ScrServerJoin);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrServerQuit), ScrServerQuit);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrInitGame), ScrInitGame);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_localChatRpc), Chat);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_localRequestClassRpc), RequestClass);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_localSpawnRequestRpc), RequestSpawn);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_objectEditAttachedRpc), EditAttachedObject);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_objectEditRpc), EditObject);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_objectSelectionRpc), EnterEditObject);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrCancelEdit), ScrCancelEdit);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrUpdateCameraTarget), ScrUpdateCameraTarget);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcClientCheck), ClientCheck);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrCreateActor), ScrCreateActor);
-    client->RegisterAsRemoteProcedureCall(const_cast<int*>(&g_rpcScrDestroyActor), ScrDestroyActor);
+    client->RegisterAsRemoteProcedureCall((int*)"\x22", ScrSetPlayerSkillLevel);
+    client->RegisterAsRemoteProcedureCall((int*)"$", ScrCreate3DTextLabel);
+    client->RegisterAsRemoteProcedureCall((int*)":", ScrDestroy3DTextLabel);
+    client->RegisterAsRemoteProcedureCall((int*)";", ScrChatBubble);
+    client->RegisterAsRemoteProcedureCall((int*)"=", ScrShowDialog);
+    client->RegisterAsRemoteProcedureCall((int*)"k", ScrSetCheckpoint);
+    client->RegisterAsRemoteProcedureCall((int*)"%", ScrDisableCheckpoint);
+    client->RegisterAsRemoteProcedureCall((int*)"&", ScrSetRaceCheckpoint);
+    client->RegisterAsRemoteProcedureCall((int*)"'", ScrDisableRaceCheckpoint);
+    client->RegisterAsRemoteProcedureCall((int*)"\x9b", UpdateScoresPingsIps);
+    client->RegisterAsRemoteProcedureCall((int*)"f", SrvNetStats);
+    client->RegisterAsRemoteProcedureCall((int*)"(", ScrGamemodeRestart);
+    client->RegisterAsRemoteProcedureCall((int*)"\x82", ConnectionRejected);
+    client->RegisterAsRemoteProcedureCall((int*)"]", ScrClientMessage);
+    client->RegisterAsRemoteProcedureCall((int*)"^", ScrSetWorldTime);
+    client->RegisterAsRemoteProcedureCall((int*)"_", ScrCreatePickup);
+    client->RegisterAsRemoteProcedureCall((int*)"\x3f", ScrDestroyPickup);
+    client->RegisterAsRemoteProcedureCall((int*)"\x97", ScrDestroyWeaponPickup);
+    client->RegisterAsRemoteProcedureCall((int*)"`", ScmEvent);
+    client->RegisterAsRemoteProcedureCall((int*)"\x98", ScrSetWeather);
+    client->RegisterAsRemoteProcedureCall((int*)"\x1d", ScrSetPlayerTime);
+    client->RegisterAsRemoteProcedureCall((int*)"\x1e", ScrToggleClock);
+    client->RegisterAsRemoteProcedureCall((int*)"<", ScrSetIngameTimer);
+    client->RegisterAsRemoteProcedureCall((int*)" ", ScrWorldPlayerAdd);
+    client->RegisterAsRemoteProcedureCall((int*)"\xa6", ScrWorldPlayerDeath);
+    client->RegisterAsRemoteProcedureCall((int*)"\xa3", ScrWorldPlayerRemove);
+    client->RegisterAsRemoteProcedureCall((int*)"\xa4", ScrWorldVehicleAdd);
+    client->RegisterAsRemoteProcedureCall((int*)"\xa5", ScrWorldVehicleRemove);
+    client->RegisterAsRemoteProcedureCall((int*)"j", DamageVehicle);
+    client->RegisterAsRemoteProcedureCall((int*)"\x18", ScrSetVehicleParamsEx);
+    client->RegisterAsRemoteProcedureCall((int*)"\x1a", EnterVehicle);
+    client->RegisterAsRemoteProcedureCall((int*)"\x9a", ExitVehicle);
+    client->RegisterAsRemoteProcedureCall((int*)"\x89", ScrServerJoin);
+    client->RegisterAsRemoteProcedureCall((int*)"\x8a", ScrServerQuit);
+    client->RegisterAsRemoteProcedureCall((int*)"\x8b", ScrInitGame);
+    client->RegisterAsRemoteProcedureCall((int*)"e", Chat);
+    client->RegisterAsRemoteProcedureCall((int*)"\x80", RequestClass);
+    client->RegisterAsRemoteProcedureCall((int*)"\x81", RequestSpawn);
+    client->RegisterAsRemoteProcedureCall((int*)"t", EditAttachedObject);
+    client->RegisterAsRemoteProcedureCall((int*)"u", EditObject);
+    client->RegisterAsRemoteProcedureCall((int*)"\x1b", EnterEditObject);
+    client->RegisterAsRemoteProcedureCall((int*)"\x1c", ScrCancelEdit);
+    client->RegisterAsRemoteProcedureCall((int*)"\xaa", ScrUpdateCameraTarget);
+    client->RegisterAsRemoteProcedureCall((int*)"g", ClientCheck);
+    client->RegisterAsRemoteProcedureCall((int*)"\xab", ScrCreateActor);
+    client->RegisterAsRemoteProcedureCall((int*)"\xac", ScrDestroyActor);
 }

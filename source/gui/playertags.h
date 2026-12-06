@@ -39,11 +39,8 @@ public:
     void OnResetDevice();
 };
 // 0x000ea648
-extern const float g_playerTagDistanceHeight;
 // 0x000e6304
-extern const char g_playerTagStatusBack[2];
 // 0x000e62ec
-extern const char g_playerTagStatusFront[2];
 // R5 address to verify
 extern CMatrix g_nametagVehicleMatrix;
 // R5 address to verify
@@ -57,7 +54,6 @@ extern CVector g_nametagDrawPosition;
 // R5 address to verify
 extern const Scripting::OpcodeInfo g_nametagLineOfSightCommand;
 // 0x000ea790
-extern const char g_nametagNameFormat[8];
 // 0x00075330
 void ClientDrawLabels();
 // 0x00074210
@@ -66,21 +62,13 @@ void ClientDrawPlayerTags();
 // R5 address to verify
 extern PlayerTagVertex g_playerTagVertices[12];
 // 0x000ea64c
-extern const float g_playerTagFillScale;
 // 0x000ea650
-extern const float g_playerTagInnerBottom;
 // 0x000ea654
-extern const float g_playerTagHalfWidth;
 // 0x000ea658
-extern const float g_playerTagOuterRight;
 // 0x000ea65c
-extern const float g_playerTagOuterBottom;
 // 0x000ea660
-extern const float g_playerTagOuterTop;
 // 0x000e5804
-extern const float g_playerTagOuterLeft;
 // 0x000e590c
-extern const float g_playerTagArmourOffset;
 #endif
 
 #ifndef SAMP_LEGACY_PLAYER_TAGS_H
@@ -131,7 +119,6 @@ public:
 // R5 address to verify
 extern BYTE g_legacyPlayerTagStorage[448];
 // 0x000ea694
-extern const char g_legacyPlayerTagTextureName[];
 // 0x000ea68c
 extern const float g_legacyPlayerTagInv256;
 // 0x000ea690

@@ -20,11 +20,8 @@ DWORD g_clientInputOutsideClick;
 // R5 address to verify
 DWORD g_clientScoreboardOutsideClick;
 // 0x000e98f0
-const char g_screenshotFilenamePattern[] = "\\screens\\sa-mp-%03i.png";
 // 0x000ea7b4
-const char g_screenshotTakenMessage[] = "Screenshot Taken - sa-mp-%03i.png";
 // 0x000ea798
-const char g_screenshotFailureMessage[] = "Unable to save screenshot.";
 
 // R5 address to verify
 WNDPROC g_clientPreviousWindowProcedure;
@@ -271,7 +268,7 @@ int ClientFindScreenshotFilename(std::string* path)
     int index;
     for (index = 0; index < 1000; index++)
     {
-        sprintf(candidate, (*path + g_screenshotFilenamePattern).c_str(), index);
+        sprintf(candidate, (*path + "\\screens\\sa-mp-%03i.png").c_str(), index);
         WIN32_FIND_DATAA data;
         HANDLE found = FindFirstFileA(candidate, &data);
         if (found == INVALID_HANDLE_VALUE)

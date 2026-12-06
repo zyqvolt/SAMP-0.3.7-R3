@@ -14,19 +14,12 @@
 // R5 address to verify
 CModelPreview* g_modelPreview;
 // 0x000ea62c
-const float g_previewPedDistanceScale = -2.25f;
 // 0x000ea630
-const float g_previewBoatDistance = -5.5f;
 // 0x000ea634
-const float g_previewBoatRadiusScale = 2.5f;
 // 0x000ea638
-const float g_previewVehicleDistance = -1.0f;
 // 0x000ea63c
-const float g_previewHeight = 50.0f;
 // 0x000ea640
-const float g_previewObjectDistance = -0.1f;
 // 0x000ea644
-const float g_previewObjectRadiusScale = 2.25f;
 
 // 0x0006ccc0
 CModelPreview::CModelPreview()
@@ -115,7 +108,7 @@ void* CModelPreview::RenderPed(int model, DWORD background, const CVector* rotat
     if (!raster || !result || !ped)
         return 0;
     // Native special height is DWORD 0x42489999 (the lower neighbour of 50.15f).
-    ped->Teleport(0, zoom * g_previewPedDistanceScale, model != 162 ? 50.05f : 50.149997711181640625f);
+    ped->Teleport(0, zoom * (-2.25f), model != 162 ? 50.05f : 50.149997711181640625f);
     ped->SetModelIndex(model);
     ped->SetCollisionProcessed(FALSE);
     ped->SetCollisionFlag(FALSE);
@@ -164,10 +157,10 @@ void* CModelPreview::RenderVehicle(int model, DWORD background, const CVector* r
         return 0;
     vehicle->SetCollisionProcessed(FALSE);
     vehicle->SetCollisionFlag(FALSE);
-    float distance = (g_previewVehicleDistance - 2.0f * GameGetModelCollisionRadius(model)) * zoom;
+    float distance = ((-1.0f) - 2.0f * GameGetModelCollisionRadius(model)) * zoom;
     if (vehicle->GetSubtype() == 4)
     {
-        distance = g_previewBoatDistance - g_previewBoatRadiusScale * GameGetModelCollisionRadius(model);
+        distance = (-5.5f) - 2.5f * GameGetModelCollisionRadius(model);
     }
     vehicle->Teleport(0, distance, 50.0f);
     if (primary != -1 && secondary != -1)
@@ -215,7 +208,7 @@ void* CModelPreview::RenderObjectEntity(int model, DWORD background, const CVect
     CObject* object = new CObject(model, initialPosition.x, initialPosition.y, initialPosition.z, initialRotation, 0, 0, 0, 0);
     if (!object || !object->m_pGameEntity)
         return result;
-    float distance = (g_previewObjectDistance - g_previewObjectRadiusScale * GameGetModelCollisionRadius(model)) * zoom;
+    float distance = ((-0.1f) - 2.25f * GameGetModelCollisionRadius(model)) * zoom;
     CMatrix matrix;
     memset(&matrix, 0, sizeof(matrix));
     object->GetMatrix(&matrix);
@@ -233,7 +226,7 @@ void* CModelPreview::RenderObjectEntity(int model, DWORD background, const CVect
     object->ApplyMatrix(matrix);
     CVector centre;
     object->GetBoundCentre(&centre);
-    float height = g_previewHeight - (centre.z - g_previewHeight);
+    float height = 50.0f - (centre.z - 50.0f);
     object->Teleport(-centre.x, distance, height);
     BOOL changed = FALSE;
     if (!object->GetRwObject())

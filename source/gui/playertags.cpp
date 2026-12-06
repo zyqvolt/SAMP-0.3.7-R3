@@ -32,39 +32,26 @@ CVector g_nametagDrawPosition;
 // R5 address to verify
 const Scripting::OpcodeInfo g_nametagLineOfSightCommand = {0x6bd, "ffffffiiiii"};
 // 0x000ea790
-const char g_nametagNameFormat[8] = "%s (%d)";
 // R5 address to verify
 PlayerTagVertex g_playerTagVertices[12] = {{0, 0, 0, 1, 0xff000000}, {0, 25, 0, 1, 0xff000000}, {100, 25, 0, 1, 0xff000000}, {100, 0, 0, 1, 0xff000000},
                                            {2, 2, 0, 1, 0xff4b0b14}, {2, 18, 0, 1, 0xff4b0b14}, {96, 18, 0, 1, 0xff4b0b14},  {96, 2, 0, 1, 0xff4b0b14},
                                            {2, 2, 0, 1, 0xffb92228}, {2, 18, 0, 1, 0xffb92228}, {96, 18, 0, 1, 0xffb92228},  {96, 2, 0, 1, 0xffb92228}};
 // 0x000ea64c
-const float g_playerTagFillScale = 0.38461539149284363f;
 // 0x000ea650
-const float g_playerTagInnerBottom = 23.0f;
 // 0x000ea654
-const float g_playerTagHalfWidth = 19.0f;
 // 0x000ea658
-const float g_playerTagOuterRight = 21.0f;
 // 0x000ea65c
-const float g_playerTagOuterBottom = 24.0f;
 // 0x000ea660
-const float g_playerTagOuterTop = 18.0f;
 // 0x000e5804
-const float g_playerTagOuterLeft = 20.0f;
 // 0x000e590c
-const float g_playerTagArmourOffset = 8.0f;
 // 0x000ea648
-const float g_playerTagDistanceHeight = 0.0475f;
 // 0x000e6304
-const char g_playerTagStatusBack[2] = "C";
 // 0x000e62ec
-const char g_playerTagStatusFront[2] = "E";
 // 0x000ea68c
 const float g_legacyPlayerTagInv256 = 0.00390625f;
 // 0x000ea690
 const float g_legacyPlayerTagInv16 = 0.0625f;
 // 0x000ea694
-const char g_legacyPlayerTagTextureName[] = "bland.png";
 
 // Legacy0.2x renderer retained in DL alongside the newer screen-space tags.
 // R5 address to verify
@@ -300,10 +287,10 @@ void CPlayerTags::DrawLabel(const CVector* position, const char* text, DWORD col
         badge.right = badge.left + 1;
         if (status == 2)
         {
-            back->DrawTextA(0, g_playerTagStatusBack, 1, &badge, 0x105, 0xff000000);
+            back->DrawTextA(0, "C", 1, &badge, 0x105, 0xff000000);
             badge.top -= 2;
             badge.left -= 1;
-            front->DrawTextA(0, g_playerTagStatusFront, 1, &badge, 0x105, 0xffe3e1e3);
+            front->DrawTextA(0, "E", 1, &badge, 0x105, 0xffe3e1e3);
         }
     }
 }
@@ -577,7 +564,7 @@ void CLegacyPlayerTags::RestoreDeviceObjects()
 {
     if (!m_pTexture)
     {
-        if (FAILED(D3DXCreateTextureFromFileExA(m_pDevice, g_legacyPlayerTagTextureName, D3DX_DEFAULT, D3DX_DEFAULT, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, D3DX_DEFAULT,
+        if (FAILED(D3DXCreateTextureFromFileExA(m_pDevice, "bland.png", D3DX_DEFAULT, D3DX_DEFAULT, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, D3DX_DEFAULT,
                                                 D3DX_DEFAULT, 0, NULL, NULL, &m_pTexture)))
         {
             m_pTexture = NULL;

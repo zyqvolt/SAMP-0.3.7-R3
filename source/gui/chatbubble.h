@@ -37,9 +37,7 @@ STATIC_ASSERT(sizeof(CChatBubble) == 0x44a20);
 // 0x00017690
 int FormatChatBubbleText(char* text, int width, int tolerance);
 // R5 address to verify
-extern const float g_chatBubbleLineDistanceScale;
 // R5 address to verify
-extern const float g_chatBubbleDistanceBase;
 // 0x000e9c90
 extern const float g_chatBubbleHeightLift;
 

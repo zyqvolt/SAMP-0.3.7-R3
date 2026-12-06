@@ -11,7 +11,6 @@
 // R5 address to verify
 DWORD g_objectPoolLastTick;
 // 0x000e60a4
-const float g_objectPoolSecondsPerTick = 0.001f;
 
 // R5 address to verify
 GameEntityCollisionShape g_objectPoolRayOrigin;
@@ -20,9 +19,7 @@ GameEntityCollisionShape g_objectPoolRayEnd;
 // R5 address to verify
 CObject* g_objectPoolRayDebugObject;
 // 0x000e60b0
-const char g_objectPoolRayOriginText[8] = "Sphere1";
 // 0x000e60a8
-const char g_objectPoolRayEndText[8] = "Sphere2";
 
 // 0x00012800
 CObjectPool::CObjectPool()
@@ -116,7 +113,7 @@ void CObjectPool::Process()
         g_objectPoolLastTick = RakNet::GetTime();
     DWORD now = RakNet::GetTime();
     LONG delta = (LONG)(now - g_objectPoolLastTick);
-    float seconds = (float)delta * g_objectPoolSecondsPerTick;
+    float seconds = (float)delta * 0.001f;
     DWORD i = 0;
     if ((LONG)i <= largestId)
     {
@@ -315,8 +312,8 @@ void DrawObjectPoolCollisionDebug()
     CVector origin, end;
     memcpy(&origin, g_objectPoolRayOrigin.words, 12);
     memcpy(&end, g_objectPoolRayEnd.words, 12);
-    g_deviceLabel->Draw(&origin, g_objectPoolRayOriginText, 0xffffffff, TRUE, FALSE);
-    g_deviceLabel->Draw(&end, g_objectPoolRayEndText, 0xffffffff, TRUE, FALSE);
+    g_deviceLabel->Draw(&origin, "Sphere1", 0xffffffff, TRUE, FALSE);
+    g_deviceLabel->Draw(&end, "Sphere2", 0xffffffff, TRUE, FALSE);
     if (!g_objectPoolRayDebugObject)
     {
         CVector rotation = {0, 0, 0};

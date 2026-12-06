@@ -103,8 +103,8 @@ BOOL GameInitializeVersionPatches()
     }
     UnFuck((void*)0x866cd8, 10);
     UnFuck((void*)0x866ccc, 10);
-    memcpy((void*)0x866cd8, g_gameStartupTitle, 6);
-    memcpy((void*)0x866ccc, g_gameStartupTitle, 6);
+    memcpy((void*)0x866cd8, "title", 6);
+    memcpy((void*)0x866ccc, "title", 6);
     UnFuck((void*)0x745b87, 0x44);
     memset((void*)0x745b87, 0x90, 0x44);
     UnFuck((void*)0x7459e1, 2);

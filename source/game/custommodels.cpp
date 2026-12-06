@@ -25,17 +25,11 @@
 #include <static_assert.h>
 
 // 0x000e5ca8
-const char g_customDeleteDffPattern[] = "%s\\0x%X.dff";
 // 0x000e5cb4
-const char g_customDeleteTxdPattern[] = "%s\\0x%X.txd";
 // 0x000e5cc0
-const char g_customDeleteTempPattern[] = "%s\\%s";
 // 0x000e5cf4
-const char g_customFindTempPattern[] = "%s/*.temp";
 // 0x000e5ce8
-const char g_customFindDffPattern[] = "%s/*.dff";
 // 0x000e5cdc
-const char g_customFindTxdPattern[] = "%s/*.txd";
 
 // 0x0026eb98
 CCustomModels* g_customModels;
@@ -44,7 +38,7 @@ DWORD g_gameLoadingCustomModel;
 
 // Original owning type/name unconfirmed; preserve this distinct native entry.
 // 0x00114b10
-const GameModelReferencePatch g_gameModelReferencePatchesUS[707] = {
+GameModelReferencePatch g_gameModelReferencePatchesUS[707] = {
     {0x0040122a, 0x8b}, {0x00403da4, 0x8b}, {0x00403ecc, 0x8b}, {0x00405cdf, 0x8b}, {0x00405e50, 0x8b}, {0x004063f1, 0x8b}, {0x00406b11, 0x8b}, {0x00407b21, 0x8b},
     {0x00407b72, 0x8b}, {0x00407b92, 0x8b}, {0x004080b4, 0x8b}, {0x004082f4, 0x8b}, {0x004083a4, 0x8b}, {0x00408894, 0x8b}, {0x004088a8, 0x8b}, {0x00408903, 0x8b},
     {0x004089cf, 0x8b}, {0x00408cd0, 0x8b}, {0x00408d1d, 0x8b}, {0x00408ec0, 0x8b}, {0x004093f4, 0x8b}, {0x004097b3, 0x8b}, {0x004098a6, 0x8b}, {0x004098fc, 0x8b},
@@ -136,7 +130,7 @@ const GameModelReferencePatch g_gameModelReferencePatchesUS[707] = {
     {0x01570310, 0x8b}, {0x01570404, 0x8b}, {0x0157045d, 0x8b},
 };
 // 0x001158e0
-const GameModelReferencePatch g_gameModelReferencePatchesEU[707] = {
+GameModelReferencePatch g_gameModelReferencePatchesEU[707] = {
     {0x0040121f, 0x8b}, {0x00403da4, 0x8b}, {0x00403ecc, 0x8b}, {0x00405cdf, 0x8b}, {0x00405e50, 0x8b}, {0x004063f1, 0x8b}, {0x00406b0d, 0x8b}, {0x00407b21, 0x8b},
     {0x00407b72, 0x8b}, {0x00407b92, 0x8b}, {0x004080b4, 0x8b}, {0x004082f4, 0x8b}, {0x004083a4, 0x8b}, {0x00408894, 0x8b}, {0x004088a8, 0x8b}, {0x00408903, 0x8b},
     {0x004089cf, 0x8b}, {0x00408cd0, 0x8b}, {0x00408d1d, 0x8b}, {0x00408ec0, 0x8b}, {0x004093f4, 0x8b}, {0x004097b3, 0x8b}, {0x004098a6, 0x8b}, {0x004098fc, 0x8b},
@@ -228,37 +222,23 @@ const GameModelReferencePatch g_gameModelReferencePatchesEU[707] = {
     {0x015703a0, 0x8b}, {0x01570494, 0x8b}, {0x015704ed, 0x8b},
 };
 // 0x000e5bc0
-const char g_customServerCachePattern[] = "%s\\%s.%d";
 // 0x000e5bcc
-const char g_customLocalCachePattern[] = "%s\\local";
 // 0x000eccd0
-const char g_customCollisionWrongType[] = "[Error] not a COL3 collision";
 // 0x000ecca4
-const char g_customCollisionLoadFailed[] = "[Error] model loader failed to load col.";
 // 0x000ecc70
-const char g_customCollisionAllocationFailed[] = "[Error] model loader failed to allocated a new col.";
 // 0x000e5e4c
-const char g_customDownloadSizeError[] = "[error] file 0x%X bad length got:%u expected:%u. Deleting..";
 // 0x000e5e18
-const char g_customDownloadCrcError[] = "[error] file 0x%X bad checksum (0x%X). Deleting..";
 // R5 address to verify
 char g_customProxy[261];
 // 0x000ed8a4
-const char g_customRegistryKey[] = "Software\\SAMP";
 // 0x000ed8c0
-const char g_customProxyValue[] = "artwork_proxy";
 // 0x000e5c28
-const char g_customLogUrlsOption[] = "logurls";
 // 0x000e5c18
-const char g_customUrlLogFormat[] = "[url 0x%X]: %s";
 // 0x000e5bf0
-const char g_customNoFreeWorkerError[] = "[error] AddURLRequest: No free slots!";
 // 0x000e5d38
-const char g_customUrlInfoError[] = "DownloadRedirect: Can't fill download info!";
 // 0x000e5d00
-const char g_customUrlOpenError[] = "DownloadRedirect: Can't open temp file for writing!";
 // 0x00102390
-const DWORD g_customCrcTable[256] = {
+DWORD g_customCrcTable[256] = {
     0x00000000, 0x77073096, 0xee0e612c, 0x990951ba, 0x076dc419, 0x706af48f, 0xe963a535, 0x9e6495a3, 0x0edb8832, 0x79dcb8a4, 0xe0d5e91e, 0x97d2d988, 0x09b64c2b, 0x7eb17cbd,
     0xe7b82d07, 0x90bf1d91, 0x1db71064, 0x6ab020f2, 0xf3b97148, 0x84be41de, 0x1adad47d, 0x6ddde4eb, 0xf4d4b551, 0x83d385c7, 0x136c9856, 0x646ba8c0, 0xfd62f97a, 0x8a65c9ec,
     0x14015c4f, 0x63066cd9, 0xfa0f3d63, 0x8d080df5, 0x3b6e20c8, 0x4c69105e, 0xd56041e4, 0xa2677172, 0x3c03e4d1, 0x4b04d447, 0xd20d85fd, 0xa50ab56b, 0x35b5a8fa, 0x42b2986c,
@@ -282,23 +262,14 @@ const DWORD g_customCrcTable[256] = {
 // R5 address to verify
 CCustomModels* g_customDownloadManager;
 // 0x000e5ccc
-const char g_customTemporaryPathPattern[] = "%s/%05d_%X.temp";
 // 0x000e5d34
-const char g_customDownloadWriteMode[] = "wb";
 // 0x000e6d8c
-const char g_customDownloadReadMode[] = "rb";
 // 0x000e5d64
-const char g_customFillDownloadError[] = "Can't fill download info for CRC: 0x%X";
 // 0x000e5bd8
-const char g_customDffCachePattern[] = "%s/0x%X.dff";
 // 0x000e5be4
-const char g_customTxdCachePattern[] = "%s/0x%X.txd";
 // R5 address to verify
-int g_customRequestDffRpc = 181;
 // R5 address to verify
-int g_customRequestTxdRpc = 182;
 // R5 address to verify
-int g_customRequestsCompleteRpc = 184;
 
 STATIC_ASSERT(sizeof(SizeT) == 4);
 
@@ -353,11 +324,11 @@ void CCustomModels::Initialize()
         return;
     GameInitializeCustomModelInfo();
     GameRegisterCustomCollisionPlugin();
-    _snprintf((char*)nativeState + 0x10e, 260, g_customLocalCachePattern, ClientGetCacheDirectory());
+    _snprintf((char*)nativeState + 0x10e, 260, "%s\\local", ClientGetCacheDirectory());
     char host[26];
     memset(host, 0, sizeof(host));
     SanitizeCacheHost(host, 25, (const char*)((CNetGame*)g_pNetGame)->nativeState + 0x30);
-    _snprintf((char*)nativeState + 9, 260, g_customServerCachePattern, ClientGetCacheDirectory(), host, *(int*)(((CNetGame*)g_pNetGame)->nativeState + 0x235));
+    _snprintf((char*)nativeState + 9, 260, "%s\\%s.%d", ClientGetCacheDirectory(), host, *(int*)(((CNetGame*)g_pNetGame)->nativeState + 0x235));
     if (!ClientPathExists((char*)nativeState + 9))
         CreateDirectoryA((char*)nativeState + 9, 0);
     nativeState[8] = 1;
@@ -368,10 +339,10 @@ void CCustomModels::Initialize()
 bool CCustomModels::IsDffCached(DWORD hash)
 {
     char path[264];
-    _snprintf(path, 260, g_customDffCachePattern, (char*)this + 9, hash);
+    _snprintf(path, 260, "%s/0x%X.dff", (char*)this + 9, hash);
     if (ClientPathExists(path))
         return true;
-    _snprintf(path, 260, g_customDffCachePattern, (char*)this + 0x10e, hash);
+    _snprintf(path, 260, "%s/0x%X.dff", (char*)this + 0x10e, hash);
     return ClientPathExists(path) ? true : false;
 }
 
@@ -379,10 +350,10 @@ bool CCustomModels::IsDffCached(DWORD hash)
 bool CCustomModels::IsTxdCached(DWORD hash)
 {
     char path[264];
-    _snprintf(path, 260, g_customTxdCachePattern, (char*)this + 9, hash);
+    _snprintf(path, 260, "%s/0x%X.txd", (char*)this + 9, hash);
     if (ClientPathExists(path))
         return true;
-    _snprintf(path, 260, g_customTxdCachePattern, (char*)this + 0x10e, hash);
+    _snprintf(path, 260, "%s/0x%X.txd", (char*)this + 0x10e, hash);
     return ClientPathExists(path) ? true : false;
 }
 
@@ -539,8 +510,8 @@ DWORD CCustomModels::CountEnabledPausedWorkers()
 // 0x0000c380
 void CCustomModels::QueueUrl(CustomModelDownload* download, const char* url)
 {
-    if (g_pChat && g_pConfig && g_pConfig->GetIntValue(g_customLogUrlsOption))
-        g_pChat->AddInfoMessage(g_customUrlLogFormat, download->hash, url);
+    if (g_pChat && g_pConfig && g_pConfig->GetIntValue("logurls"))
+        g_pChat->AddInfoMessage("[url 0x%X]: %s", download->hash, url);
     g_customDownloadManager = this;
     if (!nativeState[0x1344])
         StartWorkers();
@@ -552,7 +523,7 @@ void CCustomModels::QueueUrl(CustomModelDownload* download, const char* url)
             goto enqueue;
     }
     if (g_pChat)
-        g_pChat->AddDebugMessage(g_customNoFreeWorkerError);
+        g_pChat->AddDebugMessage("[error] AddURLRequest: No free slots!");
     return;
 
 enqueue:
@@ -568,12 +539,12 @@ bool CCustomModels::VerifyTxd(const char* filename, DWORD hash)
     CTxdFile file;
     if (!file.LoadFile(filename))
     {
-        g_pChat->AddInfoMessage(g_customTxdVerifyError, hash, file.error);
+        g_pChat->AddInfoMessage("[warning] Could not verify 0x%X.txd. Error(%d) Deleting..", hash, file.error);
         return false;
     }
     if (file.textureCount > 1024)
     {
-        g_pChat->AddInfoMessage(g_customTxdCountError, hash, (DWORD)file.textureCount);
+        g_pChat->AddInfoMessage("[warning] Too many textures in 0x%X.txd. (%u) Deleting..", hash, (DWORD)file.textureCount);
         return false;
     }
     return true;
@@ -594,7 +565,7 @@ DWORD CCustomModels::ParseCacheHash(const char* filename)
 BOOL CCustomModels::DeleteCachedDff(DWORD hash)
 {
     char path[264];
-    _snprintf(path, 260, g_customDeleteDffPattern, (char*)this + 9, hash);
+    _snprintf(path, 260, "%s\\0x%X.dff", (char*)this + 9, hash);
     return DeleteFileA(path);
 }
 
@@ -602,7 +573,7 @@ BOOL CCustomModels::DeleteCachedDff(DWORD hash)
 BOOL CCustomModels::DeleteCachedTxd(DWORD hash)
 {
     char path[264];
-    _snprintf(path, 260, g_customDeleteTxdPattern, (char*)this + 9, hash);
+    _snprintf(path, 260, "%s\\0x%X.txd", (char*)this + 9, hash);
     return DeleteFileA(path);
 }
 
@@ -610,7 +581,7 @@ BOOL CCustomModels::DeleteCachedTxd(DWORD hash)
 BOOL CCustomModels::DeleteTemporaryFile(const char* filename)
 {
     char path[264];
-    _snprintf(path, 260, g_customDeleteTempPattern, (char*)this + 9, filename);
+    _snprintf(path, 260, "%s\\%s", (char*)this + 9, filename);
     return DeleteFileA(path);
 }
 
@@ -758,7 +729,7 @@ bool CCustomModels::FillDownloadInfo(BYTE type, DWORD hash, CustomModelDownload*
         download->hash = *(DWORD*)(record + 0x4a);
         download->total = *(DWORD*)(record + 0x52);
     }
-    _snprintf(download->temporaryPath, 260, g_customTemporaryPathPattern, (char*)this + 9, index, download->hash);
+    _snprintf(download->temporaryPath, 260, "%s/%05d_%X.temp", (char*)this + 9, index, download->hash);
     return true;
 }
 
@@ -851,9 +822,9 @@ void CCustomModels::PurgeUnusedCache()
 {
     char temp[264], dff[264], txd[264];
     const char* directory = (char*)this + 9;
-    _snprintf(temp, 260, g_customFindTempPattern, directory);
-    _snprintf(dff, 260, g_customFindDffPattern, directory);
-    _snprintf(txd, 260, g_customFindTxdPattern, directory);
+    _snprintf(temp, 260, "%s/*.temp", directory);
+    _snprintf(dff, 260, "%s/*.dff", directory);
+    _snprintf(txd, 260, "%s/*.txd", directory);
     WIN32_FIND_DATAA file;
     HANDLE search = FindFirstFileA(temp, &file);
     if (search != INVALID_HANDLE_VALUE)
@@ -1151,15 +1122,15 @@ void CCustomModels::BeginUrlDownload(BYTE type, DWORD hash, const char* url)
     if (!FillDownloadInfo(type, hash, &download))
     {
         if (g_pChat)
-            g_pChat->AddDebugMessage(g_customUrlInfoError);
+            g_pChat->AddDebugMessage("DownloadRedirect: Can't fill download info!");
         return;
     }
     *(DWORD*)(nativeState + 0x1340) = 0;
-    download.file = fopen(download.temporaryPath, g_customDownloadWriteMode);
+    download.file = fopen(download.temporaryPath, "wb");
     if (!download.file)
     {
         if (g_pChat)
-            g_pChat->AddDebugMessage(g_customUrlOpenError);
+            g_pChat->AddDebugMessage("DownloadRedirect: Can't open temp file for writing!");
         return;
     }
     QueueUrl(&download, url);
@@ -1177,11 +1148,11 @@ BOOL CCustomModels::BeginDirectDownload(BYTE type, DWORD hash)
     if (!FillDownloadInfo(type, hash, download))
     {
         if (g_pChat)
-            g_pChat->AddDebugMessage(g_customFillDownloadError, hash);
+            g_pChat->AddDebugMessage("Can't fill download info for CRC: 0x%X", hash);
         return FALSE;
     }
     *(DWORD*)(nativeState + 0x1340) = 0;
-    download->file = fopen((char*)(nativeState + 0x23b), g_customDownloadWriteMode);
+    download->file = fopen((char*)(nativeState + 0x23b), "wb");
     if (!download->file)
         return FALSE;
     if (g_renderDownloadWindow)
@@ -1203,9 +1174,9 @@ BOOL CCustomModels::RequestResource(DWORD index, BYTE type, DWORD hash, DWORD si
     RakNet::BitStream stream;
     stream.Write(hash);
     if (type == 1)
-        (((CNetGame*)g_pNetGame)->rakClient)->RPC(&g_customRequestDffRpc, &stream, (PacketPriority)1, (PacketReliability)9, 0, false);
+        (((CNetGame*)g_pNetGame)->rakClient)->RPC((int*)"\xb5", &stream, (PacketPriority)1, (PacketReliability)9, 0, false);
     else if (type == 2)
-        (((CNetGame*)g_pNetGame)->rakClient)->RPC(&g_customRequestTxdRpc, &stream, (PacketPriority)1, (PacketReliability)9, 0, false);
+        (((CNetGame*)g_pNetGame)->rakClient)->RPC((int*)"\xb6", &stream, (PacketPriority)1, (PacketReliability)9, 0, false);
     *(DWORD*)((BYTE*)this + 0x213) = 1;
     PauseReadyWorker();
     return TRUE;
@@ -1258,7 +1229,7 @@ void CCustomModels::Process()
         RakNet::BitStream stream;
         stream.Write(true);
         if (g_pNetGame)
-            (((CNetGame*)g_pNetGame)->rakClient)->RPC(&g_customRequestsCompleteRpc, &stream, (PacketPriority)1, (PacketReliability)9, 0, false);
+            (((CNetGame*)g_pNetGame)->rakClient)->RPC((int*)"\xb8", &stream, (PacketPriority)1, (PacketReliability)9, 0, false);
     }
 }
 
@@ -1324,17 +1295,17 @@ bool CCustomModels::VerifyDff(const char* filename, DWORD hash)
     CDffFile file;
     if (!file.LoadFile(filename))
     {
-        g_pChat->AddInfoMessage(g_customDffVerifyError, hash, file.GetError());
+        g_pChat->AddInfoMessage("[warning] Could not validate 0x%X.dff. Error(%d) Deleting..", hash, file.GetError());
         return false;
     }
     if (!file.ReadFrames())
     {
-        g_pChat->AddInfoMessage(g_customDffParseError, hash, file.GetError(), file.detail);
+        g_pChat->AddInfoMessage("[warning] Could not validate 0x%X.dff. Error(%d:0x%X) Deleting..", hash, file.GetError(), file.detail);
         return false;
     }
     if (!file.ReadGeometries())
     {
-        g_pChat->AddInfoMessage(g_customDffParseError, hash, file.GetError(), file.detail);
+        g_pChat->AddInfoMessage("[warning] Could not validate 0x%X.dff. Error(%d:0x%X) Deleting..", hash, file.GetError(), file.detail);
         return false;
     }
     return true;
@@ -1359,7 +1330,7 @@ void CCustomModels::FinishDownload(CustomModelDownload* download)
     if (download->downloaded != download->total)
     {
         if (g_pChat)
-            g_pChat->AddDebugMessage(g_customDownloadSizeError, download->hash, download->downloaded, download->total);
+            g_pChat->AddDebugMessage("[error] file 0x%X bad length got:%u expected:%u. Deleting..", download->hash, download->downloaded, download->total);
         DeleteFileA(download->temporaryPath);
         record[6] = 1;
         if (g_renderDownloadWindow)
@@ -1370,7 +1341,7 @@ void CCustomModels::FinishDownload(CustomModelDownload* download)
     if (download->crc != download->hash)
     {
         if (g_pChat)
-            g_pChat->AddDebugMessage(g_customDownloadCrcError, download->hash, download->crc);
+            g_pChat->AddDebugMessage("[error] file 0x%X bad checksum (0x%X). Deleting..", download->hash, download->crc);
         DeleteFileA(download->temporaryPath);
         record[6] = 1;
         if (g_renderDownloadWindow)
@@ -1413,9 +1384,9 @@ void CCustomModels::FinishDownload(CustomModelDownload* download)
         return;
     }
     if (download->type == 1)
-        _snprintf(destination, 260, g_customDffCachePattern, (char*)this + 9, download->hash);
+        _snprintf(destination, 260, "%s/0x%X.dff", (char*)this + 9, download->hash);
     else if (download->type == 2)
-        _snprintf(destination, 260, g_customTxdCachePattern, (char*)this + 9, download->hash);
+        _snprintf(destination, 260, "%s/0x%X.txd", (char*)this + 9, download->hash);
     MoveFileA(download->temporaryPath, destination);
     if (download->type == 1)
         record[0] = 1;
@@ -1675,7 +1646,7 @@ DWORD __cdecl GameReadCustomCollision(void* stream, DWORD length)
     if (*(DWORD*)data != 0x334c4f43)
     {
         if (g_pChat)
-            g_pChat->AddDebugMessage(g_customCollisionWrongType);
+            g_pChat->AddDebugMessage("[Error] not a COL3 collision");
         free(data);
         return 0;
     }
@@ -1689,10 +1660,10 @@ DWORD __cdecl GameReadCustomCollision(void* stream, DWORD length)
             return 1;
         }
         if (g_pChat)
-            g_pChat->AddDebugMessage(g_customCollisionLoadFailed);
+            g_pChat->AddDebugMessage("[Error] model loader failed to load col.");
     }
     else if (g_pChat)
-        g_pChat->AddDebugMessage(g_customCollisionAllocationFailed);
+        g_pChat->AddDebugMessage("[Error] model loader failed to allocated a new col.");
     free(data);
     return 0;
 }

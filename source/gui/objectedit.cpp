@@ -18,42 +18,24 @@
 #include <math.h>
 #include <string.h>
 // 0x000e871c
-const float g_cursorRayUnsignedBias = 4294967296.0f;
 // 0x000e6304
-const char g_objectEditGlyphMax[4] = "C";
 // 0x000ea318
-const char g_objectEditGlyphXPosition[4] = "6";
 // 0x000ea314
-const char g_objectEditGlyphXRotation[4] = "3";
 // 0x000e6310
-const char g_objectEditGlyphXScale[4] = "9";
 // 0x000e6280
-const char g_objectEditGlyphYPosition[4] = "7";
 // 0x000e5810
-const char g_objectEditGlyphYRotation[4] = "4";
 // 0x000e6284
-const char g_objectEditGlyphYScale[4] = "A";
 // 0x000e635c
-const char g_objectEditGlyphZPosition[4] = "8";
 // 0x000e58e0
-const char g_objectEditGlyphZRotation[4] = "5";
 // R5 address to verify
-const char g_objectEditGlyphZScale[4] = "B";
 // R5 address to verify
-const char g_objectEditGlyphDefault[4] = "0";
 // 0x000ea2e8
-extern int g_inputCommandRpcId;
 // 0x000ea31c
-const char g_objectEditGlyphScale[4] = "1";
 // R5 address to verify
-const char g_objectEditGlyphSave[4] = "H";
 
 // R5 address to verify
-const float g_objectEditDistanceScale = 0.125f;
 // 0x000e5ea0
-int g_objectEditRpc = 117;
 // 0x000e5ea4
-int g_objectEditAttachedRpc = 116;
 
 // R5 address to verify
 WORD CObjectEdit::GetObjectId()
@@ -309,17 +291,17 @@ void CObjectEdit::ApplyObjectChanges(int axis, float difference)
     if ((mode) == 0) \
     { \
         float* value = (float*)((record) + 8 + (axis) * 4); \
-        *value = (difference) * g_objectMutationStep + *value; \
+        *value = (difference) * 0.1f + *value; \
     } \
     else if ((mode) == 1) \
     { \
         float* value = (float*)((record) + 0x14 + (axis) * 4); \
-        *value = GameNormalizeAngle((difference) * g_objectRotationFactor + *value); \
+        *value = GameNormalizeAngle((difference) * 10.0f + *value); \
     } \
     else if ((mode) == 2) \
     { \
         float* value = (float*)((record) + 0x20 + (axis) * 4); \
-        *value = (difference) * g_objectMutationStep + *value; \
+        *value = (difference) * 0.1f + *value; \
         if (*value < g_objectScaleLowerBound) \
             *value = 0; \
     }
@@ -458,7 +440,7 @@ void __cdecl ObjectEditBuildCursorRay(float rayLength, CVector* origin, CVector*
 // 0x00071f90
 const char* CObjectEdit::GetMaxSizeChar()
 {
-    return g_objectEditGlyphMax;
+    return "C";
 }
 
 // 0x00071fa0
@@ -467,31 +449,31 @@ const char* CObjectEdit::GetRenderChar(int axis)
     if (axis == 0)
     {
         if (editMode == 0)
-            return g_objectEditGlyphXPosition;
+            return "6";
         if (editMode == 1)
-            return g_objectEditGlyphXRotation;
+            return "3";
         if (editMode == 2)
-            return g_objectEditGlyphXScale;
+            return "9";
     }
     else if (axis == 1)
     {
         if (editMode == 0)
-            return g_objectEditGlyphYPosition;
+            return "7";
         if (editMode == 1)
-            return g_objectEditGlyphYRotation;
+            return "4";
         if (editMode == 2)
-            return g_objectEditGlyphYScale;
+            return "A";
     }
     else if (axis == 2)
     {
         if (editMode == 0)
-            return g_objectEditGlyphZPosition;
+            return "8";
         if (editMode == 1)
-            return g_objectEditGlyphZRotation;
+            return "5";
         if (editMode == 2)
-            return g_objectEditGlyphZScale;
+            return "B";
     }
-    return g_objectEditGlyphDefault;
+    return "0";
 }
 
 // 0x00072040
@@ -560,7 +542,7 @@ void CObjectEdit::EnterEditAttachedObject(int index)
     {                                                                                                                                                  \
         if ((editor)->hoveredControl == (axis))                                                                                                        \
             background = (editor)->flags[1] ? 0xff774444 : 0xffaaaaaa;                                                                                 \
-        (editor)->largeFont->DrawTextA(0, g_objectEditGlyphMax, 1, &rect, 0x105, background);                                                        \
+        (editor)->largeFont->DrawTextA(0, "C", 1, &rect, 0x105, background);                                                        \
         (editor)->smallFont->DrawTextA(0, (editor)->GetRenderChar(axis), 1, &rect, 0x105, foreground);                                                \
         (editor)->CenterButtonRect((RECT*)((editor)->controlLayout + 8 + (axis) * 16), (const POINT*)&rect);                                          \
     }
@@ -571,7 +553,7 @@ void CObjectEdit::EnterEditAttachedObject(int index)
             background = 0xffaaaaaa;                                                                                                                   \
         if ((control) != 10 && (editor)->editMode == (DWORD)((control) - 3))                                                                           \
             background = 0xff774444;                                                                                                                   \
-        (editor)->largeFont->DrawTextA(0, g_objectEditGlyphMax, 1, &rect, 0x105, background);                                                        \
+        (editor)->largeFont->DrawTextA(0, "C", 1, &rect, 0x105, background);                                                        \
         (editor)->smallFont->DrawTextA(0, glyph, 1, &rect, 0x105, 0xff999999);                                                                        \
         (editor)->CenterButtonRect((RECT*)((editor)->controlLayout + 8 + (slot) * 16), (const POINT*)&rect);                                          \
     }
@@ -588,13 +570,13 @@ void CObjectEdit::DrawButton(int processType, RECT rect)
     else if (processType == 2)
         DRAW_OBJECT_EDIT_AXIS_BUTTON(this, rect, background, 0xff99cc99, 2)
     else if (processType == 3)
-        DRAW_OBJECT_EDIT_MODE_BUTTON(this, rect, background, (const char*)&g_inputCommandRpcId, 3, 3)
+        DRAW_OBJECT_EDIT_MODE_BUTTON(this, rect, background, (const char*)(int*)"2", 3, 3)
     else if (processType == 4)
-        DRAW_OBJECT_EDIT_MODE_BUTTON(this, rect, background, g_objectEditGlyphDefault, 4, 4)
+        DRAW_OBJECT_EDIT_MODE_BUTTON(this, rect, background, "0", 4, 4)
     else if (processType == 5)
-        DRAW_OBJECT_EDIT_MODE_BUTTON(this, rect, background, g_objectEditGlyphScale, 5, 5)
+        DRAW_OBJECT_EDIT_MODE_BUTTON(this, rect, background, "1", 5, 5)
     else if (processType == 10)
-        DRAW_OBJECT_EDIT_MODE_BUTTON(this, rect, background, g_objectEditGlyphSave, 10, 6)
+        DRAW_OBJECT_EDIT_MODE_BUTTON(this, rect, background, "H", 10, 6)
 }
 
 #define DRAW_OBJECT_EDIT_CONTROL(editor, matrix, axisSize, negativeSize, delta, point, vertices, color, axis)                                         \
@@ -718,7 +700,7 @@ void CObjectEdit::Render()
             if (object)
             {
                 object->GetMatrix(&matrix);
-                if (RenderControls(&matrix, object->GetDistanceToCamera() * g_objectEditDistanceScale))
+                if (RenderControls(&matrix, object->GetDistanceToCamera() * 0.125f))
                     controlsVisible = 1;
             }
         }
@@ -741,7 +723,7 @@ void CObjectEdit::Render()
                 matrix.right = boneMatrix.right;
                 matrix.at = boneMatrix.at;
             }
-            if (RenderControls(&matrix, distance * g_objectEditDistanceScale))
+            if (RenderControls(&matrix, distance * 0.125f))
                 controlsVisible = 1;
         }
     }
@@ -780,7 +762,7 @@ void CObjectEdit::SendEditEndNotification(int status)
     stream.Write(x);
     stream.Write(y);
     stream.Write(z);
-    (*(RakClientInterface**)g_pNetGame)->RPC(&g_objectEditRpc, &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
+    (*(RakClientInterface**)g_pNetGame)->RPC((int*)"u", &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
 }
 
 // 0x00072ac0
@@ -796,7 +778,7 @@ void CObjectEdit::SendAttachedEditEndNotification(int status)
     value = (DWORD)attachedObjectSlot;
     stream.WriteBits((const BYTE*)&value, 32, true);
     stream.Write((const char*)info, 52);
-    (*(RakClientInterface**)g_pNetGame)->RPC(&g_objectEditAttachedRpc, &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
+    (*(RakClientInterface**)g_pNetGame)->RPC((int*)"t", &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
 }
 
 // 0x00072bc0

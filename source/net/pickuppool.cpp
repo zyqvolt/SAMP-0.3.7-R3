@@ -16,9 +16,7 @@
 // 0x000e60cc
 const Scripting::OpcodeInfo g_pickupDestroyCommand = {0x215, "i"};
 // R5 address to verify
-int g_pickupCollectedRpc = 131;
 // 0x000e60e4
-int g_weaponPickupCollectedRpc = 97;
 
 // R5 address to verify
 const Scripting::OpcodeInfo g_pickupCollectedCommand = {0x214, "i"};
@@ -95,7 +93,7 @@ void CPickupPool::SendNotification(int index)
         return;
     RakNet::BitStream stream;
     stream.Write(id);
-    ((CNetGame*)g_pNetGame)->rakClient->RPC(&g_pickupCollectedRpc, &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
+    ((CNetGame*)g_pNetGame)->rakClient->RPC((int*)"\x83", &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
     cooldown[id] = 15;
 }
 
@@ -118,12 +116,12 @@ void CPickupPool::Process()
         if (weapons[i].enabled)
         {
             stream.Write(weapons[i].owner);
-            ((CNetGame*)g_pNetGame)->rakClient->RPC(&g_weaponPickupCollectedRpc, &stream, HIGH_PRIORITY, RELIABLE_SEQUENCED, 0, false);
+            ((CNetGame*)g_pNetGame)->rakClient->RPC((int*)"a", &stream, HIGH_PRIORITY, RELIABLE_SEQUENCED, 0, false);
         }
         else
         {
             stream.Write(i);
-            ((CNetGame*)g_pNetGame)->rakClient->RPC(&g_pickupCollectedRpc, &stream, HIGH_PRIORITY, RELIABLE_SEQUENCED, 0, false);
+            ((CNetGame*)g_pNetGame)->rakClient->RPC((int*)"\x83", &stream, HIGH_PRIORITY, RELIABLE_SEQUENCED, 0, false);
         }
     }
 }

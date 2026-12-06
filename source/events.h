@@ -3,7 +3,6 @@
 
 #include <windows.h>
 // 0x000e5620
-extern int g_scmEventRpcId;
 // R5 address to verify
 extern DWORD g_scmEventParameters[4];
 // 0x00001a60

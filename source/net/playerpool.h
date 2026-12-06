@@ -133,9 +133,7 @@ STATIC_ASSERT(sizeof(CPlayerPool) == 0x2f3e);
 // R5 address to verify
 extern DWORD g_playerPoolProcessCount;
 // 0x000e60f0
-extern const char g_playerPoolRemoteException[];
 // 0x000e60e8
-extern const char g_playerPoolLocalException[];
 #endif
 
 #ifndef SAMP_CACHED_ACTIVE_PLAYER_COUNT_H

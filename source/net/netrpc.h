@@ -10,7 +10,6 @@ void ScrInitGame(RPCParameters* parameters);
 // 0x000fe0b4
 extern unsigned long g_rpcInitValue13C0B4;
 // 0x000e6060
-extern const char g_rpcConnectedFormat[];
 // 0x0000e650
 void ScrGamemodeRestart(RPCParameters* parameters);
 void ScrResetCustomModels(RPCParameters* parameters);
@@ -18,7 +17,6 @@ void ScrStopCustomModels(RPCParameters* parameters);
 // 0x00010b00
 void ScrWorldPlayerAdd(RPCParameters* parameters);
 // 0x000e607c
-extern const char g_rpcCouldNotSpawnPlayer[];
 // 0x0000e670
 void ScrWorldVehicleAdd(RPCParameters* parameters);
 // 0x00010ee0
@@ -48,19 +46,12 @@ void ScrWorldPlayerDeath(RPCParameters* parameters);
 // 0x00010e00
 void ScrWorldPlayerRemove(RPCParameters* parameters);
 // 0x000e6038
-extern const char g_rpcRejectedVersion[];
 // 0x000e600c
-extern const char g_rpcRejectedNickname[];
 // 0x000e5fd4
-extern const char g_rpcNicknameLength[];
 // 0x000e5fb4
-extern const char g_rpcNicknameCharacters[];
 // 0x000e5f80
-extern const char g_rpcNicknameQuit[];
 // 0x000e5f58
-extern const char g_rpcRejectedMod[];
 // 0x000e5f20
-extern const char g_rpcRejectedSlot[];
 // 0x000103e0
 void UpdateScoresPingsIps(RPCParameters* parameters);
 // 0x0000e8b0
@@ -129,76 +120,40 @@ void UnRegisterRPCs(RakClientInterface* client);
 void ScrAddCustomModel(RPCParameters* parameters);
 void ScrCustomModelDownload(RPCParameters* parameters);
 // 0x000e5f1c
-extern const int g_rpcScrSetIngameTimer;
 // 0x000e5f18
-extern const int g_rpcScrWorldPlayerAdd;
 // 0x000e5f14
-extern const int g_rpcScrWorldPlayerDeath;
 // 0x000e5f10
-extern const int g_rpcScrWorldPlayerRemove;
 // 0x000e5f0c
-extern const int g_rpcScrWorldVehicleAdd;
 // 0x000e5f08
-extern const int g_rpcScrWorldVehicleRemove;
 // 0x000e5f04
-extern const int g_rpcScrSetVehicleParamsEx;
 // 0x000e58f8
-extern const int g_rpcDamageVehicle;
 // 0x000e5f00
-extern const int g_rpcScrSetPlayerSkillLevel;
 // 0x000e5efc
-extern const int g_rpcScrCreate3DTextLabel;
 // 0x000e5ef8
-extern const int g_rpcScrDestroy3DTextLabel;
 // 0x000e5ef4
-extern const int g_rpcScrChatBubble;
 // 0x000e5ef0
-extern const int g_rpcScrShowDialog;
 // 0x000e5eec
-extern const int g_rpcScrServerJoin;
 // 0x000e5ee8
-extern const int g_rpcScrServerQuit;
 // 0x000e5ee4
-extern const int g_rpcScrInitGame;
 // 0x000e5ee0
-extern const int g_rpcScrSetCheckpoint;
 // 0x000e5edc
-extern const int g_rpcScrDisableCheckpoint;
 // 0x000e5ed8
-extern const int g_rpcScrSetRaceCheckpoint;
 // 0x000e5ed4
-extern const int g_rpcScrDisableRaceCheckpoint;
 // 0x000e5ed0
-extern const int g_rpcSrvNetStats;
 // 0x000e5ecc
-extern const int g_rpcScrGamemodeRestart;
 // 0x000e5ec8
-extern const int g_rpcConnectionRejected;
 // 0x000e5ec4
-extern const int g_rpcScrClientMessage;
 // 0x000e5ec0
-extern const int g_rpcScrSetWorldTime;
 // 0x000e5ebc
-extern const int g_rpcScrCreatePickup;
 // 0x000e5eb8
-extern const int g_rpcScrDestroyPickup;
 // 0x000e5eb4
-extern const int g_rpcScrDestroyWeaponPickup;
 // 0x000e5eb0
-extern const int g_rpcScrSetWeather;
 // 0x000e5eac
-extern const int g_rpcScrSetPlayerTime;
 // 0x000e5ea8
-extern const int g_rpcScrToggleClock;
 // 0x000e5e98
-extern const int g_rpcScrCancelEdit;
 // 0x000e5e94
-extern const int g_rpcScrUpdateCameraTarget;
 // 0x000e5e90
-extern const int g_rpcClientCheck;
 // 0x000e5e8c
-extern const int g_rpcScrCreateActor;
 // 0x000e5e88
-extern const int g_rpcScrDestroyActor;
 
 #endif // NETRPC_H

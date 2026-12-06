@@ -60,7 +60,6 @@ extern const Scripting::OpcodeInfo g_pedDropStuff;
 // 0x000ecec0
 extern const Scripting::OpcodeInfo g_pedWarpFromVehicle;
 // 0x000ed210
-extern const char g_pedNullAnimation[5];
 // 0x000ece48
 extern const Scripting::OpcodeInfo g_pedGetCurrentWeaponCommand;
 // R5 address to verify
@@ -72,7 +71,6 @@ extern const Scripting::OpcodeInfo g_pedCellphoneCommand;
 // 0x000ecdf8
 extern const Scripting::OpcodeInfo g_pedDeleteArrowCommand;
 // R5 address to verify
-extern const Scripting::OpcodeInfo g_pedSpawnInfoCommand;
 // R5 address to verify
 extern const Scripting::OpcodeInfo g_pedHandsUpCommand;
 // 0x000ece70
@@ -88,7 +86,6 @@ extern const Scripting::OpcodeInfo g_pedArrowColorCommand;
 // R5 address to verify
 extern const Scripting::OpcodeInfo g_pedArrowModeCommand;
 // 0x000e8dd8
-extern const double g_pedParachuteZero;
 // R5 address to verify
 extern const Scripting::OpcodeInfo g_pedStopUrinationEffectCommand;
 // R5 address to verify
@@ -98,7 +95,6 @@ extern const Scripting::OpcodeInfo g_pedApplyAnimationCommand;
 // R5 address to verify
 extern const Scripting::OpcodeInfo g_pedIsPerformingAnimationCommand;
 // 0x000ec2fc
-extern const char g_pedBlockedAnimationLibrary[4];
 // 0x00116dd8
 extern char g_pedDanceLibraries[4][16];
 // 0x00116e18
@@ -106,7 +102,6 @@ extern char g_pedDanceNames[4][16];
 // 0x00116e58
 extern char g_pedDanceMoveTables[3][16][16];
 // 0x000e59c9
-extern const char g_pedEmptyDanceAnimation[1];
 // R5 address to verify
 extern const Scripting::OpcodeInfo g_pedSelectInteriorCommand;
 // 0x000ecfec
@@ -130,31 +125,20 @@ extern const Scripting::OpcodeInfo g_pedCreateUrinationEffectCommand;
 // R5 address to verify
 extern const Scripting::OpcodeInfo g_pedStartUrinationEffectCommand;
 // 0x000ec9d4
-extern const char g_pedUrinationLibrary[9];
 // 0x000ed268
-extern const char g_pedUrinationAnimation[10];
 // 0x000ed244
-extern const char g_pedUrinationEffect[10];
 // 0x000ed250
-extern const double g_pedUrinationOffsetY;
 // 0x000ed258
-extern const double g_pedUrinationOffsetZ;
 // 0x000ed260
-extern const double g_pedUrinationDirectionY;
 // R5 address to verify
 extern const Scripting::OpcodeInfo g_pedWarpDriverCommand;
 // R5 address to verify
 extern const Scripting::OpcodeInfo g_pedTrainCameraCommand;
 // 0x000ec9e0
-extern const char g_pedSmokeLibrary[6];
 // 0x000ed238
-extern const char g_pedSmokeAnimation[12];
 // 0x000ec9e8
-extern const char g_pedDrinkLibrary[4];
 // 0x000ed228
-extern const char g_pedDrinkAnimationM[15];
 // 0x000ed218
-extern const char g_pedDrinkAnimationF[15];
 // R5 address to verify
 extern const Scripting::OpcodeInfo g_pedDrunkShakeCommand;
 #endif
@@ -284,16 +268,10 @@ extern const Scripting::OpcodeInfo g_gameCreatePickupCommand;
 // 0x000ec6ac
 extern const Scripting::OpcodeInfo g_gameReleaseModelCommand;
 // 0x000ec9ec
-extern const char g_gameParachuteLibrary[10];
 // 0x000e6194
-extern const char g_gameVendingLibrary[8];
 // 0x000ec9cc
-extern const char g_gameFightBLibrary[8];
 // 0x000ec9c4
-extern const char g_gameFightCLibrary[8];
 // 0x000ec9bc
-extern const char g_gameFightDLibrary[8];
 // 0x000ec9b4
-extern const char g_gameFightELibrary[8];
 
 #endif // SCRIPTING_H

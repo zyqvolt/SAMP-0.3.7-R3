@@ -214,46 +214,29 @@ STATIC_ASSERT(offsetof(RemotePlayerState, marker) == 0x1f9);
 STATIC_ASSERT(sizeof(RemotePlayerState) == 0x1fd);
 STATIC_ASSERT(sizeof(CRemotePlayer) == 0x1fd);
 // R5 address to verify
-extern const float g_remoteAbsentDistance;
 // 0x000e6158
-extern const char g_remoteCarJackedText[];
 // R5 address to verify
-extern const float g_remoteAimZoomScale;
 // 0x000e613c
-extern const float g_remoteAimAspectScale;
 // Raw native switch, default1. Other native writers remain unreviewed.
 // R5 address to verify
 extern DWORD g_remoteClampTurnSpeed;
 // R5 address to verify
-extern const float g_remoteTurnSpeedMinimum;
 // Raw correction coefficients; native default values, other writers unreviewed.
 // R5 address to verify
 extern float g_remoteOnfootCorrection;
 // R5 address to verify
 extern float g_remoteIncarCorrection;
 // 0x000e590c
-extern const float g_remoteIncarTeleportDistance;
 // 0x000e5804
-extern const float g_remoteHeadDistance;
 // 0x000e57f8
-extern const char g_remoteHeadTask[];
 // 0x000e6188
-extern const char g_remoteVendingAnimation[];
 // 0x000e6194
-extern const char g_remoteVendingLibrary[];
 // 0x000e6174
-extern const char g_remoteCarryAnimation[];
 // 0x000e6180
-extern const char g_remoteCarryLibrary[];
 // R5 address to verify
-extern const float g_remoteBulletOffsetMinimum;
 // 0x000e6170
-extern const float g_remoteBulletOffsetMaximum;
 // R5 address to verify
-extern const float g_remoteVehicleAxisTeleportDistance;
 // 0x000e6140
-extern const double g_remoteUnoccupiedCorrectionThreshold;
 // R5 address to verify
-extern const float g_remoteTrailerCorrection;
 
 #endif // REMOTEPLAYER_H

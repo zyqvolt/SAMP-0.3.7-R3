@@ -26,7 +26,6 @@ STATIC_ASSERT(offsetof(CVector, z) == offsetof(D3DXVECTOR3, z));
 const double g_aimVectorHalfPi = 1.5707963705062866;
 
 // 0x000e6134
-extern const float g_objectRotationFactor = 10.0f;
 // 0x000ed468
 extern const float g_angleUpperBound = 180.0f;
 // 0x000ed464
@@ -36,7 +35,7 @@ extern const float g_anglePeriod = 360.0f;
 // 0x000e5940
 extern const float g_objectScaleLowerBound = 0.0f;
 // 0x00117400
-const CVector g_rwRotationAxes[3] = {{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}};
+CVector g_rwRotationAxes[3] = {{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}};
 
 // R5 address to verify
 GameRwPointTransformBackend g_rwPointTransformBackend = (GameRwPointTransformBackend)0x7edd90;
@@ -51,15 +50,12 @@ int g_rwImageHeight;
 // 0x00117428
 void** g_rwSceneCameraSlot = (void**)0xc1703c;
 // 0x000ed304
-const char g_rwMaterialCountText[] = "NumMaterials = %d";
 // 0x000ed2e0
-const char g_rwMaterialNameText[] = "Material Index: %d TextureName: %s";
 // 0x000ed2bc
-const char g_rwMaterialNullText[] = "Material Index: %d Texture: NULL";
 // 0x00151828
 DWORD g_playerColors[1000];
 // R5 address to verify
-const CVector g_rwPreviewAxes[3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+CVector g_rwPreviewAxes[3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
 
 #pragma bss_seg(".pstate$h")
 // R5 address to verify
@@ -67,7 +63,6 @@ float g_rwQueryAngle;
 #pragma bss_seg()
 
 // 0x000e611c
-extern const float g_objectMutationStep = 0.1f;
 // R5 address to verify
 BYTE g_entityCollisionScratch[0x1044];
 // 0x00113b48
@@ -1409,7 +1404,7 @@ void* GameRwDumpAtomicMaterials(void* object, void* data)
         {
             int count = *(int*)(*(BYTE**)(atomic + 0x18) + 0x24);
             if (g_pChat)
-                g_pChat->AddDebugMessage(g_rwMaterialCountText, count);
+                g_pChat->AddDebugMessage("NumMaterials = %d", count);
             for (int i = 0; i < count; ++i)
             {
                 BYTE* geometry = *(BYTE**)(atomic + 0x18);
@@ -1420,10 +1415,10 @@ void* GameRwDumpAtomicMaterials(void* object, void* data)
                     if (texture)
                     {
                         if (g_pChat)
-                            g_pChat->AddDebugMessage(g_rwMaterialNameText, i, (char*)texture + 0x10);
+                            g_pChat->AddDebugMessage("Material Index: %d TextureName: %s", i, (char*)texture + 0x10);
                     }
                     else if (g_pChat)
-                        g_pChat->AddDebugMessage(g_rwMaterialNullText, i);
+                        g_pChat->AddDebugMessage("Material Index: %d Texture: NULL", i);
                 }
             }
         }

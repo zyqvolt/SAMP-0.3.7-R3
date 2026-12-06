@@ -83,9 +83,7 @@ void ScrSetVehicleTires(RPCParameters* parameters);
 // R5 address to verify
 extern const Scripting::OpcodeInfo g_rpcWidescreenCommand;
 // 0x000e63bc
-extern const char g_rpcWidescreenMessage[];
 // 0x000e63cc
-extern const char g_rpcInvalidSkinWarning[];
 // 0x000e620c
 extern const Scripting::OpcodeInfo g_rpcExplosionCommand;
 // 0x0001ba10
@@ -171,7 +169,6 @@ void ScrPlayAudioStream(RPCParameters* parameters);
 // 0x000180f0
 void ScrStopAudioStream(RPCParameters* parameters);
 // 0x000e6404
-extern const char g_rpcLargeTextDrawWarning[];
 // 0x00019aa0
 void ScrSetPlayerCameraPosition(RPCParameters* parameters);
 // 0x00019b70
@@ -225,196 +222,102 @@ void ScrSetPlayerSpecialAction(RPCParameters* parameters);
 // 0x0001a290
 void ScrTogglePlayerControllable(RPCParameters* parameters);
 // R5 address to verify
-extern const int g_rpcScrSetPlayerArmor;
 // 0x0001e130
 void RegisterScriptRPCs(RakClientInterface* client);
 // 0x00018110
 void UnRegisterScriptRPCs(RakClientInterface* client);
 // 0x000e63b8
-extern const int g_rpcScrDisableVehicleCollisions;
 // 0x000e63b4
-extern const int g_rpcScrForceClassSelection;
 // 0x000e63b0
-extern const int g_rpcScrAttachObjectToPlayer;
 // R5 address to verify
-extern const int g_rpcScrInitMenu;
 // 0x000e63a8
-extern const int g_rpcScrShowMenu;
 // R5 address to verify
-extern const int g_rpcScrHideMenu;
 // 0x000e63a0
-extern const int g_rpcScrSetPlayerWantedLevel;
 // 0x000e639c
-extern const int g_rpcScrShowTextDraw;
 // 0x000e6398
-extern const int g_rpcScrHideTextDrawForPlayer;
 // 0x000e6394
-extern const int g_rpcScrTextDrawSetString;
 // 0x000e6390
-extern const int g_rpcScrGangZoneCreate;
 // 0x000e638c
-extern const int g_rpcScrGangZoneDestroy;
 // 0x000e6388
-extern const int g_rpcScrGangZoneFlash;
 // 0x000e6384
-extern const int g_rpcScrGangZoneStopFlash;
 // 0x000e6380
-extern const int g_rpcScrApplyAnimation;
 // 0x000e637c
-extern const int g_rpcScrClearAnimations;
 // 0x000e6378
-extern const int g_rpcScrSetPlayerSpecialAction;
 // 0x000e6374
-extern const int g_rpcScrEnableStuntBonusForPlayer;
 // 0x000e637c
-extern const int g_rpcScrSetPlayerFightingStyle;
 // 0x000e636c
-extern const int g_rpcScrSetPlayerVelocity;
 // 0x000e6368
-extern const int g_rpcScrSetVehicleVelocity;
 // 0x000e6364
-extern const int g_rpcScrSetPlayerWidescreen;
 // 0x000e6360
-extern const int g_rpcScrSetVehicleTires;
 // R5 address to verify
-extern const int g_rpcPlayerOpcode052C;
 // R5 address to verify
-extern const int g_rpcPlayerOpcode03FD;
 // R5 address to verify
-extern const int g_rpcScrPlayCrimeReport;
 // 0x000e635c
-extern const int g_rpcScrSetPlayerMapIcon;
 // R5 address to verify
-extern const int g_rpcScrRemovePlayerMapIcon;
 // R5 address to verify
-extern const int g_rpcScrSetPlayerAmmo;
 // R5 address to verify
-extern const int g_rpcScrSetGravity;
 // R5 address to verify
-extern const int g_rpcScrSetVehicleHealth;
 // R5 address to verify
-extern const int g_rpcScrAttachTrailerToVehicle;
 // R5 address to verify
-extern const int g_rpcScrDetachTrailerFromVehicle;
 // R5 address to verify
-extern const int g_rpcScrCreateObject;
 // R5 address to verify
-extern const int g_rpcScrSetObjectPosition;
 // R5 address to verify
-extern const int g_rpcScrSetObjectRotation;
 // R5 address to verify
-extern const int g_rpcScrDestroyObject;
 // R5 address to verify
-extern const int g_rpcScrCreateExplosion;
 // R5 address to verify
-extern const int g_rpcScrShowPlayerNametagForPlayer;
 // R5 address to verify
-extern const int g_rpcScrMoveObject;
 // R5 address to verify
-extern const int g_rpcScrStopObject;
 // R5 address to verify
-extern const int g_rpcScrSetNumberPlate;
 // R5 address to verify
-extern const int g_rpcScrTogglePlayerSpectating;
 // R5 address to verify
-extern const int g_rpcUnknown001183A0;
 // R5 address to verify
-extern const int g_rpcScrPlayerSpectatePlayer;
 // R5 address to verify
-extern const int g_rpcScrPlayerSpectateVehicle;
 // 0x000e6310
-extern const int g_rpcScrMoveVehicleComponent;
 // 0x000e630c
-extern const int g_rpcScrSetPlayerShopName;
 // 0x000e6308
-extern const int g_rpcScrSetPlayerDrunkLevel;
 // 0x000e6304
-extern const int g_rpcScrSetPlayerArmedWeapon;
 // R5 address to verify
-extern const int g_rpcScrSetPlayerAttachedObject;
 // R5 address to verify
-extern const int g_rpcScrPlayAudioStream;
 // R5 address to verify
-extern const int g_rpcScrStopAudioStream;
 // 0x000e62f4
-extern const int g_rpcScrRemoveBuildingForPlayer;
 // 0x000e62f0
-extern const int g_rpcScrSetSpawnInfo;
 // 0x000e62ec
-extern const int g_rpcScrSetPlayerTeam;
 // R5 address to verify
-extern const int g_rpcScrSetPlayerName;
 // R5 address to verify
-extern const int g_rpcScrSetPlayerSkin;
 // 0x000e62d4
-extern const int g_rpcScrSetPlayerPosition;
 // 0x000e62d0
-extern const int g_rpcScrSetPlayerPositionFindZ;
 // 0x000e62cc
-extern const int g_rpcScrSetPlayerHealth;
 // R5 address to verify
-extern const int g_rpcScrPutPlayerInVehicle;
 // 0x000e62d0
-extern const int g_rpcScrRemovePlayerFromVehicle;
 // R5 address to verify
-extern const int g_rpcScrSetPlayerColor;
 // 0x000e62c8
-extern const int g_rpcScrDisplayGametext;
 // 0x000e62b8
-extern const int g_rpcScrSetPlayerInterior;
 // 0x000e62b4
-extern const int g_rpcScrSetPlayerCameraPosition;
 // 0x000e62b0
-extern const int g_rpcScrSetPlayerCameraLookAt;
 // 0x000e62ac
-extern const int g_rpcScrSetVehiclePosition;
 // 0x000e62a8
-extern const int g_rpcScrSetVehicleZAngle;
 // 0x000e62a4
-extern const int g_rpcScrSetVehicleParamsForPlayer;
 // 0x000e62a0
-extern const int g_rpcScrSetCameraBehindPlayer;
 // 0x000e629c
-extern const int g_rpcScrTogglePlayerControllable;
 // 0x000e6298
-extern const int g_rpcScrPlaySound;
 // 0x000e6294
-extern const int g_rpcScrSetPlayerWorldBounds;
 // 0x000e6290
-extern const int g_rpcScrGivePlayerMoney;
 // 0x000e628c
-extern const int g_rpcScrSetPlayerFacingAngle;
 // 0x000e6288
-extern const int g_rpcScrResetPlayerMoney;
 // 0x000e6284
-extern const int g_rpcScrResetPlayerWeapons;
 // R5 address to verify
-extern const int g_rpcScrGivePlayerWeapon;
 // R5 address to verify
-extern const int g_rpcUnknown0011830C;
 // 0x000e6284
-extern const int g_rpcScrLinkVehicleToInterior;
 // 0x000e6280
-extern const int g_rpcScrDeathMessage;
 // R5 address to verify
-extern const int g_rpcScrAttachCameraToObject;
 // R5 address to verify
-extern const int g_rpcScrInterpolateCamera;
 // 0x000e6264
-extern const int g_rpcScrSetObjectMaterial;
 // 0x000e6260
-extern const int g_rpcScrStopObjectCameraCollision;
 // 0x000e625c
-extern const int g_rpcScrSetActorAnimation;
 // 0x000e6258
-extern const int g_rpcScrClearActorAnimations;
 // 0x000e6254
-extern const int g_rpcScrSetActorRotation;
 // 0x000e6250
-extern const int g_rpcScrSetActorPosition;
 // 0x000e624c
-extern const int g_rpcScrSetActorHealth;
 // R5 address to verify
-extern const int g_rpcSetCustomModelVirtualWorld;
 
 #endif // SCRIPTRPC_H

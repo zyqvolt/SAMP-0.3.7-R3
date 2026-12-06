@@ -458,9 +458,7 @@ extern DWORD g_pedVehicleEntryFlag;
 // R5 address to verify
 extern DWORD g_pedDrunkVehicleTick;
 // 0x000e6130
-extern const float g_pedDrunkShakeScale;
 // 0x000e55f8
-extern const float g_pedDrunkSpeedThreshold;
 #endif
 
 // 0x000b41c0
@@ -479,7 +477,6 @@ extern const Scripting::OpcodeInfo g_pedGetPlayerHandleCommand;
 // 0x000ecfd8
 extern const Scripting::OpcodeInfo g_pedCommand03fe;
 // 0x000ed278
-extern const float g_pedSpawnLift;
 
 // R5 address to verify
 extern const Scripting::OpcodeInfo g_pedBehaviorWalkStyleCommand;
@@ -506,37 +503,26 @@ extern const Scripting::OpcodeInfo g_pedBehaviorObjectAnimationCommand;
 extern const Scripting::OpcodeInfo g_pedBehaviorEffectCommand;
 
 // 0x000ed158
-extern const char g_pedParachuteOpenObject[12];
 
 // 0x000e8898
-extern const double g_pedParachuteOne;
 
 // 0x000ed168
-extern const double g_pedParachuteOpeningSpeed;
 
 // 0x000ed150
-extern const double g_pedDrivebyDistance;
 
 // 0x000ed298
-extern const double g_pedStuffOffset1X;
 
 // 0x000ed2a0
-extern const double g_pedStuffOffset1Y;
 
 // 0x000ed2a8
-extern const double g_pedStuffOffset1Z;
 
 // 0x000ed290
-extern const double g_pedStuffOffset2Z;
 
 // 0x000ed280
-extern const double g_pedStuffOffset3X;
 
 // 0x000ea960
-extern const double g_pedStuffOffset3Y;
 
 // 0x000ed288
-extern const double g_pedStuffOffset3Z;
 
 // R5 address to verify
 extern char g_pedShoppingName[32];
@@ -546,7 +532,6 @@ extern CPed* g_pedFiringContext;
 // R5 address to verify
 extern void* g_pedFiringData;
 // 0x000ea6ac
-extern const char g_pedBoneIdFormat[3];
 
 // R5 address to verify
 BYTE* __stdcall GameGetPlayerControlFlags(BYTE player);

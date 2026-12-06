@@ -184,14 +184,11 @@ STATIC_ASSERT(offsetof(ObjectMaterialState, rasterField34) == 0xf48);
 STATIC_ASSERT(offsetof(ObjectMaterialState, renderedText) == 0xf88);
 STATIC_ASSERT(sizeof(CObject) == 0x119c);
 // 0x000ecd88
-extern const float g_objectRenderDistanceThreshold;
 // 0x000e6170
 extern const float g_objectStreamingNearDistance;
 // R5 address to verify
-extern const float g_objectStreamingVehicleMargin;
 // Shared native0.01 constant, also used by remote movement gates.
 // 0x000e6120
-extern const float g_objectTurnVelocityScale;
 // R5 address to verify
 extern BYTE g_objectRenderFlag;
 // R5 address to verify

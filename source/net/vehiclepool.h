@@ -124,10 +124,7 @@ STATIC_ASSERT(offsetof(VehiclePoolQueueEntry, model) == 2);
 STATIC_ASSERT(offsetof(VehiclePoolQueueEntry, health) == 0x18);
 STATIC_ASSERT(offsetof(VehiclePoolQueueEntry, siren) == 0x27);
 // 0x000e6468
-extern const char g_vehiclePoolNotDeletedMessage[];
 // R5 address to verify
-extern int g_vehiclePoolDestroyRpc;
 // 0x000e6434
-extern const char g_vehiclePoolQueueFullMessage[];
 
 #endif // VEHICLEPOOL_H

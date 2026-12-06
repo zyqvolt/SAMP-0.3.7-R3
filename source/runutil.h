@@ -13,7 +13,6 @@
 #include <stddef.h>
 
 // 0x000e61a0
-extern const char g_base64Alphabet[66];
 // R5 address to verify
 extern const char* g_base64Encoding;
 

@@ -21,17 +21,12 @@ DWORD g_vehicleLastCreatedHandle;
 // 0x000ec314
 const float g_vehicleCreationLift = 0.25f;
 // 0x000ed6dc
-const char g_vehicleBadCarriageWarning[29] = "Warning: bad train carriages";
 // 0x000ed6fc
-const char g_vehicleCreationWarning[42] = "Warning: couldn't create vehicle type: %u";
 // R5 address to verify
 DWORD g_vehicleDetachingTrailer;
 
-const float g_vehicleTrainSpeedMinimum = -100.0f;
 // 0x000e6114
-const float g_vehicleTrainSpeedMaximum = 100.0f;
 // 0x000e60a0
-const float g_vehicleMarkerDistance = 200.0f;
 // R5 address to verify
 const Scripting::OpcodeInfo g_vehicleLockedCommand = {0x519, "ii"};
 // R5 address to verify
@@ -161,7 +156,7 @@ CVehicle::CVehicle(int model, float x, float y, float z, float rotation, DWORD k
         m_nHandle = handle;
         if (!m_pGameVehicle)
         {
-            g_pChat->AddDebugMessage(g_vehicleCreationWarning, (unsigned int)model);
+            g_pChat->AddDebugMessage("Warning: couldn't create vehicle type: %u", (unsigned int)model);
             return;
         }
         g_vehicleLastCreatedHandle = handle;
@@ -224,7 +219,7 @@ CVehicle::CVehicle(int model, float x, float y, float z, float rotation, DWORD k
         m_pGameVehicle = *(void**)((BYTE*)g_vehicleTrainCursor + 0x5d4);
         if (!m_pGameVehicle)
         {
-            g_pChat->AddDebugMessage(g_vehicleBadCarriageWarning);
+            g_pChat->AddDebugMessage("Warning: bad train carriages");
             m_pGameEntity = 0;
             m_pGameVehicle = 0;
             g_vehicleTrainCursor = 0;
@@ -907,7 +902,7 @@ void CVehicle::OpenAutomobileDoor(DWORD first, DWORD second, DWORD third)
 void CVehicle::SetTrainSpeed(float speed)
 {
     // The native bounds checks allow unordered inputs.
-    if (!(speed > g_vehicleTrainSpeedMaximum) && !(speed < g_vehicleTrainSpeedMinimum) && m_pGameVehicle)
+    if (!(speed > 100.0f) && !(speed < (-100.0f)) && m_pGameVehicle)
         *(float*)((BYTE*)m_pGameVehicle + 0x5a4) = speed;
 }
 
@@ -1047,7 +1042,7 @@ void CVehicle::ProcessMarkers()
         m_dwObjectiveMarker = 0;
         m_dwMarker = 0;
     }
-    if (GetDistanceToLocalPlayer() < g_vehicleMarkerDistance && !IsOccupied())
+    if (GetDistanceToLocalPlayer() < 200.0f && !IsOccupied())
     {
         if (!m_dwMarker)
         {
@@ -1056,7 +1051,7 @@ void CVehicle::ProcessMarkers()
         }
         return;
     }
-    if ((IsOccupied() || GetDistanceToLocalPlayer() >= g_vehicleMarkerDistance) && m_dwMarker)
+    if ((IsOccupied() || GetDistanceToLocalPlayer() >= 200.0f) && m_dwMarker)
     {
         Scripting::ProcessCommand(&g_vehicleDestroyMarkerCommand, m_dwMarker);
         m_dwMarker = 0;

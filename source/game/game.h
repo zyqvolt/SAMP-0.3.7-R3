@@ -346,9 +346,9 @@ struct GameModelReferencePatch
 STATIC_ASSERT(sizeof(GameModelReferencePatch) == 5);
 // Addresses stored in these records are GTA SA virtual addresses.
 // 0x00114b10
-extern const GameModelReferencePatch g_gameModelReferencePatchesUS[707];
+extern GameModelReferencePatch g_gameModelReferencePatchesUS[707];
 // 0x001158e0
-extern const GameModelReferencePatch g_gameModelReferencePatchesEU[707];
+extern GameModelReferencePatch g_gameModelReferencePatchesEU[707];
 // 0x000a7970
 BOOL GamePatchModelInfoReferences();
 // 0x000a7a00
@@ -363,11 +363,8 @@ DWORD __cdecl GameReadCustomCollision(void* stream, DWORD length);
 // 0x000a7d90
 void GameRegisterCustomCollisionPlugin();
 // 0x000eccd0
-extern const char g_customCollisionWrongType[];
 // 0x000ecca4
-extern const char g_customCollisionLoadFailed[];
 // 0x000ecc70
-extern const char g_customCollisionAllocationFailed[];
 // R5 address to verify
 extern const Scripting::OpcodeInfo g_gameCurrentInteriorCommand;
 
@@ -378,7 +375,6 @@ extern const Scripting::OpcodeInfo g_gameLoadModelsCommand;
 // 0x000ec5a8
 extern const Scripting::OpcodeInfo g_gameModelAvailableCommand;
 // 0x000ec520
-extern const char g_gameModelTimeoutWarning[41];
 // 0x000a7a40
 void* __stdcall GameGetModelInfo(int model);
 // Observed raw DWORD at model-info +0x1c. No additional null guard is native.
@@ -449,7 +445,6 @@ extern DWORD g_gamePhysicalMegabytes;
 // R5 address to verify
 extern DWORD g_gameStreamingBytes;
 // R5 address to verify
-extern const char g_gameStartupTitle[6];
 // R5 address to verify
 extern char g_gameFrameNodeError[256];
 // 0x0015181c
@@ -469,7 +464,6 @@ extern DWORD g_frameSleepTick;
 // R5 address to verify
 extern float g_frameScale;
 // 0x000e6148
-extern const float g_frameScaleMultiplier;
 // 0x000ea63c
 extern const float g_frameScaleNumerator;
 // 0x000b61d0
@@ -489,95 +483,51 @@ extern BYTE g_gameLineSphereResult;
 // R5 address to verify
 extern const Scripting::OpcodeInfo g_gameReleaseAnimationCommand;
 // R5 address to verify
-extern const float g_gameFarClipBase;
 // R5 address to verify
-extern const float g_gameFarClipMinimum;
 // R5 address to verify
 extern float g_gameFarClipDistance;
 // 0x000ec9a4
-extern const char g_gameWeaponName01[15];
 // 0x000ec998
-extern const char g_gameWeaponName02[10];
 // 0x000ec98c
-extern const char g_gameWeaponName03[11];
 // 0x000ec984
-extern const char g_gameWeaponName04[6];
 // 0x000ec974
-extern const char g_gameWeaponName05[13];
 // 0x000ec96c
-extern const char g_gameWeaponName06[7];
 // 0x000ec960
-extern const char g_gameWeaponName07[9];
 // 0x000ec958
-extern const char g_gameWeaponName08[7];
 // 0x000ec94c
-extern const char g_gameWeaponName09[9];
 // 0x000ec944
-extern const char g_gameWeaponName10[6];
 // 0x000ec938
-extern const char g_gameWeaponName12[9];
 // 0x000ec930
-extern const char g_gameWeaponName14[8];
 // 0x000ec928
-extern const char g_gameWeaponName15[5];
 // 0x000ec920
-extern const char g_gameWeaponName16[8];
 // 0x000ec918
-extern const char g_gameWeaponName17[8];
 // 0x000ec910
-extern const char g_gameWeaponName18[8];
 // 0x000ec908
-extern const char g_gameWeaponName22[8];
 // 0x000ec8f8
-extern const char g_gameWeaponName23[16];
 // 0x000ec8e8
-extern const char g_gameWeaponName24[13];
 // 0x000ec8e0
-extern const char g_gameWeaponName25[8];
 // 0x000ec8cc
-extern const char g_gameWeaponName26[17];
 // 0x000ec8bc
-extern const char g_gameWeaponName27[15];
 // 0x000ec8b8
-extern const char g_gameWeaponName28[4];
 // 0x000ec8b4
-extern const char g_gameWeaponName29[4];
 // 0x000ec8ac
-extern const char g_gameWeaponName30[5];
 // 0x000ec8a8
-extern const char g_gameWeaponName31[3];
 // 0x000ec8a0
-extern const char g_gameWeaponName32[5];
 // 0x000ec898
-extern const char g_gameWeaponName33[6];
 // 0x000ec888
-extern const char g_gameWeaponName34[13];
 // 0x000ec878
-extern const char g_gameWeaponName35[16];
 // 0x000ec86c
-extern const char g_gameWeaponName36[12];
 // 0x000ec85c
-extern const char g_gameWeaponName37[13];
 // 0x000ec854
-extern const char g_gameWeaponName38[8];
 // 0x000ec840
-extern const char g_gameWeaponName39[19];
 // 0x000ec838
-extern const char g_gameWeaponName40[5];
 // 0x000ec82c
-extern const char g_gameWeaponName41[10];
 // 0x000ec818
-extern const char g_gameWeaponName42[18];
 // 0x000ec810
-extern const char g_gameWeaponName43[7];
 // 0x000ec804
-extern const char g_gameWeaponName46[10];
 // 0x000ec7fc
-extern const char g_gameWeaponName49[8];
 // 0x000ec7f4
-extern const char g_gameWeaponName53[8];
 // 0x000ec7ec
-extern const char g_gameWeaponName54[6];
 
 // Shared native name storage; only the first8 bytes are reset/read by helpers.
 // R5 address to verify

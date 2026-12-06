@@ -20,7 +20,6 @@
 extern void* g_pNetGame;
 
 // 0x000ea2e8
-int g_inputCommandRpcId = 50;
 
 // R5 address to verify
 DWORD CInput::GetEnabledState()
@@ -288,7 +287,7 @@ void CInput::Send(const char* text)
         int length = (int)strlen(text);
         stream.Write(length);
         stream.Write(text, length);
-        ((CNetGame*)g_pNetGame)->rakClient->RPC(&g_inputCommandRpcId, &stream, HIGH_PRIORITY, RELIABLE, 0, false);
+        ((CNetGame*)g_pNetGame)->rakClient->RPC((int*)"2", &stream, HIGH_PRIORITY, RELIABLE, 0, false);
     }
 }
 

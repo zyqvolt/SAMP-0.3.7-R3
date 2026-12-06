@@ -7,7 +7,6 @@
 // R5 address to verify
 const char* GameGetTaskName(void* task);
 // R5 address to verify
-extern const char g_taskNoneName[5];
 // 0x000b40a0
 DWORD GameGetTaskType(void* task);
 // Validates the raw GTA vtable range before calling virtual slot +8.
@@ -36,9 +35,7 @@ extern DWORD g_debugSelectionFlagA;
 // 0x0014ff58
 extern DWORD g_debugSelectionFlagB;
 // 0x000ec438
-extern const char g_debugVehicleSelectText[15];
 // 0x000ea170
-extern const char g_debugVehicleTypeFormat[8];
 // 0x0009e0d0
 void GameRebuildDebugVehicle();
 // Historical public name; the body is the native vehicle selector.
@@ -61,10 +58,8 @@ extern DWORD g_debugHeightmapFlagCopy;
 // R5 address to verify
 extern FILE* g_debugHeightmapFile;
 // 0x000ec414
-extern const char g_debugHeightmapFilename[];
 // Existing shared mode storage in custommodels.cpp.
 // 0x000e5d34
-extern const char g_customDownloadWriteMode[];
 // 0x0009de40
 float GameDebugGroundHeight(const CVector* position);
 // 0x0009de90
@@ -79,7 +74,6 @@ void __stdcall GameSetNativeDebugFlag18DC20(BYTE value);
 #pragma pack(push, 1)
 #pragma pack(pop)
 // 0x000eb798
-extern const double g_debugEulerNegativeOne;
 // Raw GTA backend entity; not a SA-MP CEntity wrapper pointer.
 
 #endif
@@ -93,9 +87,7 @@ extern DWORD g_debugHeightmapTilePrepared;
 // R5 address to verify
 extern DWORD g_debugHeightmapWaitFrames;
 // 0x000ec3e0
-extern const char g_debugHeightmapBlockFormat[];
 // 0x000ec42c
-extern const char g_debugHeightmapFinishedText[];
 // R5 address to verify
 void GameDebugSelectHeightmapBlock(int index);
 // R5 address to verify
@@ -104,13 +96,9 @@ void GameDebugMoveToHeightmapBlock();
 void GameDebugProcessHeightmap();
 
 // 0x000ed484
-extern const char g_debugRasterMissingText[];
 // 0x000ed4bc
-extern const char g_debugRasterFirstFilename[];
 // 0x000ed490
-extern const char g_debugRasterSecondFilename[];
 // 0x000ed49c
-extern const char g_debugRasterDimensionsFormat[];
 // R5 address to verify
 void GameDebugBindRasterResult();
 // 0x000b5b50

@@ -18,46 +18,29 @@
 #include <math.h>
 #include <string.h>
 // R5 address to verify
-const float g_remoteVehicleAxisTeleportDistance = 6.0f;
 // 0x000e6140
-const double g_remoteUnoccupiedCorrectionThreshold = 0.05;
 // R5 address to verify
-const float g_remoteTrailerCorrection = 0.025f;
 // R5 address to verify
-const float g_remoteBulletOffsetMinimum = -300.0f;
 // 0x000e6170
-const float g_remoteBulletOffsetMaximum = 300.0f;
 
 // 0x000e6188
-const char g_remoteVendingAnimation[] = "VEND_EAT_P";
 // 0x000e6194
-const char g_remoteVendingLibrary[] = "VENDING";
 // 0x000e6174
-const char g_remoteCarryAnimation[] = "crry_prtial";
 // 0x000e6180
-const char g_remoteCarryLibrary[] = "CARRY";
 // 0x000e5804
-const float g_remoteHeadDistance = 20.0f;
 // 0x000e57f8
-const char g_remoteHeadTask[] = "FollowPedSA";
 // R5 address to verify
 float g_remoteOnfootCorrection = 0.1f;
 // R5 address to verify
 float g_remoteIncarCorrection = 0.06f;
 // 0x000e590c
-const float g_remoteIncarTeleportDistance = 8.0f;
 // R5 address to verify
 DWORD g_remoteClampTurnSpeed = 1;
 // R5 address to verify
-const float g_remoteTurnSpeedMinimum = -0.02f;
 // R5 address to verify
-const float g_remoteAimZoomScale = 0.01587301678955555f;
 // 0x000e613c
-const float g_remoteAimAspectScale = 0.003921568859368563f;
 // R5 address to verify
-const float g_remoteAbsentDistance = 10000.0f;
 // 0x000e6158
-const char g_remoteCarJackedText[] = "~r~Car Jacked~w~!";
 
 // R5 address to verify
 void CRemotePlayer::ShowNameTag(BYTE show)
@@ -108,13 +91,13 @@ void CRemotePlayer::UpdateUnoccupied(const void* data)
     matrix.right.x = sync->right.x;
     matrix.right.y = sync->right.y;
     matrix.right.z = sync->right.z;
-    if (FloatOffset(sync->position.x, matrix.position.x) <= g_objectMutationStep &&
-        FloatOffset(sync->position.y, matrix.position.y) <= g_objectMutationStep &&
-        FloatOffset(sync->position.z, matrix.position.z) <= g_objectMutationStep)
+    if (FloatOffset(sync->position.x, matrix.position.x) <= 0.1f &&
+        FloatOffset(sync->position.y, matrix.position.y) <= 0.1f &&
+        FloatOffset(sync->position.z, matrix.position.z) <= 0.1f)
         return;
-    if (FloatOffset(sync->position.x, matrix.position.x) > g_remoteVehicleAxisTeleportDistance ||
-        FloatOffset(sync->position.y, matrix.position.y) > g_remoteVehicleAxisTeleportDistance ||
-        FloatOffset(sync->position.z, matrix.position.z) > g_frameScaleMultiplier)
+    if (FloatOffset(sync->position.x, matrix.position.x) > 6.0f ||
+        FloatOffset(sync->position.y, matrix.position.y) > 6.0f ||
+        FloatOffset(sync->position.z, matrix.position.z) > 3.0f)
     {
         matrix.position.x = sync->position.x;
         matrix.position.y = sync->position.y;
@@ -129,11 +112,11 @@ void CRemotePlayer::UpdateUnoccupied(const void* data)
     vehicle->SetTurnSpeed(sync->turnSpeed);
     CVector speed = {0, 0, 0};
     vehicle->GetSpeed(&speed);
-    if (FloatOffset(sync->position.x, matrix.position.x) > g_remoteUnoccupiedCorrectionThreshold)
+    if (FloatOffset(sync->position.x, matrix.position.x) > 0.05)
         speed.x = (sync->position.x - matrix.position.x) * g_remoteIncarCorrection + speed.x;
-    if (FloatOffset(sync->position.y, matrix.position.y) > g_remoteUnoccupiedCorrectionThreshold)
+    if (FloatOffset(sync->position.y, matrix.position.y) > 0.05)
         speed.y = (sync->position.y - matrix.position.y) * g_remoteIncarCorrection + speed.y;
-    if (FloatOffset(sync->position.z, matrix.position.z) > g_remoteUnoccupiedCorrectionThreshold)
+    if (FloatOffset(sync->position.z, matrix.position.z) > 0.05)
         speed.z = (sync->position.z - matrix.position.z) * g_remoteIncarCorrection + speed.z;
     vehicle->SetSpeed(speed);
     vehicle->m_dwRemoteUnoccupiedSync = 1;
@@ -167,20 +150,20 @@ void CRemotePlayer::UpdateTrailer(const void* data)
         FloatOffset(target->z, matrix.position.z) <= g_textDrawHalf)
         return;
 
-    if (!(FloatOffset(target->x, matrix.position.x) > g_remoteVehicleAxisTeleportDistance ||
-          FloatOffset(target->y, matrix.position.y) > g_remoteVehicleAxisTeleportDistance ||
-          FloatOffset(target->z, matrix.position.z) > g_frameScaleMultiplier))
+    if (!(FloatOffset(target->x, matrix.position.x) > 6.0f ||
+          FloatOffset(target->y, matrix.position.y) > 6.0f ||
+          FloatOffset(target->z, matrix.position.z) > 3.0f))
     {
         trailer->SetMatrix(matrix);
         trailer->SetTurnSpeed(sync->turnSpeed);
         CVector speed = {0, 0, 0};
         trailer->GetSpeed(&speed);
-        if (FloatOffset(target->x, matrix.position.x) > g_pedDrunkSpeedThreshold)
-            speed.x += (target->x - matrix.position.x) * g_remoteTrailerCorrection;
-        if (FloatOffset(target->y, matrix.position.y) > g_pedDrunkSpeedThreshold)
-            speed.y += (target->y - matrix.position.y) * g_remoteTrailerCorrection;
-        if (FloatOffset(target->z, matrix.position.z) > g_pedDrunkSpeedThreshold)
-            speed.z += (target->z - matrix.position.z) * g_remoteTrailerCorrection;
+        if (FloatOffset(target->x, matrix.position.x) > 0.05f)
+            speed.x += (target->x - matrix.position.x) * 0.025f;
+        if (FloatOffset(target->y, matrix.position.y) > 0.05f)
+            speed.y += (target->y - matrix.position.y) * 0.025f;
+        if (FloatOffset(target->z, matrix.position.z) > 0.05f)
+            speed.z += (target->z - matrix.position.z) * 0.025f;
         trailer->SetSpeed(speed);
         return;
     }
@@ -214,9 +197,9 @@ void CRemotePlayer::UpdateBullet(const void* data)
     if (type)
     {
         // The native comparisons accept unordered offsets and both endpoints.
-        if (bullet.offset.x > g_remoteBulletOffsetMaximum || bullet.offset.x < g_remoteBulletOffsetMinimum ||
-            bullet.offset.y > g_remoteBulletOffsetMaximum || bullet.offset.y < g_remoteBulletOffsetMinimum ||
-            bullet.offset.z > g_remoteBulletOffsetMaximum || bullet.offset.z < g_remoteBulletOffsetMinimum)
+        if (bullet.offset.x > 300.0f || bullet.offset.x < (-300.0f) ||
+            bullet.offset.y > 300.0f || bullet.offset.y < (-300.0f) ||
+            bullet.offset.z > 300.0f || bullet.offset.z < (-300.0f))
             return;
         if (type == 1)
         {
@@ -323,7 +306,7 @@ void CRemotePlayer::Process()
                 m_state.ped->ApplyPackedAnimation(animation);
             if (!m_state.onfoot.animation && m_state.appliedAnimation == 0x1804067c)
             {
-                m_state.ped->ApplyAnimation(g_remoteVendingAnimation, g_remoteVendingLibrary, 4.0f, 0, 0, 0, 0, -1);
+                m_state.ped->ApplyAnimation("VEND_EAT_P", "VENDING", 4.0f, 0, 0, 0, 0, -1);
                 m_state.onfoot.animation = 0xffffffff;
             }
             animation = m_state.onfoot.animation;
@@ -331,7 +314,7 @@ void CRemotePlayer::Process()
             m_state.scriptedAnimation = 0;
         }
         if (!m_state.scriptedAnimation && !animation && m_state.ped->HasNamedAnimationTask())
-            m_state.ped->ApplyAnimation(g_remoteCarryAnimation, g_remoteCarryLibrary, 4.0f, 0, 0, 0, 0, 0);
+            m_state.ped->ApplyAnimation("crry_prtial", "CARRY", 4.0f, 0, 0, 0, 0, 0);
         m_state.vehicle = 0;
         m_state.updateType = 0;
     }
@@ -533,9 +516,9 @@ void CRemotePlayer::ProcessHead()
     if (now - m_state.lastHeadUpdateTick > 1000)
     {
         CameraAim* aim = AimStuff::GetPlayerAim(*((BYTE*)m_state.ped + 0x2b0));
-        float x = aim->front.x * g_remoteHeadDistance + matrix.position.x;
-        float y = aim->front.y * g_remoteHeadDistance + matrix.position.y;
-        *(volatile float*)&target.z = aim->front.z * g_remoteHeadDistance + matrix.position.z;
+        float x = aim->front.x * 20.0f + matrix.position.x;
+        float y = aim->front.y * 20.0f + matrix.position.y;
+        *(volatile float*)&target.z = aim->front.z * 20.0f + matrix.position.z;
         m_state.lastHeadUpdateTick = now;
         m_state.headDirection.x = x - matrix.position.x;
         m_state.headDirection.y = y - matrix.position.y;
@@ -546,7 +529,7 @@ void CRemotePlayer::ProcessHead()
         target.x = matrix.position.x + m_state.headDirection.x;
         target.y = matrix.position.y + m_state.headDirection.y;
         target.z = matrix.position.z + m_state.headDirection.z;
-        m_state.ped->ApplyCommandTask(g_remoteHeadTask, 0, 1000, -1, &target, 0, 0.1f, 500, 3, 0);
+        m_state.ped->ApplyCommandTask("FollowPedSA", 0, 1000, -1, &target, 0, 0.1f, 500, 3, 0);
         m_state.lastHeadTaskTick = now;
     }
 }
@@ -739,7 +722,7 @@ void CRemotePlayer::UpdateOnfootXYSpeedAndPosition()
     m_state.positionInaccuracy.x = FloatOffset(m_state.onfootTargetPosition.x, matrix.position.x);
     float errorY = FloatOffset(m_state.onfootTargetPosition.y, matrix.position.y);
     m_state.positionInaccuracy.y = errorY;
-    if (m_state.positionInaccuracy.x <= g_objectTurnVelocityScale && errorY <= g_objectTurnVelocityScale)
+    if (m_state.positionInaccuracy.x <= 0.01f && errorY <= 0.01f)
         return;
     if (m_state.positionInaccuracy.x > g_quaternionMatrixTwo || errorY > g_quaternionMatrixTwo)
     {
@@ -750,10 +733,10 @@ void CRemotePlayer::UpdateOnfootXYSpeedAndPosition()
     }
     CVector speed;
     m_state.ped->GetSpeed(&speed);
-    if (m_state.positionInaccuracy.x > g_objectPoolSecondsPerTick)
-        speed.x += (m_state.onfootTargetPosition.x - matrix.position.x) * g_objectMutationStep;
-    if (m_state.positionInaccuracy.y > g_objectPoolSecondsPerTick)
-        speed.y += (m_state.onfootTargetPosition.y - matrix.position.y) * g_objectMutationStep;
+    if (m_state.positionInaccuracy.x > 0.001f)
+        speed.x += (m_state.onfootTargetPosition.x - matrix.position.x) * 0.1f;
+    if (m_state.positionInaccuracy.y > 0.001f)
+        speed.y += (m_state.onfootTargetPosition.y - matrix.position.y) * 0.1f;
     m_state.ped->SetSpeed(speed);
 }
 
@@ -777,15 +760,15 @@ void CRemotePlayer::UpdateIncarSpeedAndPosition()
     m_state.positionInaccuracy.y = FloatOffset(m_state.incarTargetPosition.y, matrix.position.y);
     float errorZ = FloatOffset(m_state.incarTargetPosition.z, matrix.position.z);
     m_state.positionInaccuracy.z = errorZ;
-    if (m_state.positionInaccuracy.x <= g_pedDrunkSpeedThreshold &&
-        m_state.positionInaccuracy.y <= g_pedDrunkSpeedThreshold && errorZ <= g_pedDrunkSpeedThreshold)
+    if (m_state.positionInaccuracy.x <= 0.05f &&
+        m_state.positionInaccuracy.y <= 0.05f && errorZ <= 0.05f)
         return;
 
     float zLimit = 0.5f;
     if (m_state.vehicle->GetSubtype() == 4 || m_state.vehicle->GetSubtype() == 5 || m_state.vehicle->GetSubtype() == 3)
         zLimit = 2.0f;
-    if (m_state.positionInaccuracy.x > g_remoteIncarTeleportDistance ||
-        m_state.positionInaccuracy.y > g_remoteIncarTeleportDistance || m_state.positionInaccuracy.z > zLimit)
+    if (m_state.positionInaccuracy.x > 8.0f ||
+        m_state.positionInaccuracy.y > 8.0f || m_state.positionInaccuracy.z > zLimit)
     {
         matrix.position.x = m_state.incarTargetPosition.x;
         matrix.position.y = m_state.incarTargetPosition.y;
@@ -795,14 +778,14 @@ void CRemotePlayer::UpdateIncarSpeedAndPosition()
         return;
     }
     m_state.vehicle->GetSpeed(&speed);
-    if (m_state.positionInaccuracy.x > g_pedDrunkSpeedThreshold)
+    if (m_state.positionInaccuracy.x > 0.05f)
         speed.x += (m_state.incarTargetPosition.x - matrix.position.x) * g_remoteIncarCorrection;
-    if (m_state.positionInaccuracy.y > g_pedDrunkSpeedThreshold)
+    if (m_state.positionInaccuracy.y > 0.05f)
         speed.y += (m_state.incarTargetPosition.y - matrix.position.y) * g_remoteIncarCorrection;
-    if (m_state.positionInaccuracy.z > g_pedDrunkSpeedThreshold)
+    if (m_state.positionInaccuracy.z > 0.05f)
         speed.z += (m_state.incarTargetPosition.z - matrix.position.z) * g_remoteIncarCorrection;
-    if (FloatOffset(speed.x, 0) > g_objectTurnVelocityScale || FloatOffset(speed.y, 0) > g_objectTurnVelocityScale ||
-        FloatOffset(speed.z, 0) > g_objectTurnVelocityScale)
+    if (FloatOffset(speed.x, 0) > 0.01f || FloatOffset(speed.y, 0) > 0.01f ||
+        FloatOffset(speed.z, 0) > 0.01f)
         m_state.vehicle->SetSpeed(speed);
 }
 
@@ -840,9 +823,9 @@ void CRemotePlayer::UpdateIncarRotation()
         float* values = (float*)&turnSpeed;
         for (int i = 0; i < 3; ++i)
         {
-            if (values[i] > g_pedDrunkShakeScale)
+            if (values[i] > 0.02f)
                 values[i] = 0.02f;
-            else if (values[i] < g_remoteTurnSpeedMinimum)
+            else if (values[i] < (-0.02f))
                 values[i] = -0.02f;
         }
         m_state.vehicle->SetTurnSpeed(turnSpeed);
@@ -868,12 +851,12 @@ void CRemotePlayer::UpdateTrain(const CMatrix* target, const CVector* targetSpee
     float x = target->position.x >= current.position.x
         ? target->position.x - current.position.x
         : current.position.x - target->position.x;
-    if (x > g_objectRotationFactor)
+    if (x > 10.0f)
         teleport = TRUE;
     float y = target->position.y >= current.position.y
         ? target->position.y - current.position.y
         : current.position.y - target->position.y;
-    if (y > g_objectRotationFactor || teleport)
+    if (y > 10.0f || teleport)
         m_state.vehicle->Teleport(target->position.x, target->position.y, target->position.z);
     CVector speed;
     m_state.vehicle->GetSpeed(&speed);
@@ -1076,7 +1059,7 @@ void CRemotePlayer::UpdateAim(const void* data)
     m_state.ped->SetAimZ(sync->aimZ);
     int aspect = sync->aspect, zoom = sync->zoomWeapon & 0x3f;
     ped = m_state.ped;
-    AimStuff::SetPlayerCamera(*((BYTE*)ped + 0x2b0), zoom * g_remoteAimZoomScale, aspect * g_remoteAimAspectScale);
+    AimStuff::SetPlayerCamera(*((BYTE*)ped + 0x2b0), zoom * 0.01587301678955555f, aspect * 0.003921568859368563f);
     DWORD* slot = (DWORD*)m_state.ped->GetCurrentWeaponSlot();
     BYTE zoomWeapon = sync->zoomWeapon;
     BYTE weapon = zoomWeapon >> 6;
@@ -1222,7 +1205,7 @@ float CRemotePlayer::GetDistanceToPlayer(CRemotePlayer* other)
 {
     CPed* ped = m_state.ped;
     if (!ped)
-        return g_remoteAbsentDistance;
+        return 10000.0f;
     CMatrix current, target;
     ped->GetMatrix(&current);
     other->m_state.ped->GetMatrix(&target);
@@ -1237,7 +1220,7 @@ float CRemotePlayer::GetDistanceToLocalPlayer()
 {
     CEntity* entity = m_state.ped;
     if (!entity)
-        return g_remoteAbsentDistance;
+        return 10000.0f;
     if (m_state.playerState == 19 && m_state.vehicle)
         entity = m_state.vehicle;
     return entity->GetDistanceToLocalPlayer();
@@ -1285,7 +1268,7 @@ void CRemotePlayer::ChangeState(BYTE newState, BYTE oldState)
     ped->GetMatrix(&matrix);
     float z = matrix.position.z + 1.0f;
     ped->WarpFromVehicle(matrix.position.x, matrix.position.y, z);
-    g_pGame->DisplayGameText(g_remoteCarJackedText, 1000, 5);
+    g_pGame->DisplayGameText("~r~Car Jacked~w~!", 1000, 5);
 }
 
 // 0x00014650
@@ -1316,9 +1299,9 @@ void CRemotePlayer::ApplySurfingMatrix()
     }
     if (!entity)
         return;
-    if (m_state.onfoot.surfingOffset.x > g_vehicleTrainSpeedMaximum || m_state.onfoot.surfingOffset.x < g_vehicleTrainSpeedMinimum ||
-        m_state.onfoot.surfingOffset.y > g_vehicleTrainSpeedMaximum || m_state.onfoot.surfingOffset.y < g_vehicleTrainSpeedMinimum ||
-        m_state.onfoot.surfingOffset.z > g_vehicleTrainSpeedMaximum || m_state.onfoot.surfingOffset.z < g_vehicleTrainSpeedMinimum)
+    if (m_state.onfoot.surfingOffset.x > 100.0f || m_state.onfoot.surfingOffset.x < (-100.0f) ||
+        m_state.onfoot.surfingOffset.y > 100.0f || m_state.onfoot.surfingOffset.y < (-100.0f) ||
+        m_state.onfoot.surfingOffset.z > 100.0f || m_state.onfoot.surfingOffset.z < (-100.0f))
         return;
     CMatrix entityMatrix, pedMatrix;
     CVector speed, turnSpeed, position;

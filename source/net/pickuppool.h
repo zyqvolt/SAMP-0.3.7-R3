@@ -54,8 +54,6 @@ STATIC_ASSERT(sizeof(Pickup) == 20);
 STATIC_ASSERT(sizeof(WeaponPickupState) == 3);
 STATIC_ASSERT(sizeof(CPickupPool) == 0x23004);
 // R5 address to verify
-extern int g_pickupCollectedRpc;
 // 0x000e60e4
-extern int g_weaponPickupCollectedRpc;
 
 #endif // PICKUPPOOL_H

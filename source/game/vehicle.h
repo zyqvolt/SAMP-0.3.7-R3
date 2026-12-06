@@ -224,11 +224,8 @@ int GameGetVehicleSubtype(void* vehicle);
 // R5 address to verify
 extern DWORD g_vehicleDetachingTrailer;
 // 0x000e6110
-extern const float g_vehicleTrainSpeedMinimum;
 // 0x000e6114
-extern const float g_vehicleTrainSpeedMaximum;
 // 0x000e60a0
-extern const float g_vehicleMarkerDistance;
 // 0x000b42b0
 void __stdcall GameRemoveDriverByState598(void* vehicle);
 // R5 address to verify
@@ -238,9 +235,7 @@ extern DWORD g_vehicleLastCreatedHandle;
 // 0x000ec314
 extern const float g_vehicleCreationLift;
 // 0x000ed6dc
-extern const char g_vehicleBadCarriageWarning[29];
 // 0x000ed6fc
-extern const char g_vehicleCreationWarning[42];
 #endif
 
 // R5 address to verify

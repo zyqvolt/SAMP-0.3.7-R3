@@ -15,9 +15,7 @@
 // R5 address to verify
 DWORD g_playerPoolProcessCount;
 // 0x000e60f0
-const char g_playerPoolRemoteException[] = "s001";
 // 0x000e60e8
-const char g_playerPoolLocalException[] = "s002";
 
 // R5 address to verify
 DWORD g_cachedActivePlayerCount = 0;
@@ -73,7 +71,7 @@ BOOL CPlayerPool::Process()
             {
                 GetPlayer(id)->Process();
             }
-            __except (GameExceptionFilter(GetExceptionCode(), GetExceptionInformation(), g_playerPoolRemoteException))
+            __except (GameExceptionFilter(GetExceptionCode(), GetExceptionInformation(), "s001"))
             {
                 if (GetPlayer(id))
                     GetPlayer(id)->Remove();
@@ -84,7 +82,7 @@ BOOL CPlayerPool::Process()
         if (local)
             local->Process();
     }
-    __except (GameExceptionFilter(GetExceptionCode(), GetExceptionInformation(), g_playerPoolLocalException))
+    __except (GameExceptionFilter(GetExceptionCode(), GetExceptionInformation(), "s002"))
     {
         // Native local-player handler performs no cleanup and returns normally.
     }

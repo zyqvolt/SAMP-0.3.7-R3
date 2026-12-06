@@ -859,9 +859,7 @@ STATIC_ASSERT(sizeof(ModelCollisionSphere) == 20);
 STATIC_ASSERT(sizeof(CModelCollisionBoxArray) == 8);
 STATIC_ASSERT(sizeof(CModelCollisionSphereArray) == 8);
 // R5 address to verify
-extern const float g_modelCollisionVertexScale;
 // R5 address to verify
-extern const float g_modelCollisionVertexInvScale;
 STATIC_ASSERT(sizeof(CModelFileStream) == 0x17);
 STATIC_ASSERT(sizeof(CModelFileChunk) == 0x23);
 STATIC_ASSERT(sizeof(CTxdFile) == 0x2b);
@@ -874,15 +872,11 @@ STATIC_ASSERT(offsetof(CModelGeometry, meshes) == 0x6d);
 STATIC_ASSERT(offsetof(CDffFile, frames) == 0x34);
 STATIC_ASSERT(offsetof(CModelFileStream, owned) == 0xd);
 // 0x000e5c6c
-extern const char g_customTxdVerifyError[];
 // 0x000e5c30
-extern const char g_customTxdCountError[];
 // 0x000e5ddc
-extern const char g_customDffVerifyError[];
 // 0x000e5d98
-extern const char g_customDffParseError[];
 // R5 address to verify
-extern const BYTE g_modelLzmaProperties[5];
+extern BYTE g_modelLzmaProperties[5];
 // Uses the selected LZMA backend and allocator; preserves the native stdcall adapter.
 // 0x000c3970
 int __stdcall ModelLzmaEncode(BYTE* destination, DWORD* destinationLength, const BYTE* source, DWORD sourceLength, BYTE* properties, DWORD* propertySize, int level,

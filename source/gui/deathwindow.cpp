@@ -5,18 +5,12 @@
 
 #include <string.h>
 // 0x000ea324
-const char g_deathWeaponFontFace[11] = "GTAWEAPON3";
 // 0x000ea330
-const char g_deathLongestNick[25] = "LONGESTNICKNICK_NICKNICK";
 // 0x000e62d0
-const char g_deathWeaponBackgroundGlyph[2] = "G";
 // 0x000ea34c
-const float g_deathWindowHorizontalFactor = 0.75f;
 // 0x000ea350
-const float g_deathWindowVerticalFactor = 0.3f;
 
 // 0x000ea308
-const char g_deathAuxFontFace[9] = "SAMPAUX3";
 
 // R5 address to verify
 BOOL CDeathWindow::AreAuxiliaryFontsInitialized()
@@ -80,8 +74,8 @@ void CDeathWindow::DrawText(const char* text, RECT rect, DWORD color, int format
 void CDeathWindow::DrawWeaponSprite(const char* glyph, RECT rect, DWORD color)
 {
     rect.top -= 5;
-    weaponBackgroundFont->DrawTextA(sprite, g_deathWeaponBackgroundGlyph, -1, &rect, 0x100, 0xff000000);
-    weaponBackgroundFont->DrawTextA(sprite, g_deathWeaponBackgroundGlyph, -1, &rect, 0x500, 0xff000000);
+    weaponBackgroundFont->DrawTextA(sprite, "G", -1, &rect, 0x100, 0xff000000);
+    weaponBackgroundFont->DrawTextA(sprite, "G", -1, &rect, 0x500, 0xff000000);
     weaponFont->DrawTextA(sprite, glyph, -1, &rect, 0x105, color);
 }
 
@@ -94,7 +88,7 @@ SIZE CDeathWindow::GetWeaponSpriteRectSize()
     rect.left = 0;
     rect.right = 100;
     if (weaponBackgroundFont)
-        weaponBackgroundFont->DrawTextA(0, g_deathWeaponBackgroundGlyph, -1, &rect, 0x504, 0xff000000);
+        weaponBackgroundFont->DrawTextA(0, "G", -1, &rect, 0x504, 0xff000000);
     SIZE size;
     size.cx = rect.right - rect.left;
     size.cy = rect.bottom - rect.top;
@@ -131,10 +125,10 @@ void CDeathWindow::ResetFonts()
     D3DXCreateSprite(device, &sprite);
     D3DXCreateFontA(device, height, 0, FontGetWeight(), 1, FALSE, 1, 0, 0, 0, FontGetFace(), &font);
     if (font)
-        font->DrawTextA(0, g_deathLongestNick, -1, &longest, 0x400, 0xff000000);
+        font->DrawTextA(0, "LONGESTNICKNICK_NICKNICK", -1, &longest, 0x400, 0xff000000);
     longestNickWidth = longest.right - longest.left;
-    D3DXCreateFontA(device, height + 8, 0, 400, 1, FALSE, 2, 0, 0, 0, g_deathWeaponFontFace, &weaponFont);
-    D3DXCreateFontA(device, height + 12, 0, 400, 1, FALSE, 2, 0, 0, 0, g_deathWeaponFontFace, &weaponBackgroundFont);
+    D3DXCreateFontA(device, height + 8, 0, 400, 1, FALSE, 2, 0, 0, 0, "GTAWEAPON3", &weaponFont);
+    D3DXCreateFontA(device, height + 12, 0, 400, 1, FALSE, 2, 0, 0, 0, "GTAWEAPON3", &weaponBackgroundFont);
     weaponWidth = GetWeaponSpriteRectSize().cx;
     weaponHeight = GetWeaponSpriteRectSize().cy;
 }
@@ -169,8 +163,8 @@ void CDeathWindow::Draw()
     // GTA SA screen height 0x00c17048, width 0x00c17044.
     RECT rect;
     RECT measured;
-    int y = (int)(*(int*)0xc17048 * g_deathWindowVerticalFactor);
-    int x = (int)(*(int*)0xc17044 * g_deathWindowHorizontalFactor);
+    int y = (int)(*(int*)0xc17048 * 0.3f);
+    int x = (int)(*(int*)0xc17044 * 0.75f);
     int totalWidth = weaponWidth + longestNickWidth * 2;
     if (x + totalWidth > *(int*)0xc17044)
         x = *(int*)0xc17044 - totalWidth;
@@ -237,9 +231,9 @@ CDeathWindow::CDeathWindow(IDirect3DDevice9* device)
 void CDeathWindow::CreateAuxiliaryFonts()
 {
     IDirect3DDevice9* device = *(IDirect3DDevice9**)(nativeState + 0x147);
-    D3DXCreateFontA(device, 20, 0, 400, 1, FALSE, 2, 0, 0, 0, g_deathAuxFontFace, (ID3DXFont**)(nativeState + 0x14f));
+    D3DXCreateFontA(device, 20, 0, 400, 1, FALSE, 2, 0, 0, 0, "SAMPAUX3", (ID3DXFont**)(nativeState + 0x14f));
     device = *(IDirect3DDevice9**)(nativeState + 0x147);
-    D3DXCreateFontA(device, 22, 0, 400, 1, FALSE, 2, 0, 0, 0, g_deathAuxFontFace, (ID3DXFont**)(nativeState + 0x153));
+    D3DXCreateFontA(device, 22, 0, 400, 1, FALSE, 2, 0, 0, 0, "SAMPAUX3", (ID3DXFont**)(nativeState + 0x153));
     *(DWORD*)(nativeState + 0x14b) = 1;
 }
 
@@ -262,7 +256,7 @@ const char* CDeathWindow::GetWeaponSpriteId(BYTE weapon)
             return "(";
         case 4:
             // Native glyph literal RVA: 0x00118388
-            return g_playerTagStatusBack;
+            return "C";
         case 5:
             // Native glyph literal RVA: 0x00117f44
             return "?";
@@ -283,7 +277,7 @@ const char* CDeathWindow::GetWeaponSpriteId(BYTE weapon)
         case 12:
         case 13:
             // Native glyph literal RVA: 0x00118370
-            return g_playerTagStatusFront;
+            return "E";
         case 14:
             // Native glyph literal RVA: 0x00117f88
             return "$";

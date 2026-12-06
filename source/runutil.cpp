@@ -14,10 +14,9 @@
 #include <windows.h>
 
 // 0x000e61a0
-const char g_base64Alphabet[66] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
 
 // R5 address to verify
-const char* g_base64Encoding = g_base64Alphabet;
+const char* g_base64Encoding = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
 
 // R5 address to verify
 void Util_UrlUnencode(char* enc)

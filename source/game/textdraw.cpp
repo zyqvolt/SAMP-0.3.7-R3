@@ -19,14 +19,10 @@ DWORD g_textDrawTextureUsed[200];
 // 0x000e5814
 const float g_textDrawHalf = 0.5f;
 // 0x000ed454
-const float g_textDrawVirtualWidth = 640.0f;
 // 0x000ed458
-const float g_textDrawVirtualHeight = 448.0f;
 
 // 0x000ed43c
-const char g_textDrawUnmatchedTilde[23] = "Error: unmatched tilde";
 // 0x000ed414
-const char g_textDrawLongKeyString[40] = "Error: can't use k-codes in long string";
 
 // 0x000b3480
 void CTextDraw::Draw()
@@ -321,12 +317,12 @@ void CTextDraw::SetText(const char* text)
     }
     if (!valid || inside)
     {
-        memcpy(state, g_textDrawUnmatchedTilde, 23);
+        memcpy(state, "Error: unmatched tilde", 23);
         data.hasKeyCodes = 0;
     }
     if (data.hasKeyCodes && strlen((char*)state) > 255)
     {
-        memcpy(state, g_textDrawLongKeyString, 40);
+        memcpy(state, "Error: can't use k-codes in long string", 40);
         data.hasKeyCodes = 0;
     }
     if (data.format.style == 4 && data.format.textureSlot != -1)

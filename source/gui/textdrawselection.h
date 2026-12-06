@@ -36,6 +36,5 @@ public:
 #pragma pack(pop)
 STATIC_ASSERT(sizeof(CTextDrawSelection) == 10);
 // 0x000e6268
-extern int g_textDrawClickRpc;
 
 #endif // TEXTDRAWSELECTION_H

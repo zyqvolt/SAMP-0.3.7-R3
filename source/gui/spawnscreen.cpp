@@ -11,7 +11,6 @@
 #include <new>
 #include <string.h>
 // R5 address to verify
-const char g_spawnVersionText[] = "SA-MP 0.3.7-R5";
 
 // R5 address to verify
 SpawnScreenVertex::SpawnScreenVertex() {}
@@ -80,12 +79,12 @@ void CSpawnScreen::Draw()
         device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, vertices, 28);
         states[0]->Apply();
     }
-    size = fonts->GetTextScreenSize(g_spawnVersionText, 0);
+    size = fonts->GetTextScreenSize("SA-MP 0.3.7-R5", 0);
     rect.top = rect.bottom;
     rect.bottom = rect.top + size.cy;
     rect.left = 20 + (185 - size.cx) / 2;
     rect.right = rect.left + size.cx;
-    fonts->DrawText(0, g_spawnVersionText, rect, 0xff27abfa, TRUE);
+    fonts->DrawText(0, "SA-MP 0.3.7-R5", rect, 0xff27abfa, TRUE);
 }
 
 // 0x00070b90

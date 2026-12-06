@@ -16,7 +16,6 @@
 #include <static_assert.h>
 
 // 0x000e5620
-int g_scmEventRpcId = 96;
 // R5 address to verify
 DWORD g_scmEventParameters[4];
 
@@ -123,7 +122,7 @@ void GameProcessOutgoingEvent(DWORD vehicleHandle, DWORD param2, DWORD param3, D
             stream.Write(param2);
             stream.Write(param3);
             stream.Write(eventType);
-            ((ScmNetGameView*)g_pNetGame)->client->RPC(&g_scmEventRpcId, &stream, HIGH_PRIORITY, RELIABLE_SEQUENCED, 0, false);
+            ((ScmNetGameView*)g_pNetGame)->client->RPC((int*)"`", &stream, HIGH_PRIORITY, RELIABLE_SEQUENCED, 0, false);
             break;
         }
         case 2:
@@ -135,7 +134,7 @@ void GameProcessOutgoingEvent(DWORD vehicleHandle, DWORD param2, DWORD param3, D
             stream.Write(param2);
             stream.Write(param3);
             stream.Write(eventType);
-            ((ScmNetGameView*)g_pNetGame)->client->RPC(&g_scmEventRpcId, &stream, HIGH_PRIORITY, RELIABLE_SEQUENCED, 0, false);
+            ((ScmNetGameView*)g_pNetGame)->client->RPC((int*)"`", &stream, HIGH_PRIORITY, RELIABLE_SEQUENCED, 0, false);
             break;
         }
         case 3:
@@ -147,7 +146,7 @@ void GameProcessOutgoingEvent(DWORD vehicleHandle, DWORD param2, DWORD param3, D
             stream.Write(param2);
             stream.Write(param3);
             stream.Write(eventType);
-            ((ScmNetGameView*)g_pNetGame)->client->RPC(&g_scmEventRpcId, &stream, HIGH_PRIORITY, RELIABLE_SEQUENCED, 0, false);
+            ((ScmNetGameView*)g_pNetGame)->client->RPC((int*)"`", &stream, HIGH_PRIORITY, RELIABLE_SEQUENCED, 0, false);
             CVehicle* vehicle = pool->Get((WORD)id);
             if (vehicle)
                 vehicle->SetColor((int)param2, (int)param3);
@@ -163,7 +162,7 @@ void GameProcessOutgoingEvent(DWORD vehicleHandle, DWORD param2, DWORD param3, D
             stream.Write(param2);
             stream.Write(param3);
             stream.Write(eventType);
-            ((ScmNetGameView*)g_pNetGame)->client->RPC(&g_scmEventRpcId, &stream, HIGH_PRIORITY, RELIABLE_SEQUENCED, 0, false);
+            ((ScmNetGameView*)g_pNetGame)->client->RPC((int*)"`", &stream, HIGH_PRIORITY, RELIABLE_SEQUENCED, 0, false);
             if (vehicle && vehicle->m_pGameVehicle)
             {
                 if (param2)

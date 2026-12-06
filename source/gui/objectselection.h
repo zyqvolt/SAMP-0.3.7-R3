@@ -29,10 +29,7 @@ public:
 #pragma pack(pop)
 STATIC_ASSERT(sizeof(CObjectSelection) == 6);
 // R5 address to verify
-extern const float g_objectSelectionMaxDistance;
 // 0x000ea664
-extern const char g_objectSelectionLabelFormat[36];
 // 0x000e5e9c
-extern int g_objectSelectionRpc;
 
 #endif // OBJECTSELECTION_H

@@ -265,9 +265,10 @@ int FontGetWeight()
 // 0x000c5370
 const char* FontGetFace()
 {
+    static char szDefaultFace[] = "Arial";
     if (g_pConfig && g_pConfig->GetStringValue("fontface"))
         return g_pConfig->GetStringValue("fontface");
-    return "Arial";
+    return szDefaultFace;
 }
 
 // R5 address to verify
