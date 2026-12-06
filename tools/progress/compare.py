@@ -106,6 +106,7 @@ for line in open(MAP, encoding="latin-1"):
         syms.append((int(off, 16), name, obj))
 syms = sorted(x for x in syms if x[0] < len(built["code"]))
 funcs = []
+pre_data = {}  # built_off of next symbol -> unrelocated pre-symbol object data marker (<= 16 B)
 for i, (off, name, obj) in enumerate(syms):
     nxt = syms[i + 1][0] if i + 1 < len(syms) else len(built["code"])
     size = nxt - off
@@ -118,8 +119,11 @@ for i, (off, name, obj) in enumerate(syms):
     if size > 0 and i + 1 < len(syms) and syms[i + 1][2] != obj:
         bs = built["code"][off:off + size]
         for t in range(max(1, size - 16 - 3), size):
-            if bs[t - 1] == 0xC3 and (off + t) % 4 and all(x == 0xCC for x in bs[t:t + (4 - (off + t) % 4)]) \
-                    and t + (4 - (off + t) % 4) < size and not any(built["mask"][off + t:off + size]):
+            pad = (4 - (off + t) % 4) % 4
+            if bs[t - 1] == 0xC3 and pad and all(x == 0xCC for x in bs[t:t + pad]) \
+                    and t + pad < size and not any(built["mask"][off + t:off + size]):
+                if off + size == nxt:
+                    pre_data[nxt] = bytes(bs[t + pad:size])
                 size = t; break
     if size > 0:
         funcs.append((off, size, name, obj))
@@ -526,19 +530,58 @@ for k, r in enumerate(results):
 
 # ---- totals (bytes of original .text that our functions reproduce exactly)
 orig_code = len(ocode)
-# Alignment filler: int3 runs not inside a matched function that end on a 16-byte boundary. It is not
-# code (our build emits the same filler), so the percentage is over the remaining code bytes; the raw
-# .text figure is printed as well.
+# Unlabelled object-start data markers (e.g. libcmt:exsup3.obj's 8-byte "VC20XC00" signature before
+# __except_handler3): when a matched function's object starts with <= 16 unrelocated data bytes in our
+# build (split off above as a cross-object tail) and the exact same bytes appear immediately before its
+# matched original start on a 4-byte boundary, exclude them as non-code data.
+data_markers = 0
+marker_bytes = bytearray(orig_code)
+start_obj, end_obj = {}, {}
+for r in results:
+    if r[5] is None: continue
+    o0 = r[5] - O
+    start_obj[o0] = r[1]
+    end_obj[o0 + r[3]] = r[1]
+    marker = pre_data.get(r[4] - B)
+    if not marker: continue
+    m = len(marker)
+    if o0 >= m and (o0 - m) % 4 == 0 and not any(taken[o0 - m:o0]) and not any(marker_bytes[o0 - m:o0]) \
+            and not any(orig["mask"][o0 - m:o0]) and bytes(ocode[o0 - m:o0]) == marker:
+        marker_bytes[o0 - m:o0] = b"\1" * m
+        start_obj[o0 - m] = r[1]
+        data_markers += m
+
+# Alignment filler (not code; our build emits equivalent filler, so the percentage is over the remaining
+# code bytes and the raw .text figure is printed as well):
+# (1) int3 (0xCC) runs outside matched functions ending on a 16-byte boundary (or end of .text);
+# (2) 1..3-byte int3 runs at a cross-object boundary ending on a 4-byte boundary (linker padding before
+#     4-byte-aligned CRT/asm objects such as ftol2.obj and exsup3.obj);
+# (3) 1..15-byte nop (0x90) runs between two matched functions of the same object ending on a 16-byte
+#     boundary (MASM ALIGN 16 inside CRT asm objects such as pow.obj between _pow and __CIpow).
 padding, i = 0, 0
 while i < orig_code:
-    if ocode[i] == 0xCC and not taken[i]:
+    if taken[i] or marker_bytes[i]:
+        i += 1
+        continue
+    if ocode[i] == 0xCC and not orig["mask"][i]:
         j = i
-        while j < orig_code and ocode[j] == 0xCC and not taken[j]: j += 1
-        if j % 16 == 0 or j == orig_code: padding += j - i
+        while j < orig_code and ocode[j] == 0xCC and not taken[j] and not marker_bytes[j] and not orig["mask"][j]:
+            j += 1
+        if j % 16 == 0 or j == orig_code:
+            padding += j - i
+        elif j % 4 == 0 and j - i < 4 and i in end_obj and j in start_obj and end_obj[i] != start_obj[j]:
+            padding += j - i
+        i = j
+    elif ocode[i] == 0x90 and not orig["mask"][i]:
+        j = i
+        while j < orig_code and ocode[j] == 0x90 and not taken[j] and not marker_bytes[j] and not orig["mask"][j]:
+            j += 1
+        if j % 16 == 0 and j - i < 16 and i in end_obj and j in start_obj and taken[j] and end_obj[i] == start_obj[j]:
+            padding += j - i
         i = j
     else:
         i += 1
-total = orig_code - padding
+total = orig_code - padding - data_markers
 matching = sum(r[3] for r in results if r[5] is not None)
 built_unmatched = sum(r[3] for r in results if r[5] is None)
 non_matching = min(built_unmatched, total - matching)
@@ -553,11 +596,13 @@ for r in results:
 
 report = {
     "unit": "bytes",
-    "code": {"total": total, "matching": matching, "non_matching": non_matching, "text_bytes": orig_code, "alignment_padding": padding},
+    "code": {"total": total, "matching": matching, "non_matching": non_matching,
+             "text_bytes": orig_code, "alignment_padding": padding, "data_markers": data_markers},
     "functions": {"total": fn_total, "matching": fn_match},
     "areas": [{"name": k, "code": v} for k, v in sorted(areas.items(), key=lambda kv: -kv[1]["total"])],
 }
-print(f"original code {total} bytes (.text {orig_code} minus {padding} int3 alignment filler; "
+filler_note = f"{padding} alignment filler" + (f" + {data_markers} data markers" if data_markers else "")
+print(f"original code {total} bytes (.text {orig_code} minus {filler_note}; "
       f"{100*matching/orig_code:.2f}% of raw .text); rebuilt functions {fn_total}, matching {fn_match}")
 print(f"matching bytes {matching} ({100*matching/total:.2f}%), non-matching rebuilt bytes {built_unmatched}")
 for a in report["areas"]:
