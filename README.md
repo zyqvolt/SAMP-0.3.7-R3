@@ -42,7 +42,12 @@ There are two ways to build `samp.dll`:
 | **B. Visual Studio .NET 2003 (Windows)** | a working `samp.dll`, but **not guaranteed identical** | editing and debugging in an IDE |
 
 On Windows, use way A inside **WSL** (Windows Subsystem for Linux, Ubuntu) to get the identical file.
-The easiest way: run **`build.bat`** in the repository folder. It runs the steps below inside WSL for you:
+**No PC needed:** GitHub builds it for you. Every push (to any branch) runs the **progress** workflow; open the
+repository's **Actions** tab, click the latest run, and download **`samp-dll-<branch>`** at the bottom of the page
+(a zip with `samp.dll` and its SHA-256). To build without pushing anything: Actions → **progress** → **Run workflow**
+→ pick the branch. It takes about 15 minutes.
+
+On a PC, the easiest way: run **`build.bat`** in the repository folder. It runs the steps below inside WSL for you:
 
 ```console
 build.bat setup    (once: installs the Linux packages, asks for your Ubuntu password)
