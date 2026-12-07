@@ -42,6 +42,15 @@ There are two ways to build `samp.dll`:
 | **B. Visual Studio .NET 2003 (Windows)** | a working `samp.dll`, but **not guaranteed identical** | editing and debugging in an IDE |
 
 On Windows, use way A inside **WSL** (Windows Subsystem for Linux, Ubuntu) to get the identical file.
+The easiest way: run **`build.bat`** in the repository folder. It runs the steps below inside WSL for you:
+
+```console
+build.bat setup    (once: installs the Linux packages, asks for your Ubuntu password)
+build.bat          (builds; the first run also downloads the toolchain)
+build.bat check    (builds and checks that the file is identical to the official one)
+```
+
+If WSL is missing, `build.bat` tells you how to install it (`wsl --install -d Ubuntu` in an administrator PowerShell).
 
 ### A. Identical build on Linux or WSL
 
