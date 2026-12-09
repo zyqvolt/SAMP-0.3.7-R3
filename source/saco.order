@@ -156,6 +156,7 @@
 ?OnTransportChange@CommandParserInterface@@UAEXPAVTransportInterface@@@Z
 ?Update@ConnectionGraph@@UAEXPAVRakPeerInterface@@@Z
 ?Update@DirectoryDeltaTransfer@@UAEXPAVRakPeerInterface@@@Z
+?Packet_BulletSync@CNetGame@@QAEXPAUPacket@@@Z
 ?ResetMapIcons@CNetGame@@QAEXXZ
 ?CreateMapIcon@CNetGame@@QAEXEMMMEKH@Z
 ?c_str@?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@QBEPBDXZ
@@ -2888,6 +2889,7 @@
 ??0CChatBubble@@QAE@XZ
 ??1CChatBubble@@QAE@XZ
 ?Add@CChatBubble@@QAEXGPBDKMH@Z
+?Draw@CChatBubble@@QAEXXZ
 ?SetLocation@CDXUTControl@@QAEXHH@Z
 ?SetSize@CDXUTControl@@QAEXHH@Z
 ?GetTrackPos@CDXUTScrollBar@@QAEHXZ
@@ -5723,7 +5725,6 @@ sqrtf
 ?ResetActorPool@CNetGame@@QAEXXZ
 ??1CNetGame@@QAE@XZ
 ?Packet_UnoccupiedSync@CNetGame@@QAEXPAUPacket@@@Z
-?Packet_BulletSync@CNetGame@@QAEXPAUPacket@@@Z
 ?Packet_AimSync@CNetGame@@QAEXPAUPacket@@@Z
 ?Packet_PassengerSync@CNetGame@@QAEXPAUPacket@@@Z
 ?Packet_TrailerSync@CNetGame@@QAEXPAUPacket@@@Z
@@ -5848,7 +5849,6 @@ atan2f
 ?ClientDumpNetworkState@@YAXPAD@Z
 ?GameExceptionFilter@@YGHKPAU_EXCEPTION_POINTERS@@PBD@Z
 ?Draw@CNetStats@@QAEXXZ
-?Draw@CChatBubble@@QAEXXZ
 ?Default@Commands@@YAXPAD@Z
 ?SendRconCommand@Commands@@YAXPAD@Z
 ?Send@CInput@@QAEXPBD@Z

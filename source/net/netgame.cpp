@@ -874,7 +874,7 @@ void CNetGame::Packet_UnoccupiedSync(Packet* packet)
         remote->UpdateUnoccupied(&data);
 }
 
-// 0x00009b40
+// 0x000097d0
 void CNetGame::Packet_BulletSync(Packet* packet)
 {
     RakNet::BitStream stream((char*)packet->data, (int)packet->length, false);
@@ -888,7 +888,10 @@ void CNetGame::Packet_BulletSync(Packet* packet)
     stream.Read((char*)&data, 40);
     CPlayerPool* players = pools->players;
     WORD id = (WORD)player;
-    if (id < 1004 && players->connected[id])
+    DWORD connected = 0;
+    if (id < 1004)
+        connected = players->connected[id];
+    if (connected)
     {
         CPlayerInfo* info = players->players[id];
         if (info && info->remote)

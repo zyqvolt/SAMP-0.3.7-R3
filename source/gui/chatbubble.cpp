@@ -85,7 +85,7 @@ void CChatBubble::Add(WORD player, const char* text, DWORD color, float drawDist
     entry->active = 1;
 }
 
-// 0x00066ed0
+// 0x00066760
 void CChatBubble::Draw()
 {
     if (!g_pGame->GetPlayerPed())
@@ -93,7 +93,8 @@ void CChatBubble::Draw()
     if (!g_pNetGame)
         return;
     CPlayerPool* players = ((CNetGame*)g_pNetGame)->pools->players;
-    DWORD now = GetTickCount();
+    // R3 keeps the tick snapshot on the stack across the draw loop.
+    volatile DWORD now = GetTickCount();
     if (g_deviceLabel)
         g_deviceLabel->Begin();
     for (int player = 0; player < 1004; player++)
@@ -107,12 +108,18 @@ void CChatBubble::Draw()
             entry->active = 0;
             continue;
         }
-        if ((WORD)player >= 1004 || !players->connected[(WORD)player])
+        if ((WORD)player >= 1004)
             continue;
-        CRemotePlayer* remote = players->players[(WORD)player] ? players->players[(WORD)player]->remote : 0;
+        CPlayerPool* pool = players;
+        DWORD connected = pool->connected[(WORD)player];
+        if (!connected)
+            continue;
+        CPlayerInfo* info = pool->players[(WORD)player];
+        CRemotePlayer* remote = info ? info->GetRemotePlayer() : 0;
         if (!remote->m_state.ped || !remote->m_state.playerState)
             continue;
-        remote = players->players[(WORD)player] ? players->players[(WORD)player]->remote : 0;
+        // R3 repeats the inlined lookup for the ped.
+        remote = pool->players[(WORD)player] ? pool->players[(WORD)player]->GetRemotePlayer() : 0;
         CPed* ped = remote->m_state.ped;
         if (!ped)
             continue;
