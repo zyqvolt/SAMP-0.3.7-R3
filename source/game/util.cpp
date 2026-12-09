@@ -2775,7 +2775,7 @@ void GameParseStreamData(const void* data, DWORD length, void* destination)
     DWORD remaining = count;
     do
     {
-        if (reader->ended)
+        if (reader->HasEnded())
             break;
         BYTE position[12];
         reader->Read(position, 12);
@@ -2801,7 +2801,7 @@ void GameParseStreamData(const void* data, DWORD length, void* destination)
     reader->ReadDword();
     do
     {
-        if (reader->ended)
+        if (reader->HasEnded())
             break;
         BYTE position[12];
         reader->Read(position, 12);

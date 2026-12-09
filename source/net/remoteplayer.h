@@ -17,11 +17,11 @@ class CVehicle;
 // Unused cache regions retain offset names rather than inferred meanings.
 struct RemotePlayerState
 {
-    // R5 order (original ctor 0x100165e0): R3's leading id/vehicleId/ped/vehicle moved behind the
-    // head-tracking ticks and the sync block moved in front of team/playerState.
+    CPed* ped;
+    CVehicle* vehicle;
+    WORD id, vehicleId;
     DWORD unknown0c, showNameTag, jetpackState;
     BYTE specialAction;
-    BYTE unknown114[12];
     LocalIncarSyncData incar;
     BYTE unknownbf[54];
     BYTE unknownf5[31];
@@ -29,13 +29,13 @@ struct RemotePlayerState
     LocalOnfootSyncData onfoot;
     BYTE team, playerState, seat;
     DWORD isNpc, passengerDriveby;
-    BYTE unknown150[0x40];
-    BYTE unknown1b4[12];
-    CVector positionInaccuracy; // 0x160 (R5)
+    CVector onfootTargetPosition, onfootTargetSpeed;
+    CVector incarTargetPosition, incarTargetSpeed;
+    BYTE unknown144[0x4c];
+    CVector positionInaccuracy;
     GameQuaternion incarTargetRotation;
-    CVector onfootTargetPosition, onfootTargetSpeed; // 0x17c, 0x188 (R5)
-    CVector incarTargetPosition, incarTargetSpeed;   // 0x194, 0x1a0 (R5)
     float reportedArmour, reportedHealth;
+    BYTE unknown1b4[12];
     DWORD appliedAnimation;
     BYTE updateType;
     DWORD lastUpdateTick, lastNetworkTimestamp;
@@ -44,9 +44,6 @@ struct RemotePlayerState
     DWORD status;
     CVector headDirection;
     DWORD lastHeadUpdateTick, lastHeadTaskTick;
-    CPed* ped;
-    CVehicle* vehicle;
-    WORD id, vehicleId;
     DWORD markerEnabled;
     int markerX, markerY, markerZ;
     DWORD marker;
@@ -183,32 +180,32 @@ public:
     void Remove();
 };
 #pragma pack(pop)
-STATIC_ASSERT(offsetof(RemotePlayerState, unknown0c) == 0x00);
-STATIC_ASSERT(offsetof(RemotePlayerState, showNameTag) == 0x04);
-STATIC_ASSERT(offsetof(RemotePlayerState, jetpackState) == 0x08);
-STATIC_ASSERT(offsetof(RemotePlayerState, specialAction) == 0x0c);
+STATIC_ASSERT(offsetof(RemotePlayerState, unknown0c) == 0xc);
+STATIC_ASSERT(offsetof(RemotePlayerState, showNameTag) == 0x10);
+STATIC_ASSERT(offsetof(RemotePlayerState, jetpackState) == 0x14);
+STATIC_ASSERT(offsetof(RemotePlayerState, specialAction) == 0x18);
 STATIC_ASSERT(offsetof(RemotePlayerState, incar) == 0x19);
 STATIC_ASSERT(offsetof(RemotePlayerState, unknownf5) == 0x8e);
 STATIC_ASSERT(offsetof(RemotePlayerState, passenger) == 0xad);
 STATIC_ASSERT(offsetof(RemotePlayerState, onfoot) == 0xc5);
-STATIC_ASSERT(offsetof(RemotePlayerState, unknown150) == 0x114);
-STATIC_ASSERT(offsetof(RemotePlayerState, incarTargetRotation) == 0x16c);
+STATIC_ASSERT(offsetof(RemotePlayerState, unknown144) == 0x144);
+STATIC_ASSERT(offsetof(RemotePlayerState, incarTargetRotation) == 0x19c);
 STATIC_ASSERT(offsetof(RemotePlayerState, reportedArmour) == 0x1ac);
 STATIC_ASSERT(offsetof(RemotePlayerState, reportedHealth) == 0x1b0);
 STATIC_ASSERT(offsetof(RemotePlayerState, team) == 0x109);
 STATIC_ASSERT(offsetof(RemotePlayerState, playerState) == 0x10a);
 STATIC_ASSERT(offsetof(RemotePlayerState, isNpc) == 0x10c);
-STATIC_ASSERT(offsetof(RemotePlayerState, positionInaccuracy) == 0x160);
-STATIC_ASSERT(offsetof(RemotePlayerState, onfootTargetPosition) == 0x17c);
-STATIC_ASSERT(offsetof(RemotePlayerState, incarTargetPosition) == 0x194);
-STATIC_ASSERT(offsetof(RemotePlayerState, updateType) == 0x1b8);
-STATIC_ASSERT(offsetof(RemotePlayerState, lastUpdateTick) == 0x1b9);
-STATIC_ASSERT(offsetof(RemotePlayerState, scriptedAnimation) == 0x1c1);
-STATIC_ASSERT(offsetof(RemotePlayerState, lastHeadUpdateTick) == 0x1d5);
-STATIC_ASSERT(offsetof(RemotePlayerState, lastHeadTaskTick) == 0x1d9);
-STATIC_ASSERT(offsetof(RemotePlayerState, ped) == 0x1dd);
-STATIC_ASSERT(offsetof(RemotePlayerState, id) == 0x1e5);
-STATIC_ASSERT(offsetof(RemotePlayerState, vehicleId) == 0x1e7);
+STATIC_ASSERT(offsetof(RemotePlayerState, positionInaccuracy) == 0x190);
+STATIC_ASSERT(offsetof(RemotePlayerState, onfootTargetPosition) == 0x114);
+STATIC_ASSERT(offsetof(RemotePlayerState, incarTargetPosition) == 0x12c);
+STATIC_ASSERT(offsetof(RemotePlayerState, updateType) == 0x1c4);
+STATIC_ASSERT(offsetof(RemotePlayerState, lastUpdateTick) == 0x1c5);
+STATIC_ASSERT(offsetof(RemotePlayerState, scriptedAnimation) == 0x1cd);
+STATIC_ASSERT(offsetof(RemotePlayerState, lastHeadUpdateTick) == 0x1e1);
+STATIC_ASSERT(offsetof(RemotePlayerState, lastHeadTaskTick) == 0x1e5);
+STATIC_ASSERT(offsetof(RemotePlayerState, ped) == 0x0);
+STATIC_ASSERT(offsetof(RemotePlayerState, id) == 0x8);
+STATIC_ASSERT(offsetof(RemotePlayerState, vehicleId) == 0xa);
 STATIC_ASSERT(offsetof(RemotePlayerState, markerEnabled) == 0x1e9);
 STATIC_ASSERT(offsetof(RemotePlayerState, marker) == 0x1f9);
 STATIC_ASSERT(sizeof(RemotePlayerState) == 0x1fd);

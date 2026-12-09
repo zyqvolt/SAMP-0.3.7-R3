@@ -48,16 +48,15 @@ public:
     // Fourth raw word is copied into both native ray records.
     // 0x00013d90
     WORD FindInRay(float maxCameraDistance, const CVector* origin, const CVector* end, float rayValue);
-    // R5 layout (GetLocalScore reads [this], GetLocalPing [this+0x22], GetPlayerInfo [this+0x1f8a+id*4])
-    int localScore;                // 0x0000
-    WORD localId;                  // 0x0004
-    std::string localName;         // 0x0006
-    DWORD localPing;               // 0x0022
-    CLocalPlayer* local;           // 0x0026
-    DWORD connected[1004];         // 0x002a
-    DWORD savedCollision[1004];    // 0x0fda
-    CPlayerInfo* players[1004];    // 0x1f8a
-    int largestId;                 // 0x2f3a
+    int largestId;                 // 0x0000
+    CPlayerInfo* players[1004];    // 0x0004
+    DWORD connected[1004];         // 0x0fb4
+    DWORD savedCollision[1004];    // 0x1f64
+    DWORD localPing;               // 0x2f14
+    int localScore;                // 0x2f18
+    WORD localId;                  // 0x2f1c
+    std::string localName;         // 0x2f1e
+    CLocalPlayer* local;           // 0x2f3a
     // Connected slots must equal1, not merely be nonzero.
     // 0x00013b10
     void Deactivate();
@@ -108,7 +107,7 @@ public:
     {
         if (player <= 1004)
         {
-            CPlayerInfo* entry = *(CPlayerInfo**)((BYTE*)this + 0x1f8a + player * 4);
+            CPlayerInfo* entry = *(CPlayerInfo**)((BYTE*)this + offsetof(CPlayerPool, players) + player * 4);
             if (entry)
                 return entry->GetRemotePlayer();
         }
@@ -124,11 +123,11 @@ public:
     DWORD GetPlayerInfoFlag(WORD player);
 };
 #pragma pack(pop)
-STATIC_ASSERT(offsetof(CPlayerPool, localName) == 6);
-STATIC_ASSERT(offsetof(CPlayerPool, local) == 0x26);
-STATIC_ASSERT(offsetof(CPlayerPool, players) == 0x1f8a);
-STATIC_ASSERT(offsetof(CPlayerPool, connected) == 0x2a);
-STATIC_ASSERT(offsetof(CPlayerPool, savedCollision) == 0xfda);
+STATIC_ASSERT(offsetof(CPlayerPool, localName) == 0x2f1e);
+STATIC_ASSERT(offsetof(CPlayerPool, local) == 0x2f3a);
+STATIC_ASSERT(offsetof(CPlayerPool, players) == 4);
+STATIC_ASSERT(offsetof(CPlayerPool, connected) == 0xfb4);
+STATIC_ASSERT(offsetof(CPlayerPool, savedCollision) == 0x1f64);
 STATIC_ASSERT(sizeof(CPlayerPool) == 0x2f3e);
 // R5 address to verify
 extern DWORD g_playerPoolProcessCount;
