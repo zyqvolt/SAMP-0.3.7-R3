@@ -216,20 +216,21 @@ CPlayerInfo::CPlayerInfo(const char* text, DWORD isNpc)
 }
 
 // R3 0x10013e80
-BOOL CPlayerPool::Create(WORD player, const char* name, DWORD npc)
+BOOL CPlayerPool::Create(WORD id, const char* name, DWORD npc)
 {
     CPlayerInfo* info = new CPlayerInfo(name, npc);
-    DWORD playerIndex = *(const volatile WORD*)&player;
-    WORD id = (WORD)playerIndex;
-    if (1004 >= id)
+    if (id <= 1004)
     {
-        players[id] = info;
+        // R3 reaches players[id] through a DWORD base (this + id, slot at +1); the plain array form
+        // gives the same code with the WORD id in DX and the index in ECX.
+        DWORD* base = (DWORD*)this + id;
+        *(CPlayerInfo**)(base + 1) = info;
         if (info)
         {
             info->remote->m_state.id = id;
             if (npc)
             {
-                CRemotePlayer* remote = players[id] ? players[id]->remote : 0;
+                CRemotePlayer* remote = *(CPlayerInfo**)(base + 1) ? (*(CPlayerInfo**)(base + 1))->remote : 0;
                 remote->m_state.isNpc = 1;
             }
             connected[id] = 1;
