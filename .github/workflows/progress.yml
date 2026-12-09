@@ -1,7 +1,7 @@
 name: Progress
 
 # Builds samp.dll with the original toolchain (VC++ .NET 2003 under Wine), compares it byte by byte
-# with the original SA-MP 0.3.7-R5 samp.dll and reports to https://decompilati.onl/projects/samp-r5-bytematching
+# with the original SA-MP 0.3.7-R3-1 samp.dll and reports to https://decompilati.onl/projects/<set by the user>
 on:
   push:
     branches: ["**"]
@@ -44,7 +44,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/r5-original
-          key: r5-original-b72b5dbe
+          key: r3-original-9c9b2cc3
 
       - name: Fetch original samp.dll
         run: bash tools/progress/get-original.sh ~/r5-original
@@ -70,7 +70,7 @@ jobs:
         run: |
           mkdir -p out && cp build/binaries/Release/samp.dll out/
           (cd out && sha256sum samp.dll > SHA256SUMS.txt)
-          if cmp -s ~/r5-original/samp.dll out/samp.dll; then echo "samp.dll: IDENTICAL to the official 0.3.7-R5" | tee -a "$GITHUB_STEP_SUMMARY"; else echo "samp.dll: differs from the official 0.3.7-R5 (expected on modified branches)" | tee -a "$GITHUB_STEP_SUMMARY"; fi
+          if cmp -s ~/r5-original/samp.dll out/samp.dll; then echo "samp.dll: IDENTICAL to the official 0.3.7-R3-1" | tee -a "$GITHUB_STEP_SUMMARY"; else echo "samp.dll: differs from the official 0.3.7-R3-1 (expected on modified branches)" | tee -a "$GITHUB_STEP_SUMMARY"; fi
 
       - uses: actions/upload-artifact@v4
         with:
@@ -87,10 +87,11 @@ jobs:
             build/binaries/Release/samp.map
 
       - name: Report to decompilati.onl
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/0.3.7-R5'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/0.3.7-R3'
         env:
           DECOMP_API_KEY: ${{ secrets.DECOMP_API_KEY }}
         run: |
+          if [ -z "$DECOMP_API_KEY" ]; then echo "No DECOMP_API_KEY secret: skipping the decompilati.onl report"; exit 0; fi
           python3 - <<'PY'
           import json, os, subprocess
           r = json.load(open("report.json"))

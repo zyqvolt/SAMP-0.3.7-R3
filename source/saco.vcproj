@@ -53,7 +53,7 @@
 				AdditionalLibraryDirectories="$(SolutionDir)build\libraries\Release;$(SolutionDir)third-party\bass;&quot;C:\Program Files (x86)\Microsoft DirectX 9.0 SDK (April 2005)\Lib\x86&quot;"
 				IgnoreAllDefaultLibraries="FALSE"
 				GenerateDebugInformation="TRUE"
-				ProgramDatabaseFile="c:\sampcvs037R4\sampcvs\main\saco\Release\samp.pdb"
+				ProgramDatabaseFile="c:\sampcvs\main\saco\Release\samp.pdb"
 				SubSystem="2"
 				OptimizeReferences="1"
 				EnableCOMDATFolding="1"

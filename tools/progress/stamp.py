@@ -12,8 +12,9 @@ Usage: stamp.py <samp.dll>
 import sys
 import pefile
 
-R5_LINK_TIME = 0x6372C39E                                       # 2022-11-14 22:37:18 UTC
-R5_PDB_GUID = bytes.fromhex("2eb2d20d44e6cd40affe4829ed551a10")  # RSDS signature GUID
+R5_LINK_TIME = 0x5C0B4243                                       # 0.3.7-R3-1: 2018-12-08 04:02:11 UTC (names say R5 from the R5 project)
+PDB_AGE = 3  # R3-1 was linked over an existing PDB: age 3
+R5_PDB_GUID = bytes.fromhex("531f9bcadaff9c45bacaf3def2714c90")  # RSDS signature GUID
 
 path = sys.argv[1]
 pe = pefile.PE(path)
@@ -25,10 +26,11 @@ for d in getattr(pe, "DIRECTORY_ENTRY_DEBUG", []):
     if d.struct.Type == 2:  # CodeView RSDS: signature(4) GUID(16) age(4) path
         off = d.struct.PointerToRawData
         if pe.__data__[off:off + 4] == b"RSDS":
-            guid_offs.append(off + 4); changed.append("PDB GUID (16 B)")
+            guid_offs.append(off + 4); changed.append("PDB GUID (16 B)"); changed.append("PDB age (4 B)")
 data = bytearray(pe.write())
 for goff in guid_offs:
     data[goff:goff + 16] = R5_PDB_GUID
+    data[goff + 16:goff + 20] = PDB_AGE.to_bytes(4, "little")
 pe = pefile.PE(data=bytes(data))
 pe.OPTIONAL_HEADER.CheckSum = pe.generate_checksum(); changed.append("PE checksum, recalculated (4 B)")
 open(path, "wb").write(pe.write())
