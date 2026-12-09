@@ -4,13 +4,16 @@
 #include <new>
 #include <stdlib.h>
 #include <string.h>
+#include <vector>
 
-// 0x000b8b90
+#pragma auto_inline(off)
+// R3 0x100b8310
 DWORD CModelCollisionFile::SetInitialHeaderSize()
 {
     *(DWORD*)(nativeState + 4) = 0x74;
     return 1;
 }
+#pragma auto_inline(on)
 
 // 0x000b8ba0
 DWORD CModelCollisionFile::CalculateGeometryBounds(const CModelGeometry* geometry, float* minimum, float* maximum)
@@ -128,7 +131,8 @@ bool CModelCollisionFile::ContainsVertex(const ModelCollisionVertex* vertex, con
     return false;
 }
 
-// 0x000b8f20
+#pragma auto_inline(off)
+// R3 0x100b8690
 bool CModelCollisionFile::TriangleHasVertexInBounds(const ModelCollisionTriangle* triangle, const ModelCollisionBounds* bounds)
 {
     ModelCollisionVertex* vertices = *(ModelCollisionVertex**)(nativeState + 0x90);
@@ -138,8 +142,8 @@ bool CModelCollisionFile::TriangleHasVertexInBounds(const ModelCollisionTriangle
     return false;
 }
 
-// 0x000b8f90
-void __stdcall ModelCollisionMinVertex(ModelCollisionVertex* target, const ModelCollisionVertex* value)
+// R3 0x100b8700
+void CModelCollisionFile::MinVertex(ModelCollisionVertex* target, const ModelCollisionVertex* value)
 {
     if (value->values[0] < target->values[0])
         target->values[0] = value->values[0];
@@ -149,8 +153,8 @@ void __stdcall ModelCollisionMinVertex(ModelCollisionVertex* target, const Model
         target->values[2] = value->values[2];
 }
 
-// 0x000b8fd0
-void __stdcall ModelCollisionMaxVertex(ModelCollisionVertex* target, const ModelCollisionVertex* value)
+// R3 0x100b8740
+void CModelCollisionFile::MaxVertex(ModelCollisionVertex* target, const ModelCollisionVertex* value)
 {
     if (value->values[0] > target->values[0])
         target->values[0] = value->values[0];
@@ -159,6 +163,7 @@ void __stdcall ModelCollisionMaxVertex(ModelCollisionVertex* target, const Model
     if (value->values[2] > target->values[2])
         target->values[2] = value->values[2];
 }
+#pragma auto_inline(on)
 
 // R5 address to verify
 DWORD CModelCollisionBoxArray::GetCount()
@@ -292,10 +297,215 @@ DWORD CModelCollisionSphereArray::Insert(void* value)
     return previous;
 }
 
-// R5 builds no face-group tree: the native body is an unreferenced `return 0`.
-// 0x000b8e60
+// R3 0x100b8a90
+DWORD CModelCollisionFile::SaveFile(const char* filename, const char* modelName)
+{
+    CModelFileStream output;
+    BYTE* state = nativeState;
+    strncpy((char*)state + 8, modelName, 20);
+    SetInitialHeaderSize();
+    output.Write(state, 0x78);
+    DWORD total = *(DWORD*)(state + 0x84);
+    if (total)
+    {
+        DWORD offset = output.position - 4;
+        *(WORD*)(state + 0x48) = (WORD)total;
+        for (DWORD i = 0; i != total; ++i)
+            if (((CModelCollisionSphereArray*)(state + 0x80))->Get(i))
+                output.Write(((CModelCollisionSphereArray*)(state + 0x80))->Get(i), 20);
+        *(DWORD*)(state + 4) += output.position - offset - 4;
+        *(DWORD*)(state + 0x54) = offset;
+    }
+    total = *(DWORD*)(state + 0x7c);
+    if (total)
+    {
+        DWORD offset = output.position - 4;
+        *(WORD*)(state + 0x4a) = (WORD)total;
+        for (DWORD i = 0; i != total; ++i)
+            if (((CModelCollisionBoxArray*)(state + 0x78))->Get(i))
+                output.Write(((CModelCollisionBoxArray*)(state + 0x78))->Get(i), 28);
+        *(DWORD*)(state + 4) += output.position - offset - 4;
+        *(DWORD*)(state + 0x58) = offset;
+    }
+    if (*(DWORD*)(state + 0x9c))
+    {
+        DWORD offset = output.position;
+        *(DWORD*)(state + 0x50) |= 8;
+        output.Write(*(void**)(state + 0x98), *(DWORD*)(state + 0x9c) * 28);
+        *(DWORD*)(state + 4) += output.position - offset;
+        DWORD count = *(DWORD*)(state + 0x9c);
+        output.Write(&count, 4);
+        *(DWORD*)(state + 4) += 4;
+    }
+    if (*(DWORD*)(state + 0x8c))
+    {
+        DWORD offset = output.position - 4;
+        *(WORD*)(state + 0x4c) = (WORD)*(DWORD*)(state + 0x8c);
+        output.Write(*(void**)(state + 0x88), *(DWORD*)(state + 0x8c) * 8);
+        *(DWORD*)(state + 4) += output.position - offset - 4;
+        *(DWORD*)(state + 0x64) = offset;
+    }
+    if (*(DWORD*)(state + 0x94))
+    {
+        DWORD offset = output.position - 4;
+        output.Write(*(void**)(state + 0x90), *(DWORD*)(state + 0x94) * 6);
+        *(DWORD*)(state + 4) += output.position - offset - 4;
+        *(DWORD*)(state + 0x60) = offset;
+    }
+    output.position = 0;
+    output.ended = 0;
+    output.Write(state, 0x78);
+    output.SaveFile(filename);
+    return 1;
+}
+
+class ModelCollisionNode
+{
+public:
+    ModelCollisionNode()
+    {
+        right = 0;
+        left = 0;
+    }
+
+    ~ModelCollisionNode()
+    {
+        if (left)
+            delete left;
+        if (right)
+            delete right;
+    }
+
+    void CountGroups(DWORD* count);
+    void Split(CModelCollisionFile* file);
+    void WriteGroups(CModelCollisionFile* file);
+
+    ModelVector minimum, maximum;
+    DWORD reserved;
+    ModelCollisionNode* left;
+    ModelCollisionNode* right;
+    std::vector<ModelCollisionTriangle> triangles;
+};
+
+STATIC_ASSERT(sizeof(ModelCollisionNode) == 0x34);
+
+inline void ModelCollisionNode::CountGroups(DWORD* count)
+{
+    if (left)
+    {
+        left->CountGroups(count);
+        right->CountGroups(count);
+    }
+    else if (triangles.size() > 0)
+        ++*count;
+}
+
+void ModelCollisionNode::Split(CModelCollisionFile* file)
+{
+    left = new ModelCollisionNode;
+    right = new ModelCollisionNode;
+    left->minimum = minimum;
+    left->maximum = maximum;
+    right->minimum = minimum;
+    right->maximum = maximum;
+
+    ModelVector extent;
+    extent.x = maximum.x - minimum.x;
+    extent.y = maximum.y - minimum.y;
+    extent.z = maximum.z - minimum.z;
+    if (extent.x > extent.y && extent.x > extent.z)
+    {
+        left->maximum.x = minimum.x + extent.x * 0.5f;
+        right->minimum.x = minimum.x + extent.x * 0.5f;
+    }
+    else if (extent.y > extent.z)
+    {
+        left->maximum.y = minimum.y + extent.y * 0.5f;
+        right->minimum.y = minimum.y + extent.y * 0.5f;
+    }
+    else
+    {
+        left->maximum.z = minimum.z + extent.z * 0.5f;
+        right->minimum.z = minimum.z + extent.z * 0.5f;
+    }
+
+    for (DWORD i = 0; i < triangles.size(); ++i)
+    {
+        const ModelCollisionTriangle& triangle = triangles[i];
+        if (file->TriangleHasVertexInBounds(&triangle, (const ModelCollisionBounds*)left))
+            left->triangles.push_back(triangle);
+        else
+            right->triangles.push_back(triangle);
+    }
+
+    triangles.clear();
+    if (left->triangles.size() > 80)
+        left->Split(file);
+    if (right->triangles.size() > 80)
+        right->Split(file);
+}
+
+void ModelCollisionNode::WriteGroups(CModelCollisionFile* file)
+{
+    if (left)
+    {
+        left->WriteGroups(file);
+        right->WriteGroups(file);
+    }
+    else if (triangles.size() > 0)
+    {
+        BYTE* state = file->nativeState;
+        ModelCollisionFaceGroup*& groups = *(ModelCollisionFaceGroup**)(state + 0x98);
+        DWORD& groupCount = *(DWORD*)(state + 0x9c);
+        ModelCollisionTriangle*& output = *(ModelCollisionTriangle**)(state + 0x88);
+        DWORD& triangleCount = *(DWORD*)(state + 0x8c);
+
+        groups[groupCount].first = (WORD)triangleCount;
+        groups[groupCount].last = (WORD)(triangleCount + triangles.size() - 1);
+        ModelCollisionVertex* vertices = *(ModelCollisionVertex**)(state + 0x90);
+        ModelCollisionVertex low = vertices[triangles[0].vertices[0]];
+        ModelCollisionVertex high = vertices[triangles[0].vertices[0]];
+
+        for (DWORD i = 0; i < triangles.size(); ++i)
+        {
+            output[triangleCount + i] = triangles[i];
+            vertices = *(ModelCollisionVertex**)(state + 0x90);
+            file->MinVertex(&low, vertices + triangles[i].vertices[0]);
+            file->MinVertex(&low, vertices + triangles[i].vertices[1]);
+            file->MinVertex(&low, vertices + triangles[i].vertices[2]);
+            file->MaxVertex(&high, vertices + triangles[i].vertices[0]);
+            file->MaxVertex(&high, vertices + triangles[i].vertices[1]);
+            file->MaxVertex(&high, vertices + triangles[i].vertices[2]);
+        }
+
+        groups[groupCount].bounds.minimum[0] = low.values[0] * 0.0078125f;
+        groups[groupCount].bounds.minimum[1] = low.values[1] * 0.0078125f;
+        groups[groupCount].bounds.minimum[2] = low.values[2] * 0.0078125f;
+        groups[groupCount].bounds.maximum[0] = high.values[0] * 0.0078125f;
+        groups[groupCount].bounds.maximum[1] = high.values[1] * 0.0078125f;
+        groups[groupCount].bounds.maximum[2] = high.values[2] * 0.0078125f;
+        ++groupCount;
+        triangleCount += triangles.size();
+    }
+}
+
+// R3 0x100b9c00
 DWORD CModelCollisionFile::BuildFaceGroups()
 {
-    return 0;
+    ModelCollisionNode root;
+    DWORD& triangleCount = *(DWORD*)(nativeState + 0x8c);
+    for (DWORD i = 0; i < triangleCount; ++i)
+        root.triangles.push_back((*(ModelCollisionTriangle**)(nativeState + 0x88))[i]);
+
+    root.maximum = *(const ModelVector*)(nativeState + 0x2c);
+    root.minimum = *(const ModelVector*)(nativeState + 0x20);
+    root.Split(this);
+    DWORD count = 0;
+    root.CountGroups(&count);
+    *(ModelCollisionFaceGroup**)(nativeState + 0x98) = (ModelCollisionFaceGroup*)calloc(count, sizeof(ModelCollisionFaceGroup));
+    *(DWORD*)(nativeState + 0x9c) = 0;
+    *(volatile DWORD*)(nativeState + 0x8c) = 0;
+    root.WriteGroups(this);
+    return count;
 }
 

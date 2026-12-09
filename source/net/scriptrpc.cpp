@@ -247,6 +247,9 @@ void UnRegisterScriptRPCs(RakClientInterface* client)
     client->UnregisterAsRemoteProcedureCall((int*)"\xa7");
     client->UnregisterAsRemoteProcedureCall((int*)"J");
     client->UnregisterAsRemoteProcedureCall((int*)"K");
+    client->UnregisterAsRemoteProcedureCall((int*)"L");
+    client->UnregisterAsRemoteProcedureCall((int*)"M");
+    client->UnregisterAsRemoteProcedureCall((int*)"N");
     client->UnregisterAsRemoteProcedureCall((int*)"\x85");
     client->UnregisterAsRemoteProcedureCall((int*)"\x86");
     client->UnregisterAsRemoteProcedureCall((int*)"\x87");
@@ -335,9 +338,6 @@ void UnRegisterScriptRPCs(RakClientInterface* client)
     client->UnregisterAsRemoteProcedureCall((int*)"\xb0");
     client->UnregisterAsRemoteProcedureCall((int*)"\xb2");
     client->UnregisterAsRemoteProcedureCall((int*)"0");
-    client->UnregisterAsRemoteProcedureCall((int*)"L");
-    client->UnregisterAsRemoteProcedureCall((int*)"M");
-    client->UnregisterAsRemoteProcedureCall((int*)"N");
 }
 
 // 0x00018580
@@ -2288,6 +2288,9 @@ void RegisterScriptRPCs(RakClientInterface* client)
     client->RegisterAsRemoteProcedureCall((int*)"9", ScrMoveVehicleComponent);
     client->RegisterAsRemoteProcedureCall((int*)"J", ScrForceClassSelection);
     client->RegisterAsRemoteProcedureCall((int*)"K", ScrAttachObjectToPlayer);
+    client->RegisterAsRemoteProcedureCall((int*)"L", ScrInitMenu);
+    client->RegisterAsRemoteProcedureCall((int*)"M", ScrShowMenu);
+    client->RegisterAsRemoteProcedureCall((int*)"N", ScrHideMenu);
     client->RegisterAsRemoteProcedureCall((int*)"\x85", ScrSetPlayerWantedLevel);
     client->RegisterAsRemoteProcedureCall((int*)"\x86", ScrShowTextDraw);
     client->RegisterAsRemoteProcedureCall((int*)"\x87", ScrHideTextDrawForPlayer);
@@ -2356,9 +2359,6 @@ void RegisterScriptRPCs(RakClientInterface* client)
     client->RegisterAsRemoteProcedureCall((int*)"\xb0", ScrSetActorPosition);
     client->RegisterAsRemoteProcedureCall((int*)"\xb2", ScrSetActorHealth);
     client->RegisterAsRemoteProcedureCall((int*)"0", ScrSetCustomModelVirtualWorld);
-    client->RegisterAsRemoteProcedureCall((int*)"L", ScrInitMenu);
-    client->RegisterAsRemoteProcedureCall((int*)"M", ScrShowMenu);
-    client->RegisterAsRemoteProcedureCall((int*)"N", ScrHideMenu);
 }
 
 // The original returns immediately.

@@ -2,7 +2,9 @@
 #include <NetworkTypes.h>
 
 #include <string.h>
-// 0x0012e968
+// R3 reserves two DWORDs before the history buffer.
+static DWORD g_srvNetStatsReserved[2] = {0};
+// R3 0x1012e6b8
 DWORD g_srvNetStatsHistory[74] = {0};
 // R5 0x0012ea90..0x00136e90 (0x8400 bytes, same buffers as CNetStats)
 char g_srvNetStatsLine[1024] = {0};

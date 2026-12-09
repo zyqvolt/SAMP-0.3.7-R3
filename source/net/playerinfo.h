@@ -16,9 +16,8 @@ public:
     int GetScore();
     // R5 address to verify
     DWORD GetPing();
-    // Native VC7 string length is at info+0x1c; no terminator scan.
-    // R5 address to verify
-    DWORD GetNameLength();
+    // R3 0x10002e40 (unreferenced)
+    DWORD IsNpc();
     // R5 address to verify
     const char* GetName();
     // R5 address to verify

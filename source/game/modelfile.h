@@ -847,6 +847,8 @@ public:
     // Tests any vertex inside, not full triangle/box intersection.
     // 0x000b8f20
     bool TriangleHasVertexInBounds(const ModelCollisionTriangle* triangle, const ModelCollisionBounds* bounds);
+    void MinVertex(ModelCollisionVertex* target, const ModelCollisionVertex* value);
+    void MaxVertex(ModelCollisionVertex* target, const ModelCollisionVertex* value);
 };
 // Native tail adapters establish boxes at78 and spheres at80. Original template
 // identifiers and owning lifecycle remain unestablished; both arrays hold pointers.
@@ -892,11 +894,6 @@ inline void* CModelCollisionSphereArray::Get(DWORD index)
     return items[index];
 }
 
-// Does not use incoming ECX.
-// 0x000b8f90
-void __stdcall ModelCollisionMinVertex(ModelCollisionVertex* target, const ModelCollisionVertex* value);
-// 0x000b8fd0
-void __stdcall ModelCollisionMaxVertex(ModelCollisionVertex* target, const ModelCollisionVertex* value);
 #pragma pack(pop)
 
 STATIC_ASSERT(sizeof(ModelCollisionVertex) == 6);

@@ -15,10 +15,10 @@ DWORD CPlayerInfo::GetPing()
     return ping;
 }
 
-// R5 address to verify
-DWORD CPlayerInfo::GetNameLength()
+// R3 0x10002e40: a second, unreferenced npc getter (R5 has GetNameLength in this slot)
+DWORD CPlayerInfo::IsNpc()
 {
-    return (DWORD)name.size();
+    return npc;
 }
 
 // R5 address to verify

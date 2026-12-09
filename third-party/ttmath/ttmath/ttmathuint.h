@@ -53,7 +53,7 @@
 #include "ttmathtypes.h"
 #include "ttmathmisc.h"
 #ifdef TTMATH_R5_RELEASE
-#line 57 "c:\\sampcvs037r4\\sampcvs\\main\\ttmath\\ttmathuint.h"
+#line 57 "c:\\sampcvs\\main\\ttmath\\ttmathuint.h"
 #endif
 /*!
     \brief a namespace for the TTMath library

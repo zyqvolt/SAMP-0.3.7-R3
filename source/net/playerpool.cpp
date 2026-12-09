@@ -215,10 +215,12 @@ CPlayerInfo::CPlayerInfo(const char* text, DWORD isNpc)
     remote = new CRemotePlayer;
 }
 
-// 0x00014250
-BOOL CPlayerPool::Create(WORD id, const char* name, DWORD npc)
+// R3 0x10013e80
+BOOL CPlayerPool::Create(WORD player, const char* name, DWORD npc)
 {
     CPlayerInfo* info = new CPlayerInfo(name, npc);
+    DWORD playerIndex = *(const volatile WORD*)&player;
+    WORD id = (WORD)playerIndex;
     if (1004 >= id)
     {
         players[id] = info;

@@ -234,7 +234,7 @@ CNetGame::CNetGame(const char* host, int port, const char* nickname, const char*
     lanMode = 0;
     modelWaitActive = 0;
     if (g_pChat)
-        g_pChat->AddDebugMessage("{FFFFFF}SA-MP {B9C9BF}0.3.7-R5 {FFFFFF}Started");
+        g_pChat->AddDebugMessage("{FFFFFF}SA-MP {B9C9BF}0.3.7-R3 {FFFFFF}Started");
 }
 
 // 0x00009880
@@ -373,7 +373,7 @@ void CNetGame::InitializePools()
 void CNetGame::InitialNotification()
 {
     if (g_pChat)
-        g_pChat->AddDebugMessage("{FFFFFF}SA-MP {B9C9BF}0.3.7-R5 {FFFFFF}Started");
+        g_pChat->AddDebugMessage("{FFFFFF}SA-MP {B9C9BF}0.3.7-R3 {FFFFFF}Started");
 }
 
 // Descriptive free-function names; no native receiver use was observed.
@@ -1332,7 +1332,7 @@ void CNetGame::Packet_ConnectionSucceeded(Packet* packet)
     output.Write(serial, byte);
     byte = 8;
     output.Write(byte);
-    output.Write("0.3.7-R5", 8);
+    output.Write("0.3.7-R3", 8);
     output.Write(challenge);
     rakClient->RPC((int*)"\x19", &output, (PacketPriority)1, (PacketReliability)8, 0, false);
 }

@@ -2,11 +2,9 @@
 #include <NetworkTypes.h>
 BYTE* g_vehicleLegacyPedContext = (BYTE*)0xb7cd74;
 
-// R5 0x1026dfcc..0x1026dfe0
+// R3 0x1026dd1c..0x1026dd24
 void* g_vehicleTrainCursor = 0;
 DWORD g_vehicleLastCreatedHandle = 0;
-static DWORD g_vehiclePad1 = 0;
-static DWORD g_vehiclePad2 = 0;
 
 #include "d3dhook/IDirect3DDevice9Hook.h"
 #include "game/entity.h"
