@@ -131,8 +131,6 @@ const Scripting::OpcodeInfo g_rpcPlayerOpcode03fdCommand = {0x3fd, "ii"};
 // R5 address to verify
 // R5 address to verify
 
-static char s_menuText[257];
-
 // 0x00017d50
 void ScrEnableStuntBonusForPlayer(RPCParameters* parameters)
 {
@@ -356,7 +354,10 @@ void ScrClearAnimations(RPCParameters* parameters)
         CPed* ped = 0;
         const WORD localId = pool->localId;
         if (id == localId)
-            ped = pool->local->m_state.ped;
+        {
+            CLocalPlayer* local = pool->local;
+            ped = local->m_state.ped;
+        }
         else if (id < 1004 && pool->connected[id])
         {
             CPlayerInfo* info = pool->players[id];
@@ -568,8 +569,7 @@ void ScrSetPlayerAttachedObject(RPCParameters* parameters)
     stream.Read(player);
     stream.Read(index);
     stream.Read(create);
-    const bool add = create;
-    if (add)
+    if (create)
         stream.Read((char*)&info, 52);
     CPlayerPool* pool = ((CNetGame*)g_pNetGame)->pools->players;
     if (!pool)
@@ -577,7 +577,10 @@ void ScrSetPlayerAttachedObject(RPCParameters* parameters)
     CPed* ped;
     const WORD localId = pool->localId;
     if (player == localId)
-        ped = pool->local->m_state.ped;
+    {
+        CLocalPlayer* local = pool->local;
+        ped = local->m_state.ped;
+    }
     else
     {
         if (player >= 1004 || !pool->connected[player])
@@ -585,13 +588,12 @@ void ScrSetPlayerAttachedObject(RPCParameters* parameters)
         CRemotePlayer* remote = pool->players[player] ? pool->players[player]->remote : 0;
         ped = remote->m_state.ped;
     }
-    if (ped)
-    {
-        if (!add)
-            ped->DeleteAccessory(index);
-        else
-            ped->AddAccessory(index, &info);
-    }
+    if (!ped)
+        return;
+    if (!create)
+        ped->DeleteAccessory(index);
+    else
+        ped->AddAccessory(index, &info);
 }
 
 // 0x00019050
@@ -648,7 +650,7 @@ void ScrSetPlayerSkin(RPCParameters* parameters)
     else if ((WORD)player < 1004 && pool->connected[(WORD)player])
     {
         CRemotePlayer* remote = pool->GetPlayer((WORD)player);
-        if (remote->IsActive())
+        if (remote->m_state.ped && remote->m_state.playerState)
         {
             CPed* ped = pool->GetPlayer((WORD)player)->m_state.ped;
             if (ped)
@@ -1510,17 +1512,11 @@ void ScrShowPlayerNametagForPlayer(RPCParameters* parameters)
     stream.Read(id);
     stream.Read(show);
     CPlayerPool* pool = ((CNetGame*)g_pNetGame)->pools->players;
-    if (id < 1004)
+    if (id < 1004 && pool->connected[id])
     {
-        const unsigned offset = id * sizeof(DWORD);
-        BYTE* state = (BYTE*)pool;
-        const DWORD connected = *(DWORD*)(state + offsetof(CPlayerPool, connected) + offset);
-        if (connected)
-        {
-            CPlayerInfo* info = *(CPlayerInfo**)(state + offsetof(CPlayerPool, players) + offset);
-            CRemotePlayer* remote = info ? info->remote : 0;
-            remote->m_state.showNameTag = show != 0;
-        }
+        CPlayerInfo* info = pool->players[id];
+        CRemotePlayer* remote = info ? info->remote : 0;
+        remote->m_state.showNameTag = show != 0;
     }
 }
 
@@ -1751,13 +1747,13 @@ void ScrInitMenu(RPCParameters* parameters)
         return;
     CMenuPool* pool = ((CNetGame*)g_pNetGame)->pools->menus;
     BYTE id;
+    char text[32];
     int twoColumns;
     float x, y, width1, width2 = 0;
     CMenuInteraction interaction;
     stream.Read(id);
     stream.Read(twoColumns);
-    memset(s_menuText, 0, sizeof(s_menuText));
-    stream.Read(s_menuText, 32);
+    stream.Read(text, 32);
     stream.Read(x);
     stream.Read(y);
     stream.Read(width1);
@@ -1769,37 +1765,27 @@ void ScrInitMenu(RPCParameters* parameters)
     // The original also checks menu ID 128.
     if (id <= 128 && pool->active[id])
         pool->Delete(id);
-    CMenu* menu = pool->Create(id, x, y, (BYTE)((BYTE)twoColumns + 1), width1, width2, &interaction);
-    if (menu)
+    CMenu* menu = pool->Create(id, text, x, y, (BYTE)((BYTE)twoColumns + 1), width1, width2, &interaction);
+    if (!menu)
+        return;
+    stream.Read(text, 32);
+    menu->SetColumnTitle(0, text);
+    BYTE count;
+    stream.Read(count);
+    for (BYTE row = 0; row < count; row++)
     {
-        menu->SetTitle(s_menuText);
-        memset(s_menuText, 0, sizeof(s_menuText));
-        stream.Read(s_menuText, 32);
-        menu->SetColumnTitle(0, s_menuText);
-        BYTE count;
+        stream.Read(text, 32);
+        menu->AddItem(0, row, text);
+    }
+    if (twoColumns)
+    {
+        stream.Read(text, 32);
+        menu->SetColumnTitle(1, text);
         stream.Read(count);
-        if (count > 12)
-            return;
         for (BYTE row = 0; row < count; row++)
         {
-            memset(s_menuText, 0, sizeof(s_menuText));
-            stream.Read(s_menuText, 32);
-            menu->AddItem(0, row, s_menuText);
-        }
-        if (twoColumns)
-        {
-            memset(s_menuText, 0, sizeof(s_menuText));
-            stream.Read(s_menuText, 32);
-            menu->SetColumnTitle(1, s_menuText);
-            stream.Read(count);
-            if (count > 12)
-                return;
-            for (BYTE row = 0; row < count; row++)
-            {
-                memset(s_menuText, 0, sizeof(s_menuText));
-                stream.Read(s_menuText, 32);
-                menu->AddItem(1, row, s_menuText);
-            }
+            stream.Read(text, 32);
+            menu->AddItem(1, row, text);
         }
     }
 }
@@ -2226,18 +2212,12 @@ void ScrDeathMessage(RPCParameters* parameters)
     else
     {
         DWORD isConn = 0;
-        BYTE* slot = 0;
         if (victimId < 1004)
-        {
-            slot = (BYTE*)pool + victimId * 4;
-            isConn = *(DWORD*)(slot + offsetof(CPlayerPool, connected));
-        }
+            isConn = pool->connected[victimId];
         if (isConn)
         {
             victimName = pool->GetName(victimId);
-            CPlayerInfo* entry = 0;
-            if (victimId <= 1004)
-                entry = *(CPlayerInfo**)(slot + offsetof(CPlayerPool, players));
+            CPlayerInfo* entry = pool->players[victimId];
             if (entry)
                 victimColor = entry->GetRemotePlayer()->GetColorAsARGB();
             else

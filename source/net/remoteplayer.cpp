@@ -1386,3 +1386,12 @@ CPed* CRemotePlayer::GetPed()
 {
     return m_state.ped;
 }
+
+// R3 0x10016f60 (remoteplayer.obj: GetName is in another object)
+void CRemotePlayer::Chat(char* text)
+{
+    WORD id = m_state.id;
+    CPlayerPool* players = ((CNetGame*)g_pNetGame)->pools->players;
+    const char* name = players->GetName(id);
+    g_pChat->AddChatMessage(name, (PlayerColors::Get(id) >> 8) | 0xff000000, text);
+}

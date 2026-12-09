@@ -219,20 +219,18 @@ CPlayerInfo::CPlayerInfo(const char* text, DWORD isNpc)
 BOOL CPlayerPool::Create(WORD id, const char* name, DWORD npc)
 {
     CPlayerInfo* info = new CPlayerInfo(name, npc);
-    if (id <= 1004)
+    if (1004 >= id)
     {
-        BYTE* state = (BYTE*)this;
-        CPlayerInfo** slot = (CPlayerInfo**)(state + offsetof(CPlayerPool, players) + id * 4);
-        *slot = info;
+        players[id] = info;
         if (info)
         {
             info->remote->m_state.id = id;
             if (npc)
             {
-                CRemotePlayer* remote = *slot ? (*slot)->remote : 0;
+                CRemotePlayer* remote = players[id] ? players[id]->remote : 0;
                 remote->m_state.isNpc = 1;
             }
-            *(DWORD*)(state + offsetof(CPlayerPool, connected) + id * 4) = 1;
+            connected[id] = 1;
             UpdateLargestId();
             return TRUE;
         }
@@ -562,10 +560,3 @@ DWORD GetCachedActivePlayerCount()
     return count;
 }
 
-// 0x00017610
-void CRemotePlayer::Chat(char* text)
-{
-    CPlayerPool* players = ((CNetGame*)g_pNetGame)->pools->players;
-    const char* name = players->GetName(m_state.id);
-    g_pChat->AddChatMessage(name, (PlayerColors::Get(m_state.id) >> 8) | 0xff000000, text);
-}

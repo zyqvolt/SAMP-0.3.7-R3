@@ -89,6 +89,7 @@
 ??1MapNode@?$Map@UPlayerIdAndGroupId@ConnectionGraph@@PAV?$Map@UPlayerIdAndGroupId@ConnectionGraph@@G$1??$defaultMapKeyComparison@UPlayerIdAndGroupId@ConnectionGraph@@@DataStructures@@YAHABU12@0@Z@DataStructures@@$1??$defaultMapKeyComparison@UPlayerIdAndGroupId@ConnectionGraph@@@4@YAHABU12@0@Z@DataStructures@@QAE@XZ
 ??0CMenuPool@@QAE@XZ
 ??_GCMenu@@QAEPAXI@Z
+?Create@CMenuPool@@QAEPAVCMenu@@EPBDMMEMMPBX@Z
 ?Delete@CMenuPool@@QAEHE@Z
 ?Show@CMenuPool@@QAEXE@Z
 ?Hide@CMenuPool@@QAEXE@Z
@@ -408,6 +409,7 @@
 ?GetNodeCount@?$WeightedGraph@UPlayerIdAndGroupId@ConnectionGraph@@G$0A@@DataStructures@@QBEIXZ
 ?GetName@CPlayerInfo@@QAEPBDXZ
 ?GetName@CPlayerPool@@QAEPBDG@Z
+?Chat@CRemotePlayer@@QAEXPAD@Z
 ?FormatChatBubbleText@@YAHPADHH@Z
 ?Util_UrlUnencode@@YAXPAD@Z
 ?Util_toupper@@YADD@Z
@@ -4906,7 +4908,7 @@
 ?GetPlayerKeys@KeyStuff@@YAPAUKeyPad@@H@Z
 ?ResetKeys@KeyStuff@@YAXH@Z
 ?ResetInternalKeys@KeyStuff@@YAXXZ
-??0CMenu@@QAE@MMEMMPBX@Z
+??0CMenu@@QAE@PBDMMEMMPBX@Z
 ?AddItem@CMenu@@QAEXEEPBD@Z
 ?SetColumnTitle@CMenu@@QAEXEPBD@Z
 ?Hide@CMenu@@QAEXXZ
@@ -5699,7 +5701,6 @@
 ?ProcessPassengerEntry@CLocalPlayer@@QAEXXZ
 ?SendIncarData@CLocalPlayer@@QAEXXZ
 ?Process@CLocalPlayer@@QAEHXZ
-?Create@CMenuPool@@QAEPAVCMenu@@EMMEMMPBX@Z
 ?GetTextPointer@CMenuPool@@QAEPADPBD@Z
 ?Process@CMenuPool@@QAEXXZ
 sqrtf
@@ -5778,7 +5779,6 @@ atan2f
 ?UpdateBullet@CRemotePlayer@@QAEXPBX@Z
 ?UpdateIncar@CRemotePlayer@@QAEXPBXK@Z
 ?UpdatePassenger@CRemotePlayer@@QAEXPBX@Z
-?Chat@CRemotePlayer@@QAEXPAD@Z
 ?ScrSetSpawnInfo@@YAXPAURPCParameters@@@Z
 ?ScrRemovePlayerFromVehicle@@YAXPAURPCParameters@@@Z
 ?ScrResetPlayerWeapons@@YAXPAURPCParameters@@@Z
@@ -5910,7 +5910,6 @@ DXTraceA@20
 ?GameHookProcessShotLineOfSight@@YAXXZ
 ?GameHookTestMultiplayerCollisionShapes@@YAEPAUGameEntityCollisionShape@@0@Z
 ?GameHookOverrideVehicleSiren@@YAXXZ
-?SetTitle@CMenu@@QAEXPBD@Z
 ?IsMoving@CObject@@QAEHXZ
 ?Process@CObject@@QAEXM@Z
 ?Move@CObject@@QAEXMMMMMMM@Z

@@ -221,34 +221,24 @@ const Scripting::OpcodeInfo g_menuRowCommand = {0x8d9, "iii"};
 const Scripting::OpcodeInfo g_menuSelectionCommand = {0x8d7, "iv"};
 
 // 0x000a7420
-CMenu::CMenu(float x, float y, BYTE columns, float width1, float width2, const void* interaction)
+CMenu::CMenu(const char* title, float x, float y, BYTE columns, float width1, float width2, const void* interaction)
 {
-    // R5: the title is set afterwards with SetTitle.
     for (int row = 0; row < 12; ++row)
     {
-        memset(items[row][0], 0, sizeof(items[row][0]));
-        memset(items[row][1], 0, sizeof(items[row][1]));
+        items[row][0][0] = 0;
+        items[row][1][0] = 0;
     }
-    memset(columnTitles[0], 0, sizeof(columnTitles[0]));
-    memset(columnTitles[1], 0, sizeof(columnTitles[1]));
-    memset(title, 0, sizeof(title));
-    memcpy(&this->x, &x, 4);
-    memcpy(&this->y, &y, 4);
-    memcpy(&widths[0], &width1, 4);
-    memcpy(&widths[1], &width2, 4);
+    this->title[0] = 0;
+    columnTitles[0][0] = 0;
+    columnTitles[1][0] = 0;
+    strcpy(this->title, title);
+    this->x = x;
+    this->y = y;
+    widths[0] = width1;
+    widths[1] = width2;
     this->columns = columns == 2 ? 2 : 1;
     this->interaction = *(const CMenuInteraction*)interaction;
     handle = 0;
-}
-
-// 0x000a7530
-void CMenu::SetTitle(const char* text)
-{
-    if (strlen(text) < sizeof(title))
-    {
-        memset(title, 0, sizeof(title));
-        strcpy(title, text);
-    }
 }
 
 // 0x000a7580
