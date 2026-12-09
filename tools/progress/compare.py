@@ -514,6 +514,16 @@ for t, cs in _votes.items():
         taken[c:c + r[3]] = b"\1" * r[3]
         results[k] = (r[0], r[1], r[2], r[3], r[4], O + c)
 
+# ---- same address: a function still without a slot (typically a small $L unwind funclet whose bytes occur
+# several times, so no pass above could choose) is paired with the original code at its own address, when that
+# span is free and its masked bytes are identical. Once the layout matches, this is exactly where it belongs.
+for k, r in enumerate(results):
+    if r[5] is not None or r[3] < 1: continue
+    c = r[4] - O
+    if _free(c, r[3]) and masked(orig, c, r[3]) == masked(built, r[4] - B, r[3]):
+        taken[c:c + r[3]] = b"\1" * r[3]
+        results[k] = (r[0], r[1], r[2], r[3], r[4], O + c)
+
 # ---- trailing int3/nop of a matched function (e.g. the int3 MSVC emits after a call that does not return, such
 # as _CxxThrowException or ExitProcess): functions are sized without trailing int3/nop (see "drop alignment
 # padding"), so a short run that does not reach a 16-byte boundary belongs to the function before it. Count it
