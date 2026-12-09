@@ -109,11 +109,11 @@ void CChatBubble::Draw()
         }
         if ((WORD)player >= 1004 || !players->connected[(WORD)player])
             continue;
-        CPlayerInfo* info = players->players[(WORD)player];
-        CRemotePlayer* remote = info ? info->remote : 0;
+        CRemotePlayer* remote = players->players[(WORD)player] ? players->players[(WORD)player]->remote : 0;
         if (!remote->m_state.ped || !remote->m_state.playerState)
             continue;
-        CPed* ped = players->GetPlayer((WORD)player)->m_state.ped;
+        remote = players->players[(WORD)player] ? players->players[(WORD)player]->remote : 0;
+        CPed* ped = remote->m_state.ped;
         if (!ped)
             continue;
         if (!(ped->GetDistanceToLocalPlayer() <= entry->drawDistance))

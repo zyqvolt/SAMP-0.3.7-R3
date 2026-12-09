@@ -2937,6 +2937,7 @@ struct GameDamageResponsePrefix
     DWORD bodyPart, weapon;
 };
 // R5 address to verify
+#pragma inline_depth(0)
 BOOL __stdcall GameNotifyPedDamage(void* response, void* ped)
 {
     void* local = GameFindLocalPed();
@@ -2999,6 +3000,8 @@ BOOL __stdcall GameNotifyPedDamage(void* response, void* ped)
     }
     return FALSE;
 }
+
+#pragma inline_depth()
 
 // Raw installed GTA ABI; void() is an address declaration only.
 // R5 address to verify
@@ -3500,68 +3503,37 @@ __declspec(naked) void GameHookApplyCustomObjectMaterials()
 // R5 address to verify
 __declspec(naked) void GameHookUpdateSurfingAttachment()
 {
-    // clang-format off
-    __asm {
-        mov edx, 0x5647f0
-        call edx
-        pushad
-        mov esi, dword ptr [g_pNetGame]
-        test esi, esi
-        je hook_a46b0_a4768
-        mov eax, dword ptr [esi + NetGamePoolsOffset]
-        mov eax, dword ptr [eax + PlayerPoolOffset]
-        test eax, eax
-        je hook_a46b0_a46e1
-        mov ecx, dword ptr [eax + PoolLocalOffset]
-        call CLocalPlayer::ApplySurfingPhysics
-        mov esi, dword ptr [g_pNetGame]
-    hook_a46b0_a46e1:
-        test esi, esi
-        je hook_a46b0_a4768
-        mov ecx, dword ptr [esi + NetGamePoolsOffset]
-        mov eax, dword ptr [ecx + PlayerPoolOffset]
-        test eax, eax
-        je hook_a46b0_a4768
-        xor edx, edx
-        mov dword ptr [g_hookSurfingIndex], edx
-    hook_a46b0_a4700:
-        cmp dx, 0x3ec
-        jae hook_a46b0_a4759
-        mov eax, dword ptr [esi + NetGamePoolsOffset]
-        mov eax, dword ptr [eax + PlayerPoolOffset]
-        movzx ecx, dx
-        mov edi, dword ptr [eax + ecx * 4 + PoolConnectedOffset]
-        test edi, edi
-        je hook_a46b0_a4759
-        mov eax, dword ptr [eax + ecx * 4 + PoolEntriesOffset]
-        test eax, eax
-        je hook_a46b0_a472e
-        mov ecx, dword ptr [eax + PlayerInfoRemoteOffset]
-        jmp hook_a46b0_a4730
-    hook_a46b0_a472e:
-        xor ecx, ecx
-    hook_a46b0_a4730:
-        test ecx, ecx
-        mov dword ptr [g_hookSurfingRemote], ecx
-        je hook_a46b0_a4759
-        cmp dword ptr [ecx + RemotePedOffset], 0
-        je hook_a46b0_a4759
-        mov al, byte ptr [ecx + RemoteStateOffset]
-        test al, al
-        je hook_a46b0_a4759
-        call CRemotePlayer::ApplySurfingMatrix
-        mov esi, dword ptr [g_pNetGame]
-        mov edx, dword ptr [g_hookSurfingIndex]
-    hook_a46b0_a4759:
-        inc edx
-        cmp edx, 0x3ec
-        mov dword ptr [g_hookSurfingIndex], edx
-        jne hook_a46b0_a4700
-    hook_a46b0_a4768:
-        popad
-        ret
+    _asm mov edx, 0x5647f0
+    _asm call edx
+    _asm pushad
+    if (g_pNetGame)
+    {
+        CPlayerPool* pool = ((CNetGame*)g_pNetGame)->pools->players;
+        if (pool)
+            pool->local->ApplySurfingPhysics();
     }
-    // clang-format on
+    if (g_pNetGame && ((CNetGame*)g_pNetGame)->pools->players)
+    {
+        for (g_hookSurfingIndex = 0; g_hookSurfingIndex != 1004; g_hookSurfingIndex++)
+        {
+            WORD id = (WORD)g_hookSurfingIndex;
+            DWORD connected = 0;
+            if (id < 1004)
+            {
+                CPlayerPool* pool = ((CNetGame*)g_pNetGame)->pools->players;
+                connected = pool->connected[id];
+            }
+            if (connected)
+            {
+                CRemotePlayer* remote = ((CNetGame*)g_pNetGame)->pools->players->GetPlayer(id);
+                g_hookSurfingRemote = remote;
+                if (remote && remote->m_state.ped && remote->m_state.playerState)
+                    remote->ApplySurfingMatrix();
+            }
+        }
+    }
+    _asm popad
+    _asm ret
 }
 
 // 0x000a5240
