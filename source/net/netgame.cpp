@@ -684,9 +684,8 @@ void CNetGame::UpdatePlayersInfo()
     {
         g_netPlayersInfoTick = GetTickCount();
         RakNet::BitStream stream;
-        RakClientInterface* client = rakClient;
-        if (client)
-            client->RPC((int*)"\x9b", &stream, HIGH_PRIORITY, RELIABLE, 0, false);
+        if (rakClient)
+            rakClient->RPC((int*)"\x9b", &stream, HIGH_PRIORITY, RELIABLE, 0, false);
     }
 }
 
@@ -888,15 +887,12 @@ void CNetGame::Packet_BulletSync(Packet* packet)
     stream.ReadBits((BYTE*)&player, 16, true);
     stream.Read((char*)&data, 40);
     CPlayerPool* players = pools->players;
-    if ((WORD)player < 1004)
+    WORD id = (WORD)player;
+    if (id < 1004 && players->connected[id])
     {
-        unsigned offset = (WORD)player * sizeof(DWORD);
-        if (*(DWORD*)((BYTE*)players + offsetof(CPlayerPool, connected) + offset))
-        {
-            CPlayerInfo* info = *(CPlayerInfo**)((BYTE*)players + offsetof(CPlayerPool, players) + offset);
-            if (info && info->remote)
-                info->remote->UpdateBullet(&data);
-        }
+        CPlayerInfo* info = players->players[id];
+        if (info && info->remote)
+            info->remote->UpdateBullet(&data);
     }
 }
 
@@ -1313,7 +1309,7 @@ void CNetGame::Packet_ConnectionSucceeded(Packet* packet)
     gameState = StateAwaitingInit;
     const CPlayerPool* players = pools->players;
     const BYTE* nameState = (const BYTE*)players;
-    const char* name = *(const DWORD*)(nameState + 0x1e) >= 16 ? *(const char* const*)(nameState + 0xa) : (const char*)(nameState + 0xa);
+    const char* name = *(const DWORD*)(nameState + 0x2f36) >= 16 ? *(const char* const*)(nameState + 0x2f22) : (const char*)(nameState + 0x2f22);
     size_t length = strlen(name);
     RakNet::BitStream output;
     DWORD version = 4057; // 0xfd9
@@ -1323,7 +1319,7 @@ void CNetGame::Packet_ConnectionSucceeded(Packet* packet)
     byte = (BYTE)length;
     output.Write(byte);
     nameState = (const BYTE*)pools->players;
-    name = *(const DWORD*)(nameState + 0x1e) >= 16 ? *(const char* const*)(nameState + 0xa) : (const char*)(nameState + 0xa);
+    name = *(const DWORD*)(nameState + 0x2f36) >= 16 ? *(const char* const*)(nameState + 0x2f22) : (const char*)(nameState + 0x2f22);
     output.Write(name, byte);
     output.Write(challenge);
     // GTA SA virtual address: 0x00c9236c, original serial seed string.

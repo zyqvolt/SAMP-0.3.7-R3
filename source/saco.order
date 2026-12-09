@@ -3096,6 +3096,7 @@
 ?IsInputHidden@CDialog@@QAE_NXZ
 ?Recalc@CDialog@@QAEXXZ
 ?GetRect@CDialog@@QAEPAUtagRECT@@PAU2@@Z
+?GetTextWidth@CDialog@@QAEHPBD@Z
 ?GetFontHeight@CDialog@@QAEHXZ
 ?CopyColumn@CDialog@@QAEPBDPBDPADH@Z
 ?CopyLine@CDialog@@QAEPBDPBDPADH@Z
@@ -3103,7 +3104,10 @@
 ?Draw@CDialog@@QAEXXZ
 ??$Write@F@BitStream@RakNet@@QAEXF@Z
 ?ResetDialogControls@CDialog@@QAEXPAVCDXUTDialog@@@Z
+?PopulateList@CDialog@@QAEHPBDPAUtagSIZE@@@Z
+?PopulateTable@CDialog@@QAEHPBDPAUtagSIZE@@H@Z
 ?Show@CDialog@@QAEXHHPBD000H@Z
+?Close@CDialog@@QAEXD@Z
 ?OnLostDevice@CObjectMaterialText@@QAEXXZ
 ?OnResetDevice@CObjectMaterialText@@QAEXXZ
 ??0CObjectMaterialText@@QAE@PAUIDirect3DDevice9@@@Z
@@ -5855,10 +5859,6 @@ atan2f
 ?SendNotification@CScoreboard@@QAEXXZ
 ?UpdateList@CScoreboard@@QAEXXZ
 ?Draw@CScoreboard@@QAEXXZ
-?GetTextWidth@CDialog@@QAEHPBD@Z
-?PopulateList@CDialog@@QAEHPBDPAUtagSIZE@@@Z
-?PopulateTable@CDialog@@QAEHPBDPAUtagSIZE@@H@Z
-?Close@CDialog@@QAEXD@Z
 ?ResetTextDraws@CTextDrawSelection@@QAEXXZ
 ?UpdateHovered@CTextDrawSelection@@QAEXXZ
 ?SendNotification@CTextDrawSelection@@QAEXXZ

@@ -186,7 +186,8 @@ enum
 
 struct LocalPlayerState
 {
-    // R5 order (original ctor 0x10004c50 / ResetData 0x10002e90), 0x324 bytes.
+    // R3 order (original ctor 0x10004a80 / ResetData 0x10002e70), 0x324 bytes: the ped pointer comes first.
+    CPed* ped;
     LocalIncarSyncData incar;
     LocalAimSyncData aim;
     LocalTrailerSyncData trailer;
@@ -195,7 +196,6 @@ struct LocalPlayerState
     DWORD active, wasted;
     WORD currentVehicle, lastVehicle;
     DWORD animation, animationSent;
-    CPed* ped;
     DWORD spectating;
     BYTE team;
     WORD unknown131;
@@ -403,17 +403,17 @@ STATIC_ASSERT(sizeof(LocalSpawnInfo) == 46);
 STATIC_ASSERT(offsetof(LocalSpawnInfo, position) == 6);
 STATIC_ASSERT(offsetof(LocalSpawnInfo, weapons) == 22);
 STATIC_ASSERT(offsetof(LocalSpawnInfo, ammo) == 34);
-STATIC_ASSERT(offsetof(LocalPlayerState, incar) == 0x0);
-STATIC_ASSERT(offsetof(LocalPlayerState, aim) == 0x3f);
-STATIC_ASSERT(offsetof(LocalPlayerState, trailer) == 0x5e);
-STATIC_ASSERT(offsetof(LocalPlayerState, onfoot) == 0x94);
-STATIC_ASSERT(offsetof(LocalPlayerState, passenger) == 0xd8);
-STATIC_ASSERT(offsetof(LocalPlayerState, active) == 0xf0);
-STATIC_ASSERT(offsetof(LocalPlayerState, wasted) == 0xf4);
-STATIC_ASSERT(offsetof(LocalPlayerState, currentVehicle) == 0xf8);
-STATIC_ASSERT(offsetof(LocalPlayerState, lastVehicle) == 0xfa);
-STATIC_ASSERT(offsetof(LocalPlayerState, animation) == 0xfc);
-STATIC_ASSERT(offsetof(LocalPlayerState, ped) == 0x104);
+STATIC_ASSERT(offsetof(LocalPlayerState, ped) == 0x0);
+STATIC_ASSERT(offsetof(LocalPlayerState, incar) == 0x4);
+STATIC_ASSERT(offsetof(LocalPlayerState, aim) == 0x43);
+STATIC_ASSERT(offsetof(LocalPlayerState, trailer) == 0x62);
+STATIC_ASSERT(offsetof(LocalPlayerState, onfoot) == 0x98);
+STATIC_ASSERT(offsetof(LocalPlayerState, passenger) == 0xdc);
+STATIC_ASSERT(offsetof(LocalPlayerState, active) == 0xf4);
+STATIC_ASSERT(offsetof(LocalPlayerState, wasted) == 0xf8);
+STATIC_ASSERT(offsetof(LocalPlayerState, currentVehicle) == 0xfc);
+STATIC_ASSERT(offsetof(LocalPlayerState, lastVehicle) == 0xfe);
+STATIC_ASSERT(offsetof(LocalPlayerState, animation) == 0x100);
 STATIC_ASSERT(offsetof(LocalPlayerState, spectating) == 0x108);
 STATIC_ASSERT(offsetof(LocalPlayerState, team) == 0x10c);
 STATIC_ASSERT(offsetof(LocalPlayerState, unknown131) == 0x10d);

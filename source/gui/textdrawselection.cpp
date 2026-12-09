@@ -48,7 +48,7 @@ void CTextDrawSelection::ResetTextDraws()
     if (!g_pNetGame)
         return;
     BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-    BYTE* pool = *(BYTE**)(pools + 0x1c);
+    BYTE* pool = *(BYTE**)(pools + 0x20);
     if (!pool)
         return;
     for (int i = 0; i != 2304; ++i)
@@ -76,7 +76,7 @@ void CTextDrawSelection::UpdateHovered()
     if (!g_pNetGame)
         return;
     BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-    BYTE* pool = *(BYTE**)(pools + 0x1c);
+    BYTE* pool = *(BYTE**)(pools + 0x20);
     if (!pool)
         return;
     int i = 0;
@@ -123,5 +123,5 @@ void CTextDrawSelection::SendNotification()
 {
     RakNet::BitStream stream;
     stream.Write(hoveredTextDrawId);
-    (*(RakClientInterface**)g_pNetGame)->RPC((int*)"S", &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
+    (*(RakClientInterface**)((BYTE*)g_pNetGame + 0x2c))->RPC((int*)"S", &stream, HIGH_PRIORITY, RELIABLE_ORDERED, 0, false);
 }

@@ -38,7 +38,6 @@ extern FARPROC g_scriptProcessOneCommand;
 // R5 address to verify
 extern int g_gameExceptionCount;
 // 0x000609b0
-extern WORD g_scriptVehicleComponent;
 
 int __stdcall GameExceptionFilter(DWORD code, EXCEPTION_POINTERS* pointers, const char* warning);
 #endif

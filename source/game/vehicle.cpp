@@ -6,7 +6,6 @@ BYTE* g_vehicleLegacyPedContext = (BYTE*)0xb7cd74;
 void* g_vehicleTrainCursor = 0;
 DWORD g_vehicleLastCreatedHandle = 0;
 static DWORD g_vehiclePad1 = 0;
-WORD g_scriptVehicleComponent = 0;
 static DWORD g_vehiclePad2 = 0;
 
 #include "d3dhook/IDirect3DDevice9Hook.h"
@@ -945,7 +944,7 @@ CVehicle* CVehicle::GetTrailer()
     if (backend && g_pNetGame)
     {
         BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-        CVehiclePool* pool = *(CVehiclePool**)(pools + 0x0);
+        CVehiclePool* pool = *(CVehiclePool**)(pools + 0xc);
         WORD id = pool->Find(backend);
         if (id != 0xffff && pool->DoesExist(id))
             return pool->Get(id);
@@ -965,7 +964,7 @@ CVehicle* CVehicle::GetTractor()
     if (backend && g_pNetGame)
     {
         BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-        CVehiclePool* pool = *(CVehiclePool**)(pools + 0x0);
+        CVehiclePool* pool = *(CVehiclePool**)(pools + 0xc);
         WORD id = pool->Find(backend);
         if (id != 0xffff && pool->DoesExist(id))
             return pool->Get(id);
@@ -1012,7 +1011,6 @@ BOOL CVehicle::AddComponent(WORD component)
     else if (GameGetVehicleSubtype(m_pGameVehicle) != 1)
         return FALSE;
     unsigned int model = component;
-    g_scriptVehicleComponent = component;
     if (!Scripting::ProcessCommand(&g_vehicleComponentLoadedCommand, model))
     {
         g_pGame->RequestModel(model, 2);

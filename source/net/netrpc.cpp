@@ -466,7 +466,7 @@ void ScrSetPlayerSkillLevel(RPCParameters* parameters)
             if (info)
             {
                 CRemotePlayer* remote = info->remote;
-                if (remote && remote->IsActive() && remote->m_state.ped)
+                if (remote && remote->m_state.ped && remote->m_state.playerState && remote->m_state.ped)
                     remote->m_state.ped->SetWeaponSkill(skill, value);
             }
         }
@@ -1434,7 +1434,7 @@ void Chat(RPCParameters* parameters)
     {
         CLocalPlayer* local = pool->local;
         const BYTE* nameState = (const BYTE*)pool;
-        const char* name = *(const DWORD*)(nameState + 0x1e) >= 16 ? *(const char* const*)(nameState + 0xa) : (const char*)(nameState + 0xa);
+        const char* name = *(const DWORD*)(nameState + 0x2f36) >= 16 ? *(const char* const*)(nameState + 0x2f22) : (const char*)(nameState + 0x2f22);
         g_pChat->AddChatMessage(name, local->GetColorAsARGB(), text);
     }
     else if (player <= 1004)

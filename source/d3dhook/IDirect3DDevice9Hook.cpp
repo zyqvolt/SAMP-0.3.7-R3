@@ -142,29 +142,29 @@ void ClientDrawPlayerTags()
     if (!g_pNetGame || !((CNetGame*)g_pNetGame)->settings->showNameTags)
         return;
     BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-    CPlayerPool* players = *(CPlayerPool**)(pools + 4);
+    CPlayerPool* players = *(CPlayerPool**)(pools + 0x8);
     g_pGame->GetPlayerPed()->GetMatrix(&g_nametagLocalMatrix);
     g_devicePlayerTags->BeginHealthBar();
-    int highest = *(int*)((BYTE*)players + 0x2f3a);
+    int highest = *(int*)((BYTE*)players + 0);
     for (DWORD counter = 0; (int)counter <= highest; counter++)
     {
         WORD id = (WORD)counter;
-        if (id >= 1004 || *(DWORD*)((BYTE*)players + 0x2a + id * 4) != 1)
+        if (id >= 1004 || *(DWORD*)((BYTE*)players + 0xfb4 + id * 4) != 1)
             continue;
-        BYTE* entry = *(BYTE**)((BYTE*)players + 0x1f8a + id * 4);
+        BYTE* entry = *(BYTE**)((BYTE*)players + 4 + id * 4);
         if (!entry)
             continue;
-        BYTE* remote = *(BYTE**)(entry + 0x10);
+        BYTE* remote = *(BYTE**)(entry + 0);
         if (!remote)
             continue;
-        CPed* ped = *(CPed**)(remote + 0x1dd);
-        if (!ped || !remote[0x10a] || !*(DWORD*)(remote + 4))
+        CPed* ped = *(CPed**)(remote + 0);
+        if (!ped || !remote[0x10a] || !*(DWORD*)(remote + 0x10))
             continue;
         if (!(ped->GetDistanceToCamera() <= ((CNetGame*)g_pNetGame)->settings->nameTagDrawDistance))
             continue;
-        if (remote[0x10a] == 0x13 && *(CVehicle**)(remote + 0x1e1) && (*(CVehicle**)(remote + 0x1e1))->IsRC())
+        if (remote[0x10a] == 0x13 && *(CVehicle**)(remote + 4) && (*(CVehicle**)(remote + 4))->IsRC())
         {
-            (*(CVehicle**)(remote + 0x1e1))->GetMatrix(&g_nametagVehicleMatrix);
+            (*(CVehicle**)(remote + 4))->GetMatrix(&g_nametagVehicleMatrix);
             memcpy(&g_nametagBone, &g_nametagVehicleMatrix.position, 12);
         }
         else
@@ -634,7 +634,7 @@ HRESULT __stdcall IDirect3DDevice9Hook::SetTexture(DWORD Stage, IDirect3DBaseTex
     void* plate = GameGetVehiclePlateTexture();
     if (plate && plate == pTexture && g_pNetGame)
     {
-        CVehiclePool* pool = *(CVehiclePool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x0);
+        CVehiclePool* pool = *(CVehiclePool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0xc);
         if (pool)
         {
             BYTE* vehicle = (BYTE*)pool->Get(pool->Find((void*)g_hookSavedEsi));
@@ -1004,13 +1004,13 @@ void ClientDrawLabels()
         return;
     g_devicePlayerTags->BeginLabel();
     BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-    CPlayerPool* players = *(CPlayerPool**)(pools + 4);
+    CPlayerPool* players = *(CPlayerPool**)(pools + 0x8);
     g_pGame->GetPlayerPed()->GetMatrix(&g_nametagLocalMatrix);
-    int highest = *(int*)((BYTE*)players + 0x2f3a);
+    int highest = *(int*)((BYTE*)players + 0);
     int counter = 0;
     while (counter <= highest)
     {
-        if ((WORD)counter >= 1004 || *(DWORD*)((BYTE*)players + 0x2a + (WORD)counter * 4) != 1)
+        if ((WORD)counter >= 1004 || *(DWORD*)((BYTE*)players + 0xfb4 + (WORD)counter * 4) != 1)
         {
             counter++;
             continue;
@@ -1022,8 +1022,8 @@ void ClientDrawLabels()
             continue;
         }
         BYTE* remoteState = (BYTE*)remote;
-        CPed* ped = *(CPed**)(remoteState + 0x1dd);
-        if (!ped || !remoteState[0x10a] || !*(DWORD*)(remoteState + 4))
+        CPed* ped = *(CPed**)(remoteState + 0);
+        if (!ped || !remoteState[0x10a] || !*(DWORD*)(remoteState + 0x10))
         {
             counter++;
             continue;
@@ -1033,9 +1033,9 @@ void ClientDrawLabels()
             counter++;
             continue;
         }
-        if (remoteState[0x10a] == 0x13 && *(CVehicle**)(remoteState + 0x1e1) && (*(CVehicle**)(remoteState + 0x1e1))->IsRC())
+        if (remoteState[0x10a] == 0x13 && *(CVehicle**)(remoteState + 4) && (*(CVehicle**)(remoteState + 4))->IsRC())
         {
-            (*(CVehicle**)(remoteState + 0x1e1))->GetMatrix(&g_nametagVehicleMatrix);
+            (*(CVehicle**)(remoteState + 4))->GetMatrix(&g_nametagVehicleMatrix);
             memcpy(&g_nametagBone, &g_nametagVehicleMatrix.position, 12);
         }
         else
@@ -1182,8 +1182,8 @@ HRESULT __stdcall IDirect3DDevice9Hook::Present(CONST RECT* source, CONST RECT* 
             g_pGame->EnableHUD(FALSE);
         if (g_renderChatBubble)
             g_renderChatBubble->Draw();
-        if (g_pNetGame && *(DWORD*)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x18))
-            (*(CLabelPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x18))->Draw();
+        if (g_pNetGame && *(DWORD*)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x1c))
+            (*(CLabelPool**)(*(BYTE**)((BYTE*)g_pNetGame + 0x3de) + 0x1c))->Draw();
         if (g_pChat)
             g_pChat->Draw();
         if (g_pInput)
@@ -1237,7 +1237,7 @@ HRESULT __stdcall IDirect3DDevice9Hook::Present(CONST RECT* source, CONST RECT* 
                 stream.Write(y);
                 float z = g_renderGroundHeight(x, y) + 2.0f;
                 stream.Write(z);
-                (*(RakClientInterface**)g_pNetGame)->RPC((int*)"w", &stream, HIGH_PRIORITY, RELIABLE, 0, false);
+                (*(RakClientInterface**)((BYTE*)g_pNetGame + 0x2c))->RPC((int*)"w", &stream, HIGH_PRIORITY, RELIABLE, 0, false);
             }
     }
 present:

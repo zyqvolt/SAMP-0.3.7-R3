@@ -95,8 +95,8 @@ void CLabelPool::Draw()
     if (!local || !g_pNetGame)
         return;
     BYTE* pools = *(BYTE**)((BYTE*)g_pNetGame + 0x3de);
-    CPlayerPool* players = *(CPlayerPool**)(pools + 4);
-    CVehiclePool* vehicles = *(CVehiclePool**)(pools + 0x0);
+    CPlayerPool* players = *(CPlayerPool**)(pools + 0x8);
+    CVehiclePool* vehicles = *(CVehiclePool**)(pools + 0xc);
     if (g_deviceLabel)
         g_deviceLabel->Begin();
     for (int id = 0; id < 2048; id++)
@@ -110,12 +110,12 @@ void CLabelPool::Draw()
         CVector position;
         if (entry->attachedPlayer != 0xffff)
         {
-            if (entry->attachedPlayer >= 1004 || !*(DWORD*)((BYTE*)players + 0x2a + entry->attachedPlayer * 4))
+            if (entry->attachedPlayer >= 1004 || !*(DWORD*)((BYTE*)players + 0xfb4 + entry->attachedPlayer * 4))
                 continue;
             WORD player = entry->attachedPlayer;
             if (!players->GetPlayer(player)->IsActive())
                 continue;
-            CPed* ped = *(CPed**)((BYTE*)players->GetPlayer(player) + 0x1dd);
+            CPed* ped = *(CPed**)((BYTE*)players->GetPlayer(player) + 0);
             if (!ped)
                 continue;
             if (!(ped->GetDistanceToLocalPlayer() <= entry->drawDistance))

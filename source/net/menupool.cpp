@@ -12,7 +12,7 @@
 #include <static_assert.h>
 
 // 0x000fe0c8
-char g_menuItemKeys[24][33] = {"SAMP000", "SAMP100", "SAMP001", "SAMP101", "SAMP002", "SAMP102", "SAMP003", "SAMP103", "SAMP004", "SAMP104", "SAMP005", "SAMP105",
+char g_menuItemKeys[24][32] = {"SAMP000", "SAMP100", "SAMP001", "SAMP101", "SAMP002", "SAMP102", "SAMP003", "SAMP103", "SAMP004", "SAMP104", "SAMP005", "SAMP105",
                                "SAMP006", "SAMP106", "SAMP007", "SAMP107", "SAMP008", "SAMP108", "SAMP009", "SAMP109", "SAMP010", "SAMP110", "SAMP011", "SAMP111"};
 
 // R5 address to verify
@@ -115,9 +115,9 @@ char* CMenuPool::GetTextPointer(const char* suffix)
         return menu->GetColumnTitle(1);
     for (BYTE row = 0; row < 12; ++row)
     {
-        if (!strcmp(suffix, ((const char*)g_menuItemKeys) + row * 66 + 4))
+        if (!strcmp(suffix, ((const char*)g_menuItemKeys) + row * 64 + 4))
             return menu->GetItem(0, row);
-        if (!strcmp(suffix, ((const char*)g_menuItemKeys) + row * 66 + 37))
+        if (!strcmp(suffix, ((const char*)g_menuItemKeys) + row * 64 + 36))
             return menu->GetItem(1, row);
     }
     return 0;
