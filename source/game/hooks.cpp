@@ -554,7 +554,6 @@ DWORD g_hookAudioArgument0 = 0; // 0x10151814
 DWORD g_hookAudioArgument1 = 0; // 0x10151818
 bool g_gameCustomStreamRead = false; // 0x1015181c
 void* g_gameStreamBuffer = 0; // 0x10151820
-static DWORD g_hookVerticalLineReturn = 0; // 0x10151824
 
 
 
@@ -979,7 +978,6 @@ void GameInstallHooks()
     GameWriteProtectedRelativeBranch(0x006b2bcb, (DWORD)GameHookOverrideVehicleSiren, 0xe8);
     GameWriteProtectedRelativeBranch(0x004f77da, (DWORD)GameHookOverrideVehicleSiren, 0xe8);
     GameWriteProtectedDword(0x00872a74, (DWORD)GameHookOverrideVehicleAudioState);
-    GameInstallHook(0x5674e0, (DWORD)GameHookOverrideVerticalLineCollisionFlags, 0x5674db, g_gameHookJump00151a68, 6);
     return;
 }
 
@@ -1361,10 +1359,6 @@ __declspec(naked) void GameHookOverrideVerticalLineCollisionFlags()
 {
     // clang-format off
     __asm {
-        mov eax,[esp]
-        mov g_hookVerticalLineReturn,eax
-        cmp eax,0x59e8f9
-        je original
         mov eax,[esp+0x14]
         test eax,eax
         jz original

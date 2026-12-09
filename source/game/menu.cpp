@@ -244,7 +244,7 @@ CMenu::CMenu(float x, float y, BYTE columns, float width1, float width2, const v
 // 0x000a7530
 void CMenu::SetTitle(const char* text)
 {
-    if (strlen(text) <= 32)
+    if (strlen(text) < sizeof(title))
     {
         memset(title, 0, sizeof(title));
         strcpy(title, text);
@@ -254,21 +254,13 @@ void CMenu::SetTitle(const char* text)
 // 0x000a7580
 void CMenu::AddItem(BYTE column, BYTE row, const char* text)
 {
-    if (strlen(text) <= 32 && column < 2 && row < 12)
-    {
-        memset(items[row][column], 0, sizeof(items[row][column]));
-        strcpy(items[row][column], text);
-    }
+    strcpy(items[row][column], text);
 }
 
 // 0x000a7600
 void CMenu::SetColumnTitle(BYTE column, const char* text)
 {
-    if (strlen(text) <= 32 && column < 2)
-    {
-        memset(columnTitles[column], 0, sizeof(columnTitles[column]));
-        strcpy(columnTitles[column], text);
-    }
+    strcpy(columnTitles[column], text);
 }
 
 // 0x000a7690
@@ -299,7 +291,7 @@ void CMenu::Hide()
 const char* CMenu::MS(BYTE row, BYTE column)
 {
     int index = column + row * 2;
-    return ((char*)items)[index * 33] ? ((const char*)g_menuItemKeys) + index * 33 : "DUMMY";
+    return ((char*)items)[index * sizeof(items[0][0])] ? ((const char*)g_menuItemKeys) + index * 33 : "DUMMY";
 }
 
 // 0x000a7710
