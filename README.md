@@ -1,9 +1,13 @@
-# SA-MP 0.3.7-R5
+# SA-MP 0.3.7-R3-1
 
-This branch archives the SA-MP 0.3.7-R5 client reconstructed from the original binary. Fixes and improvements are developed on `master`.
+The SA-MP 0.3.7-R3-1 client, reconstructed from the original binary. It builds into a `samp.dll` that is **byte-for-byte identical** to the official 0.3.7-R3-1 client, with every function and global at the original address.
 
-The 0.2x sources serve as reference material for names, organization and some code\
-(`source/archive`, `tools/arctool2`, `tools/rcon`).
+| | |
+|---|---|
+| Official file | `samp.dll` from `sa-mp-0.3.7-R3-1-install.exe`, 1,204,224 bytes |
+| SHA-256 | `9c9b2cc31a4ced6967420b1880c096b5c4e7630e227aa379be4019c21b6fddc1` |
+| This build | the same file, byte for byte (code 879,666/879,666 bytes, 8,409/8,409 functions) |
+| Download | the identical `samp.dll` is attached to the release [`r3-identical-v1`](../../releases/tag/r3-identical-v1) |
 
 ## Dependencies
 
@@ -38,14 +42,15 @@ There are two ways to build `samp.dll`:
 
 | Way | Result | Use it for |
 |---|---|---|
-| **A. Linux or WSL (scripts)** | **byte-for-byte identical** to the original 0.3.7-R5 `samp.dll` | proving the match, releases, CI |
+| **A. Linux or WSL (scripts)** | **byte-for-byte identical** to the original 0.3.7-R3-1 `samp.dll` | proving the match, releases, CI |
 | **B. Visual Studio .NET 2003 (Windows)** | a working `samp.dll`, but **not guaranteed identical** | editing and debugging in an IDE |
 
 On Windows, use way A inside **WSL** (Windows Subsystem for Linux, Ubuntu) to get the identical file.
 **No PC needed:** GitHub builds it for you. Every push (to any branch) runs the **progress** workflow; open the
 repository's **Actions** tab, click the latest run, and download **`samp-dll-<branch>`** at the bottom of the page
 (a zip with `samp.dll` and its SHA-256). To build without pushing anything: Actions → **progress** → **Run workflow**
-→ pick the branch. It takes about 15 minutes.
+→ pick the branch. It takes about 15 minutes. (GitHub Actions on a private repository uses the account's monthly
+Actions minutes; when they run out, build on a PC as below.)
 
 On a PC, the easiest way: run **`build.bat`** in the repository folder. It runs the steps below inside WSL for you:
 
@@ -60,7 +65,7 @@ If WSL is missing, `build.bat` tells you how to install it (`wsl --install -d Ub
 ### A. Identical build on Linux or WSL
 
 The finished file is `build/binaries/Release/samp.dll`: 1,204,224 bytes, SHA-256
-`b72b5dbe725f81864ca3f78bc7063bda56cc05fc7188af822fa7a754432553a2`, exactly like the official 0.3.7-R5 client.
+`9c9b2cc31a4ced6967420b1880c096b5c4e7630e227aa379be4019c21b6fddc1`, exactly like the official 0.3.7-R3-1 client.
 
 You need Ubuntu or Debian (22.04 or newer, or WSL), about **2 GB of downloads**, **6 GB of free disk** and
 **15-30 minutes** the first time. Nothing from Microsoft is installed: the tools are only unpacked and run through Wine.
@@ -79,16 +84,15 @@ python3 -m pip install capstone pefile
 **Step 2: get the source** (once)
 
 ```console
-git clone https://github.com/zyqvolt/samp-r5-dl-source.git samp
+git clone --recursive https://github.com/zyqvolt/SAMP-0.3.7-R3.git samp
 cd samp
-git checkout 0.3.7-R5
-git submodule update --init --recursive
+git checkout 0.3.7-R3
 ```
 
-**Step 3: get the compiler and SDKs** (once, into `~/r5-tools`)
+**Step 3: get the compiler and SDKs** (once, into `~/samp-tools`)
 
 ```console
-bash tools/progress/setup-toolchain.sh ~/r5-tools
+bash tools/progress/setup-toolchain.sh ~/samp-tools
 ```
 
 This downloads Visual C++ .NET 2003, the Platform SDK, the DirectX 9.0 SDK (April 2005) and Visual C++ 6.0 SP6
@@ -98,7 +102,7 @@ If a download fails, run the same command again: finished files are kept.
 **Step 4: build**
 
 ```console
-python3 tools/progress/build.py . ~/r5-tools
+python3 tools/progress/build.py . ~/samp-tools
 ```
 
 This compiles and links everything with the 2003 tools through Wine, the same way Visual Studio .NET 2003 would,
@@ -109,37 +113,40 @@ After editing a header (`.h`), rebuild everything, because `build.py` does not t
 
 ```console
 find source third-party -name '*.cpp' -exec touch {} +
-python3 tools/progress/build.py . ~/r5-tools
+python3 tools/progress/build.py . ~/samp-tools
 ```
 
 **Step 5: check that it is identical**
 
 ```console
-bash tools/progress/get-original.sh ~/r5-original
-cmp ~/r5-original/samp.dll build/binaries/Release/samp.dll && echo IDENTICAL
+bash tools/progress/get-original.sh ~/r3-original
+cmp ~/r3-original/samp.dll build/binaries/Release/samp.dll && echo IDENTICAL
 ```
 
-`get-original.sh` downloads the official 0.3.7-R5 installer, unpacks `samp.dll` from it with 7-Zip (the installer is
+`get-original.sh` downloads the official 0.3.7-R3-1 installer, unpacks `samp.dll` from it with 7-Zip (the installer is
 never run) and checks it by SHA-256. `cmp` prints nothing and the line says `IDENTICAL` when every byte matches.
+
+If you cloned without `--recursive`, run `git submodule update --init --recursive` first: RakNet, zlib and LZMA
+are submodules, and the build fails with "Cannot open source file: zlib\..." without them.
 
 For a detailed score (what CI reports to decompilati.onl):
 
 ```console
-python3 tools/progress/compare.py ~/r5-original/samp.dll build/binaries/Release/samp.dll \
+python3 tools/progress/compare.py ~/r3-original/samp.dll build/binaries/Release/samp.dll \
     build/binaries/Release/samp.map --list functions.tsv
-python3 tools/progress/layout.py ~/r5-original/samp.dll build/binaries/Release/samp.dll functions.tsv
+python3 tools/progress/layout.py ~/r3-original/samp.dll build/binaries/Release/samp.dll functions.tsv
 ```
 
-- `compare.py` compares the machine code function by function (`matching bytes 878051 (100.00%)`).
+- `compare.py` compares the machine code function by function (`matching bytes 879666 (100.00%)`).
 - `layout.py` checks that everything sits at the same address and compares the whole file
-  (`whole file identical bytes: 1204224/1204224 (100.00%)`, `FILE IS BYTE-IDENTICAL TO R5`).
+  (`whole file identical bytes: 1204224/1204224 (100.00%)`, `FILE IS BYTE-IDENTICAL`).
 
 **Problems**
 
 | Problem | Fix |
 |---|---|
 | `wine: could not load ... kernel32.dll` or the build hangs on the first run | Wine is creating its prefix; wait, or run `wineboot -i` once. Make sure `wine32` is installed. |
-| `setup-toolchain.sh` stops with an MD5 error | The download was cut off: delete that file in `~/r5-tools/dl` and run the script again. |
+| `setup-toolchain.sh` stops with an MD5 error | The download was cut off: delete that file in `~/samp-tools/dl` and run the script again. |
 | `cmp` reports a difference after you changed code | Expected: your change is in the file. Run `compare.py` and `layout.py` to see what moved. |
 | A change in a `.h` file has no effect | Touch all `.cpp` files and rebuild (step 4). |
 
@@ -147,14 +154,15 @@ python3 tools/progress/layout.py ~/r5-original/samp.dll build/binaries/Release/s
 
 Besides the decompiled source, four things make the file match byte for byte:
 
-1. **Link order:** `source/saco.order` lists every function in R5's order, so each one lands at R5's address.
-2. **PDB path:** R5 was linked with its debug file at `c:\sampcvs037R4\sampcvs\main\saco\Release\samp.pdb`, and that
+1. **Link order:** `source/saco.order` lists every function in R3's order, so each one lands at R3's address.
+2. **PDB path:** R3 was linked with its debug file at `c:\sampcvs\main\saco\Release\samp.pdb`, and that
    path is stored inside the DLL. The build uses the same path (inside Wine's `c:` drive).
-3. **Import libraries:** R5 used the Windows import libraries that come inside Visual Studio .NET 2003, not the
+3. **Import libraries:** R3 used the Windows import libraries that come inside Visual Studio .NET 2003, not the
    separate Platform SDK, which changes the Rich header. `setup-toolchain.sh` installs those.
-4. **Stamp:** `tools/progress/stamp.py` writes the two values that come from *when* R5 was linked, not from its
-   source: the link time (2022-11-14) and the random PDB ID. Then it recalculates the checksum. It prints every
-   field it writes. That is 28 bytes; the other 1,204,196 bytes come from compiling the source.
+4. **Stamp:** `tools/progress/stamp.py` writes the values that come from *when* R3 was linked, not from its
+   source: the link time (2018-12-08 04:02:11 UTC), the random PDB ID and the PDB age (3: R3 was linked over an
+   existing debug file). Then it recalculates the checksum. It prints every field it writes. Everything else comes
+   from compiling the source.
 
 ### B. Visual Studio .NET 2003 (Windows)
 
@@ -166,9 +174,9 @@ Requirements:
 - [Delphi 7 (optional)](https://altd.embarcadero.com/download/delphi/d7/english/ent/delphi_7_ent_en.iso), for the server browser.
 
 1. Get the dependencies: `git submodule update --init --recursive`
-2. Create the folder `c:\sampcvs037R4\sampcvs\main\saco\Release` (the linker writes the PDB there).
+2. Create the folder `c:\sampcvs\main\saco\Release` (the linker writes the PDB there).
 3. Open `sa-mp.sln` in Visual Studio .NET 2003 and build `Release`. The DLL is written to `build/binaries/Release/samp.dll`.
-4. Optional: `python tools/progress/stamp.py build/binaries/Release/samp.dll` adds R5's link time and PDB ID.
+4. Optional: `python tools/progress/stamp.py build/binaries/Release/samp.dll` adds R3's link time and PDB ID.
 
 The result works like the original, but small parts can differ (Detours is compiled by Visual C++ 6.0 in way A, and the
 IDE uses whatever Platform SDK is installed). Use way A when you need the identical file.
