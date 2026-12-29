@@ -9,6 +9,12 @@ The SA-MP 0.3.7-R3-1 client, reconstructed from the original binary. It builds i
 | This build | the same file, byte for byte (code 879,666/879,666 bytes, 8,409/8,409 functions) |
 | Download | the identical `samp.dll` is attached to the release [`r3-identical-v1`](../../releases/tag/r3-identical-v1) |
 
+## Support the project
+
+If you find this project useful, please consider giving the repository a star.
+
+If you think my work deserves a coffee, you can [buy me one on Ko-fi](https://ko-fi.com/zyqvolt). Thank you for your support!
+
 ## Dependencies
 
 RakNet, zlib, LZMA, and TTMath are pinned Git submodules under `third-party/`.\
